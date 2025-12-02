@@ -41,3 +41,4 @@ out/
 
 # misc
 .DS_Store
+src/main/generated/com/idrsys/ailis/req/generated

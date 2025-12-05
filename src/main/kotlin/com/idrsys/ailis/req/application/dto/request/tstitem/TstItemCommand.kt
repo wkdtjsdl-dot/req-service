@@ -1,4 +1,4 @@
-package com.idrsys.ailis.req.application.dto.request.tstitem
+package com.idrsys.ailis.req.application.dto.request.tstItem
 
 import java.math.BigDecimal
 import java.time.LocalDateTime

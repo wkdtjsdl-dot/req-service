@@ -2,7 +2,7 @@ package com.idrsys.ailis.req.adapter.web
 
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
-import com.idrsys.ailis.req.application.usecase.patient.PatientUseCase
+import com.idrsys.ailis.req.application.usecase.PatientUseCase
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag

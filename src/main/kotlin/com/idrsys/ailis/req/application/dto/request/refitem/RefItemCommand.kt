@@ -1,4 +1,4 @@
-package com.idrsys.ailis.req.application.dto.request.refitem
+package com.idrsys.ailis.req.application.dto.request.refItem
 
 data class RefItemUpdateCommand(
     val refCont: String

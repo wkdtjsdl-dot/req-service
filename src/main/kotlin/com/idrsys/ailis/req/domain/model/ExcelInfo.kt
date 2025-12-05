@@ -1,6 +1,6 @@
 package com.idrsys.ailis.req.domain.model
 
-import com.idrsys.ailis.req.application.dto.request.excelinfo.ExcelInfoUpdateCommand
+import com.idrsys.ailis.req.application.dto.request.excelInfo.ExcelInfoUpdateCommand
 import org.springframework.data.annotation.Id
 import org.springframework.data.annotation.Transient
 import org.springframework.data.domain.Persistable

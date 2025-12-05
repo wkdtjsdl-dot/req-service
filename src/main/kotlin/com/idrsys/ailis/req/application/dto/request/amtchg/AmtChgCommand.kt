@@ -1,4 +1,4 @@
-package com.idrsys.ailis.req.application.dto.request.amtchg
+package com.idrsys.ailis.req.application.dto.request.amtChg
 
 import java.math.BigDecimal
 import java.time.LocalDate

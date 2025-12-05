@@ -1,8 +1,8 @@
 package com.idrsys.ailis.req.adapter.web
 
-import com.idrsys.ailis.req.application.dto.request.amtchg.AmtChgSearchParam
-import com.idrsys.ailis.req.application.dto.response.amtchg.AmtChgListResponse
-import com.idrsys.ailis.req.application.usecase.amtchg.AmtChgUseCase
+import com.idrsys.ailis.req.application.dto.request.amtChg.AmtChgSearchParam
+import com.idrsys.ailis.req.application.dto.response.AmtChgListResponse
+import com.idrsys.ailis.req.application.usecase.AmtChgUseCase
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag

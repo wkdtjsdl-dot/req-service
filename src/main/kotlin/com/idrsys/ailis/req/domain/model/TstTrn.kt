@@ -1,6 +1,6 @@
 package com.idrsys.ailis.req.domain.model
 
-import com.idrsys.ailis.req.application.dto.request.tsttrn.TstTrnUpdateCommand
+import com.idrsys.ailis.req.application.dto.request.tstTrn.TstTrnUpdateCommand
 import org.springframework.data.annotation.Id
 import org.springframework.data.annotation.Transient
 import org.springframework.data.domain.Persistable

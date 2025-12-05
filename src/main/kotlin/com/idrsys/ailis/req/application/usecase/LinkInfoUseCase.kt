@@ -1,7 +1,7 @@
 package com.idrsys.ailis.req.application.usecase
 
-import com.idrsys.ailis.req.application.dto.request.linkinfo.LinkInfoSearchParam
-import com.idrsys.ailis.req.application.dto.response.linkinfo.LinkInfoListResponse
+import com.idrsys.ailis.req.application.dto.request.linkInfo.LinkInfoSearchParam
+import com.idrsys.ailis.req.application.dto.response.LinkInfoListResponse
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 

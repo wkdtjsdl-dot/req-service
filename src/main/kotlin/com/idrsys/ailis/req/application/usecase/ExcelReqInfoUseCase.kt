@@ -1,7 +1,7 @@
 package com.idrsys.ailis.req.application.usecase
 
-import com.idrsys.ailis.req.application.dto.request.excelreqinfo.ExcelReqInfoSearchParam
-import com.idrsys.ailis.req.application.dto.response.excelreqinfo.ExcelReqInfoListResponse
+import com.idrsys.ailis.req.application.dto.request.excelReqInfo.ExcelReqInfoSearchParam
+import com.idrsys.ailis.req.application.dto.response.ExcelReqInfoListResponse
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 

@@ -2,7 +2,7 @@ package com.idrsys.ailis.req.adapter.web
 
 import com.idrsys.ailis.req.application.dto.request.spcm.SpcmSearchParam
 import com.idrsys.ailis.req.application.dto.response.SpcmListResponse
-import com.idrsys.ailis.req.application.usecase.spcm.SpcmUseCase
+import com.idrsys.ailis.req.application.usecase.SpcmUseCase
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag

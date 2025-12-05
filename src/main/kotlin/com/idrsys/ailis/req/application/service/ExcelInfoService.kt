@@ -1,7 +1,7 @@
 package com.idrsys.ailis.req.application.service
 
-import com.idrsys.ailis.req.application.dto.request.excelinfo.ExcelInfoSearchParam
-import com.idrsys.ailis.req.application.dto.response.excelinfo.ExcelInfoListResponse
+import com.idrsys.ailis.req.application.dto.request.excelInfo.ExcelInfoSearchParam
+import com.idrsys.ailis.req.application.dto.response.ExcelInfoListResponse
 import com.idrsys.ailis.req.application.usecase.ExcelInfoUseCase
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl

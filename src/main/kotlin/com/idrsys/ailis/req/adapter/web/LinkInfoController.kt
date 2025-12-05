@@ -1,8 +1,8 @@
 package com.idrsys.ailis.req.adapter.web
 
-import com.idrsys.ailis.req.application.dto.request.linkinfo.LinkInfoSearchParam
-import com.idrsys.ailis.req.application.dto.response.linkinfo.LinkInfoListResponse
-import com.idrsys.ailis.req.application.usecase.linkinfo.LinkInfoUseCase
+import com.idrsys.ailis.req.application.dto.request.linkInfo.LinkInfoSearchParam
+import com.idrsys.ailis.req.application.dto.response.LinkInfoListResponse
+import com.idrsys.ailis.req.application.usecase.LinkInfoUseCase
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag

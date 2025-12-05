@@ -1,8 +1,8 @@
 package com.idrsys.ailis.req.adapter.web
 
-import com.idrsys.ailis.req.application.dto.request.excelreqinfo.ExcelReqInfoSearchParam
-import com.idrsys.ailis.req.application.dto.response.excelreqinfo.ExcelReqInfoListResponse
-import com.idrsys.ailis.req.application.usecase.excelreqinfo.ExcelReqInfoUseCase
+import com.idrsys.ailis.req.application.dto.request.excelReqInfo.ExcelReqInfoSearchParam
+import com.idrsys.ailis.req.application.dto.response.ExcelReqInfoListResponse
+import com.idrsys.ailis.req.application.usecase.ExcelReqInfoUseCase
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag

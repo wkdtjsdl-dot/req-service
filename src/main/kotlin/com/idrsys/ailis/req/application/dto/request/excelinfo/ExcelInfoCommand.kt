@@ -1,4 +1,4 @@
-package com.idrsys.ailis.req.application.dto.request.excelinfo
+package com.idrsys.ailis.req.application.dto.request.excelInfo
 
 import java.time.LocalDateTime
 

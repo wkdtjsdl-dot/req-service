@@ -1,4 +1,4 @@
-package com.idrsys.ailis.req.application.dto.request.tsttrn
+package com.idrsys.ailis.req.application.dto.request.tstTrn
 
 import java.time.LocalDate
 

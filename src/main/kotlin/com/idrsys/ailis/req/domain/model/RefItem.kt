@@ -1,6 +1,6 @@
 package com.idrsys.ailis.req.domain.model
 
-import com.idrsys.ailis.req.application.dto.request.refitem.RefItemUpdateCommand
+import com.idrsys.ailis.req.application.dto.request.refItem.RefItemUpdateCommand
 import org.springframework.data.annotation.Id
 import org.springframework.data.annotation.Transient
 import org.springframework.data.domain.Persistable

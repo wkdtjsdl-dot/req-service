@@ -2,7 +2,7 @@ package com.idrsys.ailis.req.adapter.web
 
 import com.idrsys.ailis.req.application.dto.request.doc.DocSearchParam
 import com.idrsys.ailis.req.application.dto.response.DocListResponse
-import com.idrsys.ailis.req.application.usecase.doc.DocUseCase
+import com.idrsys.ailis.req.application.usecase.DocUseCase
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag

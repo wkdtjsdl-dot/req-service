@@ -1,4 +1,4 @@
-package com.idrsys.ailis.req.application.dto.request.linkinfo
+package com.idrsys.ailis.req.application.dto.request.linkInfo
 
 import java.math.BigDecimal
 import java.time.LocalDate

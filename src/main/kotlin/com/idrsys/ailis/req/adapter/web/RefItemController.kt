@@ -1,8 +1,8 @@
 package com.idrsys.ailis.req.adapter.web
 
-import com.idrsys.ailis.req.application.dto.request.refitem.RefItemSearchParam
-import com.idrsys.ailis.req.application.dto.response.refitem.RefItemListResponse
-import com.idrsys.ailis.req.application.usecase.refitem.RefItemUseCase
+import com.idrsys.ailis.req.application.dto.request.refItem.RefItemSearchParam
+import com.idrsys.ailis.req.application.dto.response.RefItemListResponse
+import com.idrsys.ailis.req.application.usecase.RefItemUseCase
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag

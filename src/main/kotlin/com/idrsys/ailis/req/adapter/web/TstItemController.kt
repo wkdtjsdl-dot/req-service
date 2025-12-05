@@ -1,8 +1,8 @@
 package com.idrsys.ailis.req.adapter.web
 
-import com.idrsys.ailis.req.application.dto.request.tstitem.TstItemSearchParam
-import com.idrsys.ailis.req.application.dto.response.tstitem.TstItemListResponse
-import com.idrsys.ailis.req.application.usecase.tstitem.TstItemUseCase
+import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
+import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
+import com.idrsys.ailis.req.application.usecase.TstItemUseCase
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag

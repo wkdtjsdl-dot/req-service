@@ -1,7 +1,7 @@
 package com.idrsys.ailis.req.application.service
 
-import com.idrsys.ailis.req.application.dto.request.tstitem.TstItemSearchParam
-import com.idrsys.ailis.req.application.dto.response.tstitem.TstItemListResponse
+import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
+import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import com.idrsys.ailis.req.application.usecase.TstItemUseCase
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl

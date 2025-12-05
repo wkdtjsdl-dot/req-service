@@ -1,7 +1,7 @@
 package com.idrsys.ailis.req.adapter.web
 
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
-import com.idrsys.ailis.req.application.dto.response.patient.PatientListResponse
+import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import com.idrsys.ailis.req.application.usecase.patient.PatientUseCase
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-@RequestMapping("/api/patients")
+@RequestMapping("/api/rbs/patient")
 @Tag(name = "PatientController", description = "환자 Controller")
 class PatientController(
     private val patientUseCase: PatientUseCase

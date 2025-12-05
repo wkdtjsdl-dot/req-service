@@ -1,9 +1,9 @@
 package com.idrsys.ailis.req.application.service
 
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
-import com.idrsys.ailis.req.application.dto.response.patient.PatientListResponse
+import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
-import com.idrsys.ailis.req.application.usecase.patient.PatientUseCase
+import com.idrsys.ailis.req.application.usecase.PatientUseCase
 import com.idrsys.ailis.req.shared.mapper.PatientMapper
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList

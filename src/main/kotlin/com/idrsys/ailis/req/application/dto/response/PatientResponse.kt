@@ -1,4 +1,4 @@
-package com.idrsys.ailis.req.application.dto.response.patient
+package com.idrsys.ailis.req.application.dto.response
 
 import com.idrsys.web.excel.ExcelColumn
 import java.time.LocalDate

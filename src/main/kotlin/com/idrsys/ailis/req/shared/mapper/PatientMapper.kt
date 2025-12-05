@@ -1,8 +1,7 @@
 package com.idrsys.ailis.req.shared.mapper
 
 import com.idrsys.ailis.req.application.dto.query.PatientInfo
-import com.idrsys.ailis.req.application.dto.response.patient.PatientListResponse
-import com.idrsys.ailis.req.domain.model.Patient
+import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import org.mapstruct.Mapper
 import org.mapstruct.ReportingPolicy
 

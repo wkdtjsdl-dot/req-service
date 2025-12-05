@@ -1,7 +1,7 @@
-package com.idrsys.ailis.req.application.usecase.patient
+package com.idrsys.ailis.req.application.usecase
 
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
-import com.idrsys.ailis.req.application.dto.response.patient.PatientListResponse
+import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 

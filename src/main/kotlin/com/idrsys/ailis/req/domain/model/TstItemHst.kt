@@ -33,7 +33,7 @@ class TstItemHst(
     insurePrice: BigDecimal,
     stndPrice: BigDecimal,
     crcyCd: String,
-    specialCharge: BigDecimal,
+    demandCharge: BigDecimal,
     supval: BigDecimal,
     addtax: BigDecimal,
     demandPriceUpdateYn: Boolean,
@@ -41,7 +41,7 @@ class TstItemHst(
     closingCd: String?,
     closingDtime: LocalDateTime?,
     exrtId: Long?,
-    closingSpecialCharge: BigDecimal?,
+    closingDemandCharge: BigDecimal?,
     closingSupval: BigDecimal?,
     closingAddtax: BigDecimal?,
     chargeChangeCd: String?,
@@ -120,8 +120,8 @@ class TstItemHst(
     @Column("crcy_cd")
     val crcyCd: String = crcyCd
 
-    @Column("special_charge")
-    val specialCharge: BigDecimal = specialCharge
+    @Column("demand_charge")
+    val demandCharge: BigDecimal = demandCharge
 
     @Column("supval")
     val supval: BigDecimal = supval
@@ -144,8 +144,8 @@ class TstItemHst(
     @Column("exrt_id")
     val exrtId: Long? = exrtId
 
-    @Column("closing_special_charge")
-    val closingSpecialCharge: BigDecimal? = closingSpecialCharge
+    @Column("closing_demand_charge")
+    val closingDemandCharge: BigDecimal? = closingDemandCharge
 
     @Column("closing_supval")
     val closingSupval: BigDecimal? = closingSupval

@@ -28,7 +28,7 @@ class TstItem(
     insurePrice: BigDecimal,
     stndPrice: BigDecimal,
     crcyCd: String,
-    specialCharge: BigDecimal,
+    demandCharge: BigDecimal,
     supval: BigDecimal,
     addtax: BigDecimal,
     demandPriceUpdateYn: Boolean,
@@ -36,7 +36,7 @@ class TstItem(
     closingCd: String?,
     closingDtime: LocalDateTime?,
     exrtId: Long?,
-    closingSpecialCharge: BigDecimal?,
+    closingDemandCharge: BigDecimal?,
     closingSupval: BigDecimal?,
     closingAddtax: BigDecimal?,
     chargeChangeCd: String?,
@@ -109,8 +109,8 @@ class TstItem(
     var crcyCd: String = crcyCd
         private set
 
-    @Column("special_charge")
-    var specialCharge: BigDecimal = specialCharge
+    @Column("demand_charge")
+    var demandCharge: BigDecimal = demandCharge
         private set
 
     @Column("supval")
@@ -141,8 +141,8 @@ class TstItem(
     var exrtId: Long? = exrtId
         private set
 
-    @Column("closing_special_charge")
-    var closingSpecialCharge: BigDecimal? = closingSpecialCharge
+    @Column("closing_demand_charge")
+    var closingDemandCharge: BigDecimal? = closingDemandCharge
         private set
 
     @Column("closing_supval")
@@ -205,7 +205,7 @@ class TstItem(
         this.insurePrice = command.insurePrice
         this.stndPrice = command.stndPrice
         this.crcyCd = command.crcyCd
-        this.specialCharge = command.specialCharge
+        this.demandCharge = command.demandCharge
         this.supval = command.supval
         this.addtax = command.addtax
         this.demandPriceUpdateYn = command.demandPriceUpdateYn
@@ -213,7 +213,7 @@ class TstItem(
         this.closingCd = command.closingCd
         this.closingDtime = command.closingDtime
         this.exrtId = command.exrtId
-        this.closingSpecialCharge = command.closingSpecialCharge
+        this.closingDemandCharge = command.closingDemandCharge
         this.closingSupval = command.closingSupval
         this.closingAddtax = command.closingAddtax
         this.chargeChangeCd = command.chargeChangeCd

@@ -31,5 +31,21 @@ data class PatientInfo(
     val sikRoom: String?,
     val spcmTakeDtime: LocalDateTime?,
     val spcmCnt: Int?,
-    val createDtime: LocalDateTime
+    // 테이블공통
+    val creator: String,
+    val createDtime: LocalDateTime,
+    val updater: String,
+    val updateDtime: LocalDateTime
+)
+
+data class PatientListInfo(
+    val patientId: String,
+    val tstReqDt: LocalDate,
+    val tstReqNo: Long,
+    val patNm: String?,
+    val patBday: LocalDate?,
+    val hospChartNo: String?,
+    val tstReqStatCd: String?,
+    val custCd: String?,                // rbs_patient.direct_acct_cd
+    val custNm: String?,                // rbs_patient.direct_acct_cd -> scs_cust_mst.cust_nm 으로 치환
 )

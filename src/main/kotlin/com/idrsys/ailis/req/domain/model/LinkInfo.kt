@@ -84,9 +84,7 @@ class LinkInfo(
     registrationnumber: String,
     birthDay: String,
     creator: String,
-    createDtime: LocalDateTime,
-    updater: String,
-    updateDtime: LocalDateTime
+    createDtime: LocalDateTime
 ) : Persistable<String> {
 
     @Id

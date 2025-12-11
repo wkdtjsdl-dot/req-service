@@ -106,7 +106,7 @@ class SpcmHst(
     @Column("updater")
     val updater: String = updater
 
-    @Column("updat_dtime")
+    @Column("update_dtime")
     val updateDtime: LocalDateTime = updateDtime
 
     @Transient

@@ -112,7 +112,7 @@ class AmtChg(
     var updater: String = updater
         private set
 
-    @Column("updat_dtime")
+    @Column("update_dtime")
     var updateDtime: LocalDateTime = updateDtime
         private set
 

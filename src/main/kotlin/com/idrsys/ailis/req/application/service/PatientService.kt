@@ -2,10 +2,12 @@ package com.idrsys.ailis.req.application.service
 
 import com.idrsys.ailis.req.adapter.external.SalesServiceClient
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
+import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
 import com.idrsys.ailis.req.application.usecase.PatientUseCase
 import com.idrsys.ailis.req.shared.mapper.PatientMapper
+import com.idrsys.web.exception.UserDefinedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -49,5 +51,38 @@ class PatientService(
         }
 
         return enrichedPatients.map(patientMapper::toListResponse)
+    }
+
+    @Transactional(readOnly = true)
+    override suspend fun findPatientByPatientId(patientId: String): PatientDetailResponse {
+        // 1. Get patient basic info
+        val patient = patientCustomRepository.findPatientById(patientId)
+            ?: throw UserDefinedException("NOT_FOUND","Patient not found with id: $patientId")
+
+        // 2. Get customer info from sales-service
+        val custResponses = salesServiceClient.getCustList(custCds = listOf(patient.directAcctCd))
+        val custInfo = custResponses?.firstOrNull()
+            ?: throw NoSuchElementException("Customer not found with custCd: ${patient.directAcctCd}")
+
+        // 3. Get sales pic info from sales-service
+        val salsPicList = salesServiceClient.getSalsPicList(custCd = patient.directAcctCd)
+
+        // 4. Map basic patient info using MapStruct
+        val baseResponse = patientMapper.toDetailResponseBase(patient)
+
+        // 5. Build complete response with external data
+        return baseResponse.copy(
+            // Customer info from sales-service
+            custCd = custInfo.custCd,
+            custNm = custInfo.custNm,
+            telNo = null,  // TODO: Add telNo to SalesCustBasicResponse if needed
+            branchCd = null,  // TODO: Add branchCd to SalesCustBasicResponse if needed
+            bzoffiCd = custInfo.bzoffiCd,
+            // Sales pic info from sales-service
+            salsPic = null,  // TODO: Transform salsPicList to SalsPicsResponse
+            // Test items and ref items - TODO: Implement after creating repositories
+            tstItem = null,
+            refItem = null
+        )
     }
 }

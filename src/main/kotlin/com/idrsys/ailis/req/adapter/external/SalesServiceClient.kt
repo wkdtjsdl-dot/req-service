@@ -1,6 +1,7 @@
 package com.idrsys.ailis.req.adapter.external
 
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustBasicResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesPicsResponse
 import com.idrsys.ailis.req.infrastructure.config.AppConfig
 import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.WebClient
@@ -44,4 +45,22 @@ class SalesServiceClient(
         }
     }
 
+    suspend fun getSalsPicList(
+        custCd: String? = null
+    ): List<SalesPicsResponse>? {
+        if (custCd.isNullOrBlank()) return emptyList()
+
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    uriBuilder.path("/api/inner/custs/sals-pics")
+                        .queryParam("custCd", custCd)
+                        .build()
+                }
+                .retrieve()
+                .awaitBody<List<SalesPicsResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
 }

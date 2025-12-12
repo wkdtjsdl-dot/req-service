@@ -1,7 +1,9 @@
 package com.idrsys.ailis.req.application.dto.response
 
 import java.time.LocalDate
+import java.time.LocalDateTime
 
+// 수진자 목록
 data class PatientListResponse(
     val patientId: String,       // UUID
     val tstReqDt: LocalDate,     // 접수일자
@@ -12,4 +14,67 @@ data class PatientListResponse(
     val tstReqStatCd: String?,   // 의뢰상태(RQST)
     val custCd: String?,         // 고객코드   rbs_patient.direct_acct_cd
     val custNm: String?          // 고객명    rbs_patient.direct_acct_cd -> scs_cust_mst.cust_nm 으로 치환
+)
+
+// 수진자 조회
+data class PatientDetailResponse(
+    val patientId: String,              // UUID
+    val tstReqDt: LocalDate,            // 의뢰일자: req_scm.rbs_patient.tst_req_dt
+    val tstReqNo: Long,                 // 의뢰번호: req_scm.rbs_patient.tst_req_no
+    val patNm: String?,                 // 수진자명: req_scm.rbs_patient.pat_nm
+    val hospChartNo: String?,           // 차트번호: req_scm.rbs_patient.hosp_chart_no
+    val patRrn1: String?,               // 주민번호 앞자리: req_scm.rbs_patient.pat_rrn1
+    val patRrn2: String?,               // 주민번호 뒷자리: req_scm.rbs_patient.pat_rrn2 (암호화)
+    val patBday: LocalDate?,            // 생년월일: req_scm.rbs_patient.pat_bday
+    val patAge: Int?,                   // 나이: req_scm.rbs_patient.pat_age
+    val patGenderCd: String?,           // 성별: req_scm.rbs_patient.pat_gender_cd
+    val mediSbjtNm: String?,            // 진료과목: req_scm.rbs_patient.medi_sbjt_nm
+    val sikRoom: String?,               // 병동: req_scm.rbs_patient.sik_room
+    val drNm: String?,                  // 담당의사: req_scm.rbs_patient.dr_nm
+    val spcmTakeDtime: LocalDateTime?,  // 검체채취일시: req_scm.rbs_patient.spcm_take_dtime
+    val spcmCnt: Int?,                  // 검체수: req_scm.rbs_patient.spcm_cnt
+    val memo: String?,                  // 접수메모: req_scm.rbs_patient.memo
+    val tstReqDivCd: String?,           // 의뢰구분: req_scm.rbs_patient.tst_req_div_cd
+    val reportLanCd: String,            // 결과지 타입(국문/영문): req_scm.rbs_patient.report_lan_cd
+    // (inner 조건: req_scm.rbs_patient.direct_acct_cd = sales_scm.scs_cust_mst.cust_cd)
+    val telNo: String?,                 // 고객전화: sales_scm.scs_cust_mst.tel_no
+    val custCd: String?,                // 고객코드: sales_scm.scs_cust_mst.cust_cd
+    val custNm: String?,                // 고객명: sales_scm.scs_cust_mst.cust_nm
+    val branchCd: String?,              // 지점코드: sales_scm.scs_cust_mst.branch_cd
+    val bzoffiCd: String?,              // 영업소코드: sales_scm.scs_cust_mst.bzoffi_cd
+    // 영업담당자 목록 (1:N)
+    // (inner 조건: req_scm.rbs_patient.direct_acct_cd = sales_scm.scs_cust_mst.cust_cd)
+    // 기준: sales_scm.scs_cust_mst.cust_cd = sales_scm.scs_gcgn_sals_pic_info.cust_cd
+    //       base_scm.cco_user.user_id = sales_scm.scs_gcgn_sals_pic_info.emp_user_id
+    val salsPic: SalsPicsResponse?,
+    // 검사항목 목록 (1:N)
+    // 조인:
+    //   req_scm.rbs_patient.tst_req_dt = req_scm.rbs_tst_item.tst_req_dt
+    //   req_scm.rbs_patient.tst_req_no = req_scm.rbs_tst_item.tst_req_no
+    val tstItem: tstItemsResponse?,
+    // 참조항목 목록 (1:N)
+    // 조인:
+    //   req_scm.rbs_patient.tst_req_dt = req_scm.rbs_ref_item.tst_req_dt
+    //   req_scm.rbs_patient.tst_req_no = req_scm.rbs_ref_item.tst_req_no
+    val refItem: refItemsResponse?
+)
+
+data class SalsPicsResponse(
+    val empUserId: String,      // 담당자아이디: sales_scm.scs_gcgn_sals_pic_info.emp_user_id
+    val salsTeamCd: String,     // 영업팀코드: sales_scm.scs_gcgn_sals_pic_info.sals_team_cd
+    val empUserNm: String       // 담당자명: base_scm.cco_user.user_nm
+)
+
+data class tstItemsResponse(
+    val tstCd: String,              // 검사코드: req_scm.rbs_tst_item.tst_cd
+    val tstNm: String,              // 검사명: tst_scm.bts_item.tst_nm (inner)
+    val spcmCd: String?,             // 검체코드: req_scm.rbs_tst_item.spcm_cd
+    val creator: String,            // 등록자: req_scm.rbs_tst_item.creator
+    val create_dtime: LocalDateTime // 등록일시: req_scm.rbs_tst_item.create_dtime
+)
+
+data class refItemsResponse(
+    val refItemCd: String,          // 참조항목 코드: req_scm.rbs_ref_item.ref_item_cd
+    val refNm: String,              // 참조항목명: tst_scm.bbs_tst_ref.ref_nm (inner)
+    val refCont: String,            // 참조내용: req_scm.rbs_ref_item.ref_cont
 )

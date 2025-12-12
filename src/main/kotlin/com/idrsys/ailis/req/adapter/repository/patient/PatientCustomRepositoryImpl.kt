@@ -1,6 +1,8 @@
 package com.idrsys.ailis.req.adapter.repository.patient
 
+import com.idrsys.ailis.req.adapter.persistence.mapper.toPatientInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toPatientListInfo
+import com.idrsys.ailis.req.application.dto.query.PatientInfo
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
@@ -8,6 +10,7 @@ import com.idrsys.ailis.req.generated.jooq.tables.RbsPatient.RBS_PATIENT
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.reactor.awaitSingle
+import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.springframework.r2dbc.core.DatabaseClient
@@ -52,6 +55,19 @@ class PatientCustomRepositoryImpl(
             .all()
             .asFlow()
             .toList()
+    }
+
+    override suspend fun findPatientById(patientId: String): PatientInfo? {
+        val query = dslContext.selectFrom(RBS_PATIENT)
+            .where(RBS_PATIENT.PATIENT_ID.eq(patientId))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toPatientInfo() }
+            .one()
+            .awaitSingleOrNull()
     }
 
     private fun buildConditions(searchParam: PatientSearchParam): List<Condition> {

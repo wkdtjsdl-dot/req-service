@@ -1,5 +1,6 @@
 package com.idrsys.ailis.req.application.service
 
+import com.idrsys.ailis.req.adapter.external.BaseServiceClient
 import com.idrsys.ailis.req.adapter.external.SalesServiceClient
 import com.idrsys.ailis.req.adapter.external.TstServiceClient
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
@@ -25,6 +26,7 @@ class PatientService(
     private val patientMapper: PatientMapper,
     private val tstItemMapper: TstItemMapper,
     private val refItemMapper: RefItemMapper,
+    private val baseServiceClient: BaseServiceClient,
     private val salesServiceClient: SalesServiceClient,
     private val tstServiceClient: TstServiceClient
 ) : PatientUseCase {
@@ -35,7 +37,7 @@ class PatientService(
         // searchParam 영역
         if (!searchParam.custCdNm.isNullOrBlank() || !searchParam.deptCd.isNullOrBlank()) {
             val custResponses = salesServiceClient.getCustList(
-                custCdNm = searchParam.custCdNm,
+                custCdNm = searchParam.custCdNm, // 고객코드 입력값 cd,nm like
                 bzoffiCd = searchParam.deptCd  // front에서 보내주는 deptCd = cust_mst.bzoffiCd
             ) ?: emptyList()
 
@@ -46,22 +48,41 @@ class PatientService(
         // 환자테이블 조회
         val patients = patientCustomRepository.findPatients(finalSearchParam)
 
-        // directAcctCd,custCd unique list
+        // 환자 테이블 directAcctCd,custCd unique list
         val allCustCds = (patients.map { it.directAcctCd } + patients.map { it.custCd }).distinct()
 
-        val custMap = if (allCustCds.isNotEmpty()) {
-            salesServiceClient.getCustList(custCds = allCustCds)
-                ?.associate { it.custCd to it.custNm }  // Map: sales.cust_mst.cust_cd -> cust_nm
+        val custResponses = if (allCustCds.isNotEmpty()) {
+            salesServiceClient.getCustList(custCds = allCustCds) ?: emptyList()
+        } else {
+            emptyList()
+        }
+
+        // sals-service cust_mst custCd-custNm 맵핑
+        val custMap = custResponses.associate { it.custCd to it.custNm }
+
+        // sals-service cust_mst bzoffiCd list 추출
+        val bzoffiCds = custResponses.mapNotNull { it.bzoffiCd }.distinct()
+
+        // base-service deptCd-deptNm 맵핑
+        val bzoffiMap = if (bzoffiCds.isNotEmpty()) {
+            baseServiceClient.getDepartmentsByIds(bzoffiCds)
+                ?.associate { it.deptCd to it.deptNm }  // Map: bzoffiCd -> bzoffiNm (deptNm)
                 ?: emptyMap()
         } else {
             emptyMap()
         }
 
-        // Map directAcctCd -> directAcctNm and custCd -> custNm
+        // sals-service cust_mst cust_cd - bzoffiCd 맵핑
+        val custBzoffiMap = custResponses.associate { it.custCd to it.bzoffiCd }
+
+        // directAcctCd -> directAcctNm, custCd -> custNm, and bzoffiCd -> bzoffiNm 치환
         val enrichedPatients = patients.map { patient ->
+            val bzoffiCd = custBzoffiMap[patient.custCd]
             patient.copy(
                 directAcctNm = custMap[patient.directAcctCd],
-                custNm = patient.custCd.let { custMap[it] }
+                custNm = patient.custCd.let { custMap[it] },
+                bzoffiCd = bzoffiCd,
+                bzoffiNm = bzoffiCd?.let { bzoffiMap[it] } // bzoffiCd's dept_nm
             )
         }
 

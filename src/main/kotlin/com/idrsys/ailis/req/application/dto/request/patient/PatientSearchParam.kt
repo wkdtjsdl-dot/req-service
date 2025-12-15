@@ -6,8 +6,19 @@ data class PatientSearchParam(
     val startTstReqNo: Long? = null,     // 의뢰번호 시작
     val endTstReqNo: Long? = null,       // 의뢰번호 종료
     val deptCd: String? = null,         // 영업소 코드
+    /* 검사의뢰 등록 : 고객 입력값
+    검사의뢰 조회 : 재수탁거래처 입력값
+     */
     val custCdNm: String? = null,       // 고객코드/명 사용자 입력값 or 자동완성 선택시 고객코드명
     val custCd: String? = null,         // 자동완성 선택시 고객코드
     val custCds: List<String> = emptyList(), // 고객코드명 like 검색 join 용 in 절
-    val patNm: String? = null           // 수진자명 like
+    /**/
+    val patNm: String? = null,           // 수진자명 like
+    val directAcctCdNm: String? = null,  // 직접거래처 사용자 입력값
+    val directAcctCd: String? = null,    // 자동완성 선택시 직접거래처코드
+    val hospChartNo: String? = null,     // 차트번호 like
+    val creatorQuery: String? = null,    // 등록자 사용자 입력값
+    val creator: String? = null,         // 등록자
+    val salsTeamCd: String? = null,       // 영업팀 - selectbox 선택값
+    val empUserId: String? = null,        // 영업담당자 - selectbox 선택값
 )

@@ -49,5 +49,8 @@ data class PatientListInfo(
     val directAcctNm: String?,
     val custCd: String,
     val custNm: String?,
-
+    val patAge: Int?,
+    val patGenderCd: String?,
+    val bzoffiCd: String?,
+    val bzoffiNm: String?
 )

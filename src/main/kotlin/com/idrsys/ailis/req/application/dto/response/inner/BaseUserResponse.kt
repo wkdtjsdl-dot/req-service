@@ -7,7 +7,7 @@ data class BaseUserResponse(
     val userId: String,
     val userNm: String,
     val deptCd: String?,
-    val dept: BaseDepartmentDetailResponse?,
+    val dept: BaseDepartmentResponse?,
     val empNo: String?,
     val langTypeCd: String?,
     val natnCd: String?,

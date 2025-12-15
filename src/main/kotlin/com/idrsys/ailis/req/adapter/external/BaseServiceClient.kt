@@ -60,12 +60,12 @@ class BaseServiceClient(
         }
     }
 
-    suspend fun getDepartments(): List<BaseDepartmentDetailResponse>? {
+    suspend fun getDepartments(): List<BaseDepartmentResponse>? {
         return try {
             client.get()
                 .uri("/api/inner/departments")
                 .retrieve()
-                .awaitBody<List<BaseDepartmentDetailResponse>>()
+                .awaitBody<List<BaseDepartmentResponse>>()
         } catch (ex: Exception) {
             null
         }
@@ -91,6 +91,23 @@ class BaseServiceClient(
             } catch (ex: Exception){
                 null
             }
+    }
+
+    suspend fun getDepartmentsByIds(deptCds: List<String>): List<BaseDepartmentResponse>? {
+        if (deptCds.isEmpty()) return emptyList()
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    uriBuilder
+                        .path("/api/inner/departments/byDeptCds")
+                        .queryParam("deptCds", deptCds.joinToString(","))
+                        .build()
+                }
+                .retrieve()
+                .awaitBody<List<BaseDepartmentResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
     }
 
     // ========== 시스템 코드 관련 메서드 ==========

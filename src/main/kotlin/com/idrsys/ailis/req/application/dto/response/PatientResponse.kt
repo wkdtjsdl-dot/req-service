@@ -18,7 +18,13 @@ data class PatientListResponse(
     val directAcctCd: String,    // 직접거래처코드
     val directAcctNm: String?,   // 직접거래처명   cust_mst name 치환
     val custCd: String,          // 고객코드
-    val custNm: String?          // 고객명        cust_mst name 치환
+    val custNm: String?,         // 고객명        cust_mst name 치환
+    val patAge: Int?,            // 나이
+    val patGenderCd: String?,    // 성별 코드
+    // (inner 조건: req_scm.rbs_patient.cust_cd = sales_scm.scs_cust_mst.cust_cd
+    // and sales_scm.scs_cust_mst.bzoffi_cd = base_scm.cco_dept.dept_nm)
+    val bzoffiCd: String?,       // 영업소 코드
+    val bzoffiNm: String?        // 영업소명
 )
 
 // 수진자 조회

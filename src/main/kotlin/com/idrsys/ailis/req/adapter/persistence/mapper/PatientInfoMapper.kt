@@ -15,7 +15,6 @@ internal fun Row.toPatientInfo(): PatientInfo {
         tstReqStatCd = this.get("tst_req_stat_cd", String::class.java),
         patNm = this.get("pat_nm", String::class.java),
         patRrn1 = this.get("pat_rrn1", String::class.java),
-        patRrn2 = this.get("pat_rrn2", String::class.java),
         patGenderCd = this.get("pat_gender_cd", String::class.java),
         patBday = this.get("pat_bday", LocalDate::class.java),
         patAge = this.get("pat_age", Int::class.javaObjectType),

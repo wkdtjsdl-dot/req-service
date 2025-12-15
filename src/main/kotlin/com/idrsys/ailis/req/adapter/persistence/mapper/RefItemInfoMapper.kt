@@ -13,7 +13,7 @@ internal fun Row.toRefItemInfo(): RefItemInfo {
         refItemId = this.get("ref_item_id", String::class.java)!!,
         tstReqDt = this.get("tst_req_dt", LocalDate::class.java)!!,
         tstReqNo = this.get("tst_req_no", Long::class.java)!!,
-        refItemCd = this.get("ref_item_cd", String::class.java)!!,
+        refCd = this.get("ref_cd", String::class.java)!!,
         refCont = this.get("ref_cont", String::class.java)!!,
         creator = this.get("creator", String::class.java)!!,
         createDtime = this.get("create_dtime", LocalDateTime::class.java)!!,

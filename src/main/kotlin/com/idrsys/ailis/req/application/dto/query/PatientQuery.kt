@@ -12,7 +12,6 @@ data class PatientInfo(
     val tstReqStatCd: String?,
     val patNm: String?,
     val patRrn1: String?,
-    val patRrn2: String?,
     val patGenderCd: String?,
     val patBday: LocalDate?,
     val patAge: Int?,
@@ -46,6 +45,9 @@ data class PatientListInfo(
     val patBday: LocalDate?,
     val hospChartNo: String?,
     val tstReqStatCd: String?,
-    val custCd: String?,                // rbs_patient.direct_acct_cd
-    val custNm: String?,                // rbs_patient.direct_acct_cd -> scs_cust_mst.cust_nm 으로 치환
+    val directAcctCd: String,
+    val directAcctNm: String?,
+    val custCd: String,
+    val custNm: String?,
+
 )

@@ -26,7 +26,7 @@ class Patient(
     patEmail: String?,
     directAcctCd: String,
     directAcctBar: String?,
-    custCd: String?,
+    custCd: String,
     hospChartNo: String?,
     memo: String?,
     reportLanCd: String,
@@ -103,7 +103,7 @@ class Patient(
         private set
 
     @Column("cust_cd")
-    var custCd: String? = custCd
+    var custCd: String = custCd
         private set
 
     @Column("hosp_chart_no")

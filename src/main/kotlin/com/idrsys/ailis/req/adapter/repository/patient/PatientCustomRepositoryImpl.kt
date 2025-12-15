@@ -88,10 +88,10 @@ class PatientCustomRepositoryImpl(
             conds += RBS_PATIENT.TST_REQ_NO.le(it)
         }
         searchParam.custCd?.takeIf { it.isNotEmpty() }?.let {
-            conds += RBS_PATIENT.DIRECT_ACCT_CD.eq(it)
+            conds += RBS_PATIENT.CUST_CD.eq(it)
         }
         searchParam.custCds.takeIf { it.isNotEmpty() }?.let {
-            conds += RBS_PATIENT.DIRECT_ACCT_CD.`in`(it) // 환자테이블 direct_acct_cd 기준으로 검색 되어야함
+            conds += RBS_PATIENT.CUST_CD.`in`(it)
         }
         searchParam.patNm?.takeIf { it.isNotBlank() }?.let { conds += RBS_PATIENT.PAT_NM.likeIgnoreCase("%$it%") }
         return conds

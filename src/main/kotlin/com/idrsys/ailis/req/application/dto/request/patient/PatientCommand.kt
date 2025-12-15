@@ -16,7 +16,7 @@ data class PatientUpdateCommand(
     val patEmail: String?,
     val directAcctCd: String,
     val directAcctBar: String?,
-    val custCd: String?,
+    val custCd: String,
     val hospChartNo: String?,
     val memo: String?,
     val reportLanCd: String,

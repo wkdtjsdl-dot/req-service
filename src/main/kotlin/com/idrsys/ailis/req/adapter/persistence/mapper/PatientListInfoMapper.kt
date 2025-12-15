@@ -13,7 +13,9 @@ internal fun Row.toPatientListInfo(): PatientListInfo {
         patNm = this.get("pat_nm", String::class.java),
         patBday = this.get("pat_bday", LocalDate::class.java),
         hospChartNo = this.get("hosp_chart_no", String::class.java),
-        custCd = this.get("direct_acct_cd", String::class.java),  // rbs_patient.direct_acct_cd
-        custNm = null                                                        // service layer 에서 치환
+        custCd = this.get("cust_cd", String::class.java)!!,
+        custNm = null,                                                        // service layer 에서 치환
+        directAcctCd = this.get("direct_acct_cd", String::class.java)!!,
+        directAcctNm = null,                                                  // service layer 에서 치환
     )
 }

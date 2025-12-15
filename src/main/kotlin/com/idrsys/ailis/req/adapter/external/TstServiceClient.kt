@@ -30,7 +30,7 @@ class TstServiceClient(
                 .uri { uriBuilder ->
                     val builder = uriBuilder.path("/api/inner/bts/item")
                     tstCds.forEach { tstCd ->
-                        builder.queryParam("tstCds", tstCd)
+                        builder.queryParam("cds", tstCd)
                     }
                     builder.build()
                 }
@@ -51,7 +51,7 @@ class TstServiceClient(
                 .uri { uriBuilder ->
                     val builder = uriBuilder.path("/api/inner/bbs/tst-ref")
                     refItemCds.forEach { refItemCd ->
-                        builder.queryParam("refItemCds", refItemCd)
+                        builder.queryParam("cds", refItemCd)
                     }
                     builder.build()
                 }

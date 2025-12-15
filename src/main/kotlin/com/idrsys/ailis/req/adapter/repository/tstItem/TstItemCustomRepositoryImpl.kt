@@ -1,0 +1,35 @@
+package com.idrsys.ailis.req.adapter.repository.tstItem
+
+import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemInfo
+import com.idrsys.ailis.req.application.dto.query.TstItemInfo
+import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
+import com.idrsys.ailis.req.generated.jooq.tables.RbsTstItem.RBS_TST_ITEM
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.reactive.asFlow
+import org.jooq.DSLContext
+import org.springframework.r2dbc.core.DatabaseClient
+import org.springframework.stereotype.Repository
+import java.time.LocalDate
+
+@Repository
+class TstItemCustomRepositoryImpl(
+    private val dslContext: DSLContext,
+    private val databaseClient: DatabaseClient
+) : TstItemCustomRepository {
+
+    override suspend fun findTstItemsByPatient(tstReqDt: LocalDate, tstReqNo: Long): List<TstItemInfo> {
+        val query = dslContext.selectFrom(RBS_TST_ITEM)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .orderBy(RBS_TST_ITEM.TST_CD.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemInfo() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+}

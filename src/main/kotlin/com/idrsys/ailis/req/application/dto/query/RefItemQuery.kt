@@ -7,7 +7,7 @@ data class RefItemInfo(
     val refItemId: String,
     val tstReqDt: LocalDate,
     val tstReqNo: Long,
-    val refItemCd: String,
+    val refCd: String,
     val refCont: String,
     val creator: String,
     val createDtime: LocalDateTime,

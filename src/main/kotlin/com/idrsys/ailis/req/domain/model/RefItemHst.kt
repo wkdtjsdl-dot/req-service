@@ -19,7 +19,7 @@ class RefItemHst(
     limsApplyDtime: LocalDateTime?,
     tstReqDt: LocalDate,
     tstReqNo: Long,
-    refItemCd: String,
+    refCd: String,
     refCont: String,
     creator: String,
     createDtime: LocalDateTime,
@@ -55,8 +55,8 @@ class RefItemHst(
     @Column("tst_req_no")
     val tstReqNo: Long = tstReqNo
 
-    @Column("ref_item_cd")
-    val refItemCd: String = refItemCd
+    @Column("ref_cd")
+    val refCd: String = refCd
 
     @Column("ref_cont")
     val refCont: String = refCont

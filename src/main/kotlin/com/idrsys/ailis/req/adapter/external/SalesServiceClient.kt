@@ -1,7 +1,7 @@
 package com.idrsys.ailis.req.adapter.external
 
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustBasicResponse
-import com.idrsys.ailis.req.application.dto.response.inner.SalesPicsResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesPicResponse
 import com.idrsys.ailis.req.infrastructure.config.AppConfig
 import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.WebClient
@@ -46,10 +46,8 @@ class SalesServiceClient(
     }
 
     suspend fun getSalsPicList(
-        custCd: String? = null
-    ): List<SalesPicsResponse>? {
-        if (custCd.isNullOrBlank()) return emptyList()
-
+        custCd: String
+    ): List<SalesPicResponse>? {
         return try {
             client.get()
                 .uri { uriBuilder ->
@@ -58,7 +56,7 @@ class SalesServiceClient(
                         .build()
                 }
                 .retrieve()
-                .awaitBody<List<SalesPicsResponse>>()
+                .awaitBody<List<SalesPicResponse>>()
         } catch (ex: Exception) {
             null
         }

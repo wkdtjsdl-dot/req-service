@@ -14,5 +14,5 @@ import org.mapstruct.ReportingPolicy
 interface PatientMapper {
     fun toListResponse(patientListInfo: PatientListInfo): PatientListResponse
 
-    fun toDetailResponseBase(patientInfo: PatientInfo): PatientDetailResponse
+    fun toDetailResponse(patientInfo: PatientInfo): PatientDetailResponse
 }

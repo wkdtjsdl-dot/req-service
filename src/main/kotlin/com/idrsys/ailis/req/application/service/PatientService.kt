@@ -1,12 +1,17 @@
 package com.idrsys.ailis.req.application.service
 
 import com.idrsys.ailis.req.adapter.external.SalesServiceClient
+import com.idrsys.ailis.req.adapter.external.TstServiceClient
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
+import com.idrsys.ailis.req.application.required.repository.refItem.RefItemCustomRepository
+import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
 import com.idrsys.ailis.req.application.usecase.PatientUseCase
 import com.idrsys.ailis.req.shared.mapper.PatientMapper
+import com.idrsys.ailis.req.shared.mapper.RefItemMapper
+import com.idrsys.ailis.req.shared.mapper.TstItemMapper
 import com.idrsys.web.exception.UserDefinedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -15,13 +20,19 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional(readOnly = false)
 class PatientService(
     private val patientCustomRepository: PatientCustomRepository,
+    private val tstItemCustomRepository: TstItemCustomRepository,
+    private val refItemCustomRepository: RefItemCustomRepository,
     private val patientMapper: PatientMapper,
-    private val salesServiceClient: SalesServiceClient
+    private val tstItemMapper: TstItemMapper,
+    private val refItemMapper: RefItemMapper,
+    private val salesServiceClient: SalesServiceClient,
+    private val tstServiceClient: TstServiceClient
 ) : PatientUseCase {
     @Transactional(readOnly = true)
     override suspend fun getPatientList(searchParam: PatientSearchParam): List<PatientListResponse> {
         var finalSearchParam = searchParam
 
+        // searchParam 영역
         if (!searchParam.custCdNm.isNullOrBlank() || !searchParam.deptCd.isNullOrBlank()) {
             val custResponses = salesServiceClient.getCustList(
                 custCdNm = searchParam.custCdNm,
@@ -35,19 +46,23 @@ class PatientService(
         // 환자테이블 조회
         val patients = patientCustomRepository.findPatients(finalSearchParam)
 
-        // rbs_patient.direct_acct_cd = scs_cust_mst.cust_cd → get cust_nm
-        val custCds = patients.mapNotNull { it.custCd }.distinct() // rbs_patient.direct_acct_cd
-        val custMap = if (custCds.isNotEmpty()) {
-            salesServiceClient.getCustList(custCds = custCds)
+        // directAcctCd,custCd unique list
+        val allCustCds = (patients.map { it.directAcctCd } + patients.map { it.custCd }).distinct()
+
+        val custMap = if (allCustCds.isNotEmpty()) {
+            salesServiceClient.getCustList(custCds = allCustCds)
                 ?.associate { it.custCd to it.custNm }  // Map: sales.cust_mst.cust_cd -> cust_nm
                 ?: emptyMap()
         } else {
             emptyMap()
         }
 
-        // 환자테이블 directAcctCd -> cust_nm 으로 치환
+        // Map directAcctCd -> directAcctNm and custCd -> custNm
         val enrichedPatients = patients.map { patient ->
-            patient.copy(custNm = patient.custCd?.let { custMap[it] })
+            patient.copy(
+                directAcctNm = custMap[patient.directAcctCd],
+                custNm = patient.custCd.let { custMap[it] }
+            )
         }
 
         return enrichedPatients.map(patientMapper::toListResponse)
@@ -55,34 +70,78 @@ class PatientService(
 
     @Transactional(readOnly = true)
     override suspend fun findPatientByPatientId(patientId: String): PatientDetailResponse {
-        // 1. Get patient basic info
+        // 1. 수진자 기본정보
         val patient = patientCustomRepository.findPatientById(patientId)
             ?: throw UserDefinedException("NOT_FOUND","Patient not found with id: $patientId")
 
-        // 2. Get customer info from sales-service
-        val custResponses = salesServiceClient.getCustList(custCds = listOf(patient.directAcctCd))
+        // 2. 고객
+        val custResponses = salesServiceClient.getCustList(custCds = listOfNotNull(patient.custCd))
         val custInfo = custResponses?.firstOrNull()
-            ?: throw NoSuchElementException("Customer not found with custCd: ${patient.directAcctCd}")
+            ?: throw UserDefinedException("NOT_FOUND","Customer not found with custCd: ${patient.custCd}")
 
-        // 3. Get sales pic info from sales-service
-        val salsPicList = salesServiceClient.getSalsPicList(custCd = patient.directAcctCd)
+        // 3. 영업담당자 from sales-service
+        val salsPicList = salesServiceClient.getSalsPicList(custCd = patient.custCd!!)
 
-        // 4. Map basic patient info using MapStruct
-        val baseResponse = patientMapper.toDetailResponseBase(patient)
+        // 4. 검사항목 1:N
+        val tstItems = tstItemCustomRepository.findTstItemsByPatient(patient.tstReqDt, patient.tstReqNo)
 
-        // 5. Build complete response with external data
+        // 5. 참조항목 1:N
+        val refItems = refItemCustomRepository.findRefItemsByPatient(patient.tstReqDt, patient.tstReqNo)
+
+        // 6. 검사명 from tst-service
+        val tstCds = tstItems.map { it.tstCd }.distinct()
+        val tstNmMap = if (tstCds.isNotEmpty()) {
+            tstServiceClient.findTestItemByTestCode(tstCds)
+                ?.associate { it.tstCd to it.tstNm }
+                ?: emptyMap()
+        } else {
+            emptyMap()
+        }
+
+        // 7. 참조명 from tst-service
+        val refItemCds = refItems.map { it.refCd }.distinct()
+        val refNmMap = if (refItemCds.isNotEmpty()) {
+            tstServiceClient.findRefItemByRefItemCode(refItemCds)
+                ?.associate { it.refCd to it.refNm }
+                ?: emptyMap()
+        } else {
+            emptyMap()
+        }
+
+        // 8. 검사명 치환된 검사항목 (DB fields + enriched name)
+        val enrichedTstItems = if (tstCds.isEmpty()) {
+            null
+        } else {
+            tstItems.map { tstItem ->
+                tstItemMapper.toResponse(tstItem, tstNmMap[tstItem.tstCd] ?: "")
+            }
+        }
+
+        // 9. 참조명 치환된 참조항목 (DB fields + enriched name)
+        val enrichedRefItems = if (refItemCds.isEmpty()) {
+            null
+        } else {
+            refItems.map { refItem ->
+                refItemMapper.toResponse(refItem, refNmMap[refItem.refCd] ?: "")
+            }
+        }
+
+        // 10. 수진자 기본정보 MapStruct
+        val baseResponse = patientMapper.toDetailResponse(patient)
+
+        // 11. Build complete response with external data
         return baseResponse.copy(
-            // Customer info from sales-service
+            // 고객정보 from sales-service
             custCd = custInfo.custCd,
             custNm = custInfo.custNm,
-            telNo = null,  // TODO: Add telNo to SalesCustBasicResponse if needed
-            branchCd = null,  // TODO: Add branchCd to SalesCustBasicResponse if needed
+            telNo = custInfo.telNo,
+            branchCd = custInfo.branchCd,
             bzoffiCd = custInfo.bzoffiCd,
-            // Sales pic info from sales-service
-            salsPic = null,  // TODO: Transform salsPicList to SalsPicsResponse
-            // Test items and ref items - TODO: Implement after creating repositories
-            tstItem = null,
-            refItem = null
+            // 영업담당자 from sales-service
+            salsPics = salsPicList,
+            // 검사항목 and 참조항목 - tst-serivce에서 받아온 검사명,참조명 치환된 리스트
+            tstItems = enrichedTstItems,
+            refItems = enrichedRefItems
         )
     }
 }

@@ -13,6 +13,9 @@ import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.Query
+import org.jooq.SelectLimitStep
+import org.springframework.data.domain.Pageable
 import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
@@ -39,13 +42,16 @@ class PatientCustomRepositoryImpl(
             .awaitSingle()
     }
 
-    override suspend fun findPatients(searchParam: PatientSearchParam): List<PatientListInfo> {
+    override suspend fun findPatients(
+        searchParam: PatientSearchParam,
+        pageable: Pageable
+    ): List<PatientListInfo> {
         val conditions = buildConditions(searchParam)
 
         val query = dslContext.selectFrom(RBS_PATIENT)
             .where(conditions)
-            .orderBy(RBS_PATIENT.TST_REQ_DT.asc()
-            , RBS_PATIENT.TST_REQ_NO.asc())
+            .orderBy(RBS_PATIENT.TST_REQ_DT.desc(), RBS_PATIENT.TST_REQ_NO.desc())
+            .let { applyPaging(it, pageable) }
 
         var sql = databaseClient.sql(query.sql)
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
@@ -68,6 +74,17 @@ class PatientCustomRepositoryImpl(
             .map { row, _ -> row.toPatientInfo() }
             .one()
             .awaitSingleOrNull()
+    }
+
+    private fun applyPaging(
+        q: SelectLimitStep<out org.jooq.Record>,
+        pageable: Pageable
+    ): Query {
+        return if (pageable.isUnpaged) {
+            q
+        } else {
+            q.limit(pageable.pageSize).offset(pageable.offset)
+        }
     }
 
     private fun buildConditions(searchParam: PatientSearchParam): List<Condition> {

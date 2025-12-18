@@ -41,3 +41,26 @@ GET {{tst-service}}/api/inner/bbs/tst-ref?cds=TA0090,TA0091,TA0092
 Content-Type: application/json
 Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
+
+### 검체코드 받아오기
+GET {{api-service}}/api/bts/ref-item?tstCd=A001
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
+
+### 검사의뢰조회 리스트 inner (조회조건 의뢰일자,의뢰번호 list)
+POST {{req-service}}/api/inner/rbs/requests
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
+
+[
+    {
+      "tstReqDt": "2025-11-01",
+      "tstReqNo": 1715000
+    },
+    {
+      "tstReqDt": "2025-11-05",
+      "tstReqNo": 1715001
+    }
+  ]

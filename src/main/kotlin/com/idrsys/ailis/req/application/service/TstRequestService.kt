@@ -4,6 +4,8 @@ import com.idrsys.ailis.req.adapter.external.BaseServiceClient
 import com.idrsys.ailis.req.adapter.external.SalesServiceClient
 import com.idrsys.ailis.req.adapter.external.TstServiceClient
 import com.idrsys.ailis.req.application.dto.request.patient.PatientRegisterCommand
+import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstReqeustSearchParam
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
 import com.idrsys.ailis.req.application.required.repository.patient.PatientRepository
@@ -81,6 +83,14 @@ class TstRequestService(
 
         // 5. Fetch saved patient with full details and return enriched response
         return findRequestByTstReqDtAndTstReqNo(savedPatient.tstReqDt.toString(), savedPatient.tstReqNo)
+    }
+
+    @Transactional(readOnly = true)
+    override suspend fun findRequests(searchParams: List<TstReqeustSearchParam>): List<TstRequestDetailResponse> {
+        // tstReqDt와 tstReqNo가 non-nullable이므로 직접 조회
+        return searchParams.map { searchParam ->
+            findRequestByTstReqDtAndTstReqNo(searchParam.tstReqDt.toString(), searchParam.tstReqNo)
+        }
     }
 
     @Transactional(readOnly = true)

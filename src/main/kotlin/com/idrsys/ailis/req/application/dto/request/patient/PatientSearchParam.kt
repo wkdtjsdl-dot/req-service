@@ -14,11 +14,21 @@ data class PatientSearchParam(
     val custCds: List<String> = emptyList(), // 고객코드명 like 검색 join 용 in 절
     /**/
     val patNm: String? = null,           // 수진자명 like
+    /**/
     val directAcctCdNm: String? = null,  // 직접거래처 사용자 입력값
     val directAcctCd: String? = null,    // 자동완성 선택시 직접거래처코드
+    val directAcctCds: List<String?> = emptyList(), // 직접거래처 like 검색 join 용 in 절
+    /**/
     val hospChartNo: String? = null,     // 차트번호 like
-    val creatorQuery: String? = null,    // 등록자 사용자 입력값
+    /**/
+    val creatorNm: String? = null,    // 등록자 사용자 입력값
     val creator: String? = null,         // 등록자
+    val creators: List<String> = emptyList(), // 등록자 like 검색 join 용 in 절
+    /**/
     val salsTeamCd: String? = null,       // 영업팀 - selectbox 선택값
+    /**/
     val empUserId: String? = null,        // 영업담당자 - selectbox 선택값
+    val empUserIdNm: String? = null,        // 영업담당자
+    val empUserIds: List<String> = emptyList(), // 영업담당자 like 검색 join 용 in 절
+    /**/
 )

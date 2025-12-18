@@ -1,7 +1,14 @@
 package com.idrsys.ailis.req.application.dto.request.tstItem
 
+import jakarta.validation.constraints.NotBlank
 import java.math.BigDecimal
 import java.time.LocalDateTime
+
+data class TstItemRegisterCommand(
+    @field:NotBlank
+    val tstCd: String,
+    val spcmCd: String? = null
+)
 
 data class TstItemUpdateCommand(
     val tstReqPathCd: String? = null,

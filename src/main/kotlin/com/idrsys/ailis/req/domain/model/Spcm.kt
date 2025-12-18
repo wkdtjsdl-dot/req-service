@@ -1,9 +1,8 @@
 package com.idrsys.ailis.req.domain.model
 
 import com.idrsys.ailis.req.application.dto.request.spcm.SpcmUpdateCommand
+import com.idrsys.common.kor2dbc.generator.UuidGeneratedId
 import org.springframework.data.annotation.Id
-import org.springframework.data.annotation.Transient
-import org.springframework.data.domain.Persistable
 import org.springframework.data.relational.core.mapping.Column
 import org.springframework.data.relational.core.mapping.Table
 import java.time.LocalDate
@@ -11,7 +10,7 @@ import java.time.LocalDateTime
 
 @Table("req_scm.rbs_spcm")
 class Spcm(
-    spcmId: String,
+    spcmId: String? = null,
     tstReqDt: LocalDate,
     tstReqNo: Long,
     spcmNo: Int,
@@ -29,11 +28,12 @@ class Spcm(
     createDtime: LocalDateTime,
     updater: String,
     updateDtime: LocalDateTime
-) : Persistable<String> {
+) {
 
     @Id
+    @UuidGeneratedId(idFieldName = "spcmId")
     @Column("spcm_id")
-    val spcmId: String = spcmId
+    val spcmId: String? = spcmId
 
     @Column("tst_req_dt")
     val tstReqDt: LocalDate = tstReqDt
@@ -99,17 +99,6 @@ class Spcm(
     @Column("update_dtime")
     var updateDtime: LocalDateTime = updateDtime
         private set
-
-    @Transient
-    private var _isNew: Boolean = false
-
-    fun setAsNew() {
-        this._isNew = true
-    }
-
-    override fun getId(): String = spcmId
-
-    override fun isNew(): Boolean = _isNew
 
     fun update(command: SpcmUpdateCommand, updater: String) {
         this.parentTstReqSpcmId = command.parentTstReqSpcmId

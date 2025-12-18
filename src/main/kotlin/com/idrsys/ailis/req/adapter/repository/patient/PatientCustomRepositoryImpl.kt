@@ -63,9 +63,9 @@ class PatientCustomRepositoryImpl(
             .toList()
     }
 
-    override suspend fun findPatientById(patientId: String): PatientInfo? {
+    override suspend fun findPatientByTstReqDtAndTstReqNo(tstReqDt: String, tstReqNo: Long): PatientInfo? {
         val query = dslContext.selectFrom(RBS_PATIENT)
-            .where(RBS_PATIENT.PATIENT_ID.eq(patientId))
+            .where(RBS_PATIENT.TST_REQ_DT.eq(LocalDate.parse(tstReqDt)).and(RBS_PATIENT.TST_REQ_NO.eq(tstReqNo)))
 
         var sql = databaseClient.sql(query.sql)
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
@@ -89,7 +89,7 @@ class PatientCustomRepositoryImpl(
 
     private fun buildConditions(searchParam: PatientSearchParam): List<Condition> {
         val conds = mutableListOf<Condition>()
-
+        // 검진의뢰등록 조회조건
         searchParam.startTstReqDt?.takeIf { it.isNotBlank() }?.let {
             val startDate = LocalDate.parse(it)
             conds += RBS_PATIENT.TST_REQ_DT.ge(startDate)
@@ -111,6 +111,12 @@ class PatientCustomRepositoryImpl(
             conds += RBS_PATIENT.CUST_CD.`in`(it)
         }
         searchParam.patNm?.takeIf { it.isNotBlank() }?.let { conds += RBS_PATIENT.PAT_NM.likeIgnoreCase("%$it%") }
+        // 검진의뢰조회 조회조건 추가
+        searchParam.directAcctCd?.takeIf { it.isNotBlank() }?.let { conds += RBS_PATIENT.DIRECT_ACCT_CD.eq(it) }
+        searchParam.directAcctCds.takeIf { it.isNotEmpty() }?.let { conds += RBS_PATIENT.DIRECT_ACCT_CD.`in`(it) }
+        searchParam.creator?.takeIf { it.isNotBlank() }?.let { conds += RBS_PATIENT.CREATOR.eq(it) }
+        searchParam.creators.takeIf { it.isNotEmpty() }?.let { conds += RBS_PATIENT.CREATOR.`in`(it) }
+        searchParam.hospChartNo?.takeIf { it.isNotBlank() }?.let { keyword -> conds += RBS_PATIENT.HOSP_CHART_NO.likeIgnoreCase("%$keyword%") }
         return conds
     }
 }

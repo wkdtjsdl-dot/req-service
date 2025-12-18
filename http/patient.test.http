@@ -18,7 +18,7 @@ Accept: application/json
     client.log("global 쿠키: accessToken="+client.global.get("accessToken") + "\n          refreshToken="+ client.global.get("refreshToken"));
 %}
 
-### 수진자목록 start
+###수진자목록 start
 
 ### 참조 inner 조회
 GET {{base-service}}/api/inner/departments/byDeptCds?deptCds=91000400,90900400
@@ -34,6 +34,12 @@ Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 
 ### 수진자 목록 조회 - 고객명 검색
 GET {{api-service}}/api/req/rbs/patients?startTstReqDt=2025-11-11&custCdNm=L002586
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
+
+### 병원 inner 조회
+GET {{sales-service}}/api/inner/custs?custCds=L002586
 Content-Type: application/json
 Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
@@ -63,28 +69,12 @@ Content-Type: application/json
 Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 
-### 수진자목록 end
-
-### 수진자 조회 tst,ref 정보
-GET {{api-service}}/api/req/rbs/patients/92CD5E66-115C-42B9-A85C-7DBA429007E2
+### 수진자 목록 조회 - 복합 검색 (직접거래처명)
+GET {{api-service}}/api/req/rbs/patients?startTstReqDt=2015-09-19&directAcctCdNm=Gcla&custCdNm=최한성(
 Content-Type: application/json
 Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 
-### 수진자 조회 tst정보
-GET {{api-service}}/api/req/rbs/patients/5C4BBAFB-0327-4F91-A3A0-89C6828DC067
-Content-Type: application/json
-Accept: application/json
-Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
+#수진자목록 end
 
-### 검사 inner 조회
-GET {{tst-service}}/api/inner/bts/item?cds=S114,S115
-Content-Type: application/json
-Accept: application/json
-Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 
-### 참조 inner 조회
-GET {{tst-service}}/api/inner/bbs/tst-ref?cds=TA0090,TA0091,TA0092
-Content-Type: application/json
-Accept: application/json
-Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}

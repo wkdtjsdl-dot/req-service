@@ -1,7 +1,9 @@
 package com.idrsys.ailis.req.adapter.external
 
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustBasicResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesDirectAcctAutoCompleteResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesPicResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesUserAutoCompleteResponse
 import com.idrsys.ailis.req.infrastructure.config.AppConfig
 import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.WebClient
@@ -46,17 +48,78 @@ class SalesServiceClient(
     }
 
     suspend fun getSalsPicList(
-        custCd: String
+        custCd: String? = null,
+        empUserId: String? = null,
+        empUserIds: List<String>? = null
     ): List<SalesPicResponse>? {
         return try {
             client.get()
                 .uri { uriBuilder ->
-                    uriBuilder.path("/api/inner/custs/sals-pics")
-                        .queryParam("custCd", custCd)
-                        .build()
+                        val builder = uriBuilder.path("/api/inner/custs/sals-pics")
+                        empUserId?.let { builder.queryParam("empUserId", it) }
+                        empUserIds?.takeIf { it.isNotEmpty() }?.forEach { empUserId ->
+                            builder.queryParam("empUserIds", empUserId)
+                        }
+                        builder.queryParam("custCd", custCd)
+                        builder.build()
                 }
                 .retrieve()
                 .awaitBody<List<SalesPicResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    suspend fun getSalsPicAutoCompleteList(
+        empUserIdNm: String? = null,
+    ): List<SalesPicResponse>? {
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                        val builder = uriBuilder.path("/api/inner/custs/sals-pics/auto-complete")
+                        empUserIdNm?.let { builder.queryParam("empUserIdNm", it) }
+                        builder.build()
+                }
+                .retrieve()
+                .awaitBody<List<SalesPicResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    suspend fun getDirectAcctAutoCompleteList(
+        directAcctCdNm: String? = null
+    ): List<SalesDirectAcctAutoCompleteResponse>? {
+        if (directAcctCdNm.isNullOrBlank()) return emptyList()
+
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    val builder = uriBuilder.path("/api/inner/custs/autoComplete/directAcctCdNm")
+                    directAcctCdNm?.let { builder.queryParam("directAcctCdNm", it) }
+                    builder.build()
+                }
+                .retrieve()
+                .awaitBody<List<SalesDirectAcctAutoCompleteResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    suspend fun getUserAutoCompleteList(
+        creatorNm: String? = null
+    ): List<SalesUserAutoCompleteResponse>? {
+        if (creatorNm.isNullOrBlank()) return emptyList()
+
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    val builder = uriBuilder.path("/api/inner/users/autoComplete")
+                    creatorNm?.let { builder.queryParam("userNm", it) }
+                    builder.build()
+                }
+                .retrieve()
+                .awaitBody<List<SalesUserAutoCompleteResponse>>()
         } catch (ex: Exception) {
             null
         }

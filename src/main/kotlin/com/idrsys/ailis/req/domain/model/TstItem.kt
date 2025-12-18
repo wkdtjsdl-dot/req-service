@@ -1,9 +1,8 @@
 package com.idrsys.ailis.req.domain.model
 
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemUpdateCommand
+import com.idrsys.common.kor2dbc.generator.UuidGeneratedId
 import org.springframework.data.annotation.Id
-import org.springframework.data.annotation.Transient
-import org.springframework.data.domain.Persistable
 import org.springframework.data.relational.core.mapping.Column
 import org.springframework.data.relational.core.mapping.Table
 import java.math.BigDecimal
@@ -12,7 +11,7 @@ import java.time.LocalDateTime
 
 @Table("req_scm.rbs_tst_item")
 class TstItem(
-    tstItemId: String,
+    tstItemId: String? = null,
     tstReqDt: LocalDate,
     tstReqNo: Long,
     tstCd: String,
@@ -46,11 +45,12 @@ class TstItem(
     createDtime: LocalDateTime,
     updater: String,
     updateDtime: LocalDateTime
-) : Persistable<String> {
+) {
 
     @Id
+    @UuidGeneratedId(idFieldName = "tstItemId")
     @Column("tst_item_id")
-    val tstItemId: String = tstItemId
+    val tstItemId: String? = tstItemId
 
     @Column("tst_req_dt")
     val tstReqDt: LocalDate = tstReqDt
@@ -180,17 +180,6 @@ class TstItem(
     @Column("update_dtime")
     var updateDtime: LocalDateTime = updateDtime
         private set
-
-    @Transient
-    private var _isNew: Boolean = false
-
-    fun setAsNew() {
-        this._isNew = true
-    }
-
-    override fun getId(): String = tstItemId
-
-    override fun isNew(): Boolean = _isNew
 
     fun update(command: TstItemUpdateCommand, updater: String) {
         this.tstReqPathCd = command.tstReqPathCd

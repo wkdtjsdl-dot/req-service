@@ -2,10 +2,14 @@ package com.idrsys.ailis.req.shared.mapper
 
 import com.idrsys.ailis.req.application.dto.query.PatientInfo
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
-import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
+import com.idrsys.ailis.req.application.dto.request.patient.PatientRegisterCommand
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
+import com.idrsys.ailis.req.domain.model.Patient
 import org.mapstruct.Mapper
+import org.mapstruct.Mapping
+import org.mapstruct.Mappings
 import org.mapstruct.ReportingPolicy
+import java.time.LocalDateTime
 
 @Mapper(
     componentModel = "spring",
@@ -14,5 +18,18 @@ import org.mapstruct.ReportingPolicy
 interface PatientMapper {
     fun toListResponse(patientListInfo: PatientListInfo): PatientListResponse
 
-    fun toDetailResponse(patientInfo: PatientInfo): PatientDetailResponse
+    @Mappings(
+        Mapping(target = "patientId", ignore = true),
+        Mapping(target = "tstReqStatCd", constant = "RQST_W"), // 의뢰상태 기본값
+        Mapping(target = "directAcctCd", source = "command.custCd"),
+        Mapping(target = "creator", source = "creator"),
+        Mapping(target = "createDtime", source = "now"),
+        Mapping(target = "updater", source = "creator"),
+        Mapping(target = "updateDtime", source = "now")
+    )
+    fun toDomain(
+        command: PatientRegisterCommand,
+        creator: String,
+        now: LocalDateTime
+    ): Patient
 }

@@ -1,9 +1,8 @@
 package com.idrsys.ailis.req.domain.model
 
 import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
+import com.idrsys.common.kor2dbc.generator.UuidGeneratedId
 import org.springframework.data.annotation.Id
-import org.springframework.data.annotation.Transient
-import org.springframework.data.domain.Persistable
 import org.springframework.data.relational.core.mapping.Column
 import org.springframework.data.relational.core.mapping.Table
 import java.time.LocalDate
@@ -11,7 +10,7 @@ import java.time.LocalDateTime
 
 @Table("req_scm.rbs_patient")
 class Patient(
-    patientId: String,
+    patientId: String? = null,
     tstReqDt: LocalDate,
     tstReqNo: Long,
     tstReqPathCd: String?,
@@ -42,11 +41,12 @@ class Patient(
     createDtime: LocalDateTime,
     updater: String,
     updateDtime: LocalDateTime
-) : Persistable<String> {
+) {
 
     @Id
+    @UuidGeneratedId(idFieldName = "patientId")
     @Column("patient_id")
-    val patientId: String = patientId
+    val patientId: String? = patientId
 
     @Column("tst_req_dt")
     val tstReqDt: LocalDate = tstReqDt
@@ -165,17 +165,6 @@ class Patient(
     @Column("update_dtime")
     var updateDtime: LocalDateTime = updateDtime
         private set
-
-    @Transient
-    private var _isNew: Boolean = false
-
-    fun setAsNew() {
-        this._isNew = true
-    }
-
-    override fun getId(): String = patientId
-
-    override fun isNew(): Boolean = _isNew
 
     fun update(command: PatientUpdateCommand, updater: String) {
         this.tstReqPathCd = command.tstReqPathCd

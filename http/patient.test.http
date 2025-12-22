@@ -64,7 +64,7 @@ Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 
 ### 수진자 목록 조회 - 복합 검색 (고객명 + 수진자명)
-GET {{api-service}}/api/req/rbs/patients?startTstReqDt=2025-11-12&custCdNm=병원&patNm=이
+GET {{api-service}}/api/req/rbs/patients?startTstReqDt=2025-11-12&custCdNm=병원&patNm=이&creatorNm=133
 Content-Type: application/json
 Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
@@ -75,6 +75,12 @@ Content-Type: application/json
 Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 
+
+### 수진자 목록 조회 - 테스트 환자
+GET {{api-service}}/api/req/rbs/patients?startTstReqDt=2015-12-22&creatorNm=TES
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 #수진자목록 end
 
 

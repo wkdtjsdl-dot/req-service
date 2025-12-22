@@ -1,6 +1,5 @@
 package com.idrsys.ailis.req.shared.mapper
 
-import com.idrsys.ailis.req.application.dto.query.PatientInfo
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
 import com.idrsys.ailis.req.application.dto.request.patient.PatientRegisterCommand
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
@@ -21,7 +20,6 @@ interface PatientMapper {
     @Mappings(
         Mapping(target = "patientId", ignore = true),
         Mapping(target = "tstReqStatCd", constant = "RQST_W"), // 의뢰상태 기본값
-        Mapping(target = "directAcctCd", source = "command.custCd"),
         Mapping(target = "creator", source = "creator"),
         Mapping(target = "createDtime", source = "now"),
         Mapping(target = "updater", source = "creator"),

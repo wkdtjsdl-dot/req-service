@@ -17,8 +17,3 @@ data class SalesDirectAcctAutoCompleteResponse(
     val directAcctNm: String?
 )
 
-// 사용자 자동완성 (내부 서비스용)
-data class SalesUserAutoCompleteResponse(
-    val userId: String?,
-    val userNm: String?
-)

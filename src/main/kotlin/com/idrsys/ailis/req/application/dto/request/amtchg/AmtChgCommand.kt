@@ -9,7 +9,7 @@ data class AmtChgUpdateCommand(
     val afterChangePrice: BigDecimal?,
     val priceChangeCd: String?,
     val tstItemSetYn: Boolean?,
-    val apprInfoId: String?,
+    val apprInfoNo: Long?,
     val apprSubmsEmpNo: String?,
     val apprSubmsDtime: LocalDateTime?,
     val currApprSeq: Int?,

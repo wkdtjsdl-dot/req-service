@@ -20,4 +20,8 @@ class TstItemRepositoryImpl(
     override suspend fun saveAll(tstItems: List<TstItem>): List<TstItem> {
         return tstItemDataRepository.saveAll(tstItems).toList()
     }
+
+    override suspend fun findById(id: String): TstItem? {
+        return tstItemDataRepository.findById(id)
+    }
 }

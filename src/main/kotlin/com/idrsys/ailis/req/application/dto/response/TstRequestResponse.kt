@@ -22,7 +22,8 @@ data class TstRequestDetailResponse(
     val spcmTakeDtime: LocalDateTime?,  // 검체채취일시: req_scm.rbs_patient.spcm_take_dtime
     val spcmCnt: Int?,                  // 검체수: req_scm.rbs_patient.spcm_cnt
     val memo: String?,                  // 접수메모: req_scm.rbs_patient.memo
-    val tstReqDivCd: String?,           // 의뢰구분: req_scm.rbs_patient.tst_req_div_cd
+    val tstReqDivCd: String?,           // 의뢰구분: req_scm.rbs_patient.tst_req_div_cd(RQDV)
+    val tstReqStatCd: String?,          // 의뢰상태: req_scm.rbs_patient.tst_req_stat_cd(RQST)
     val reportLanCd: String,            // 결과지 타입(국문/영문): req_scm.rbs_patient.report_lan_cd
     val directAcctCd: String,           // 직접거래처
     val custCd: String,                 // 고객코드

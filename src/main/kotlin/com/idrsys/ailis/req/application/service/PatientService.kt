@@ -7,23 +7,23 @@ import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
 import com.idrsys.ailis.req.application.usecase.PatientUseCase
-import com.idrsys.ailis.req.shared.mapper.PatientMapper
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import com.idrsys.ailis.req.shared.mapper.PatientMapper
 
 @Service
 @Transactional(readOnly = false)
- class PatientService(
+class PatientService(
     private val patientCustomRepository: PatientCustomRepository,
-    private val patientMapper: PatientMapper,
     private val baseServiceClient: BaseServiceClient,
     private val salesServiceClient: SalesServiceClient,
+    private val patientMapper: PatientMapper
 ) : PatientUseCase {
 
-     // 검사의뢰등록, 검사의뢰조회 공통 inner 조회조건
+    // 검사의뢰등록, 검사의뢰조회 공통 inner 조회조건
     private suspend fun enrichSearchParamWithCustCds(
         searchParam: PatientSearchParam,
     ): PatientSearchParam {
@@ -78,14 +78,14 @@ import org.springframework.transaction.annotation.Transactional
 
         // 5: 등록자 자동완성 미선택 like 검색시 userAutoCompleteList 통해 creators 만듬
         if (!searchParam.creatorNm.isNullOrBlank()) {
-            val userAutoCompleteResponses = salesServiceClient.getUserAutoCompleteList(
+            val userAutoCompleteResponses = baseServiceClient.getUserAutoCompleteList(
                 creatorNm = searchParam.creatorNm
             ) ?: emptyList()
             creators = userAutoCompleteResponses.mapNotNull { it.userId }.distinct()
         }
 
-
-        return if (allCustCds.isEmpty() && allDirectAcctCds.isEmpty()) {
+        // 6. 조건이 하나라도 있으면 searchParam에 반영
+        return if (allCustCds.isEmpty() && allDirectAcctCds.isEmpty() && creators.isEmpty()) {
             searchParam
         } else {
             searchParam.copy(

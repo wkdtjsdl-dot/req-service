@@ -15,4 +15,7 @@ class PatientRepositoryImpl(
     override suspend fun save(patient: Patient): Patient {
         return patientDataRepository.save(patient)
     }
+    override suspend fun findById(id: String): Patient? {
+        return patientDataRepository.findById(id)
+    }
 }

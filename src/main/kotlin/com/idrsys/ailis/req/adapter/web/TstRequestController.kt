@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*
 class TstRequestController(
     private val requestUseCase: TstRequestUseCase
 ) {
-    @PostMapping
+    @PostMapping("/save")
     @Operation(summary = "검사의뢰 등록", description = "접수 검사의뢰 저장 (수진자 + 검체 + 검사항목 + 참조항목)")
     suspend fun registerRequest(
         @Valid @RequestBody command: PatientRegisterCommand,

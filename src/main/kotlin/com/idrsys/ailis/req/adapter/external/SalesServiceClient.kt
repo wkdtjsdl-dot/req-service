@@ -3,7 +3,7 @@ package com.idrsys.ailis.req.adapter.external
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustBasicResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesDirectAcctAutoCompleteResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesPicResponse
-import com.idrsys.ailis.req.application.dto.response.inner.SalesUserAutoCompleteResponse
+import com.idrsys.ailis.req.application.dto.response.inner.BaseUserAutoCompleteResponse
 import com.idrsys.ailis.req.infrastructure.config.AppConfig
 import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.WebClient
@@ -101,25 +101,6 @@ class SalesServiceClient(
                 }
                 .retrieve()
                 .awaitBody<List<SalesDirectAcctAutoCompleteResponse>>()
-        } catch (ex: Exception) {
-            null
-        }
-    }
-
-    suspend fun getUserAutoCompleteList(
-        creatorNm: String? = null
-    ): List<SalesUserAutoCompleteResponse>? {
-        if (creatorNm.isNullOrBlank()) return emptyList()
-
-        return try {
-            client.get()
-                .uri { uriBuilder ->
-                    val builder = uriBuilder.path("/api/inner/users/autoComplete")
-                    creatorNm?.let { builder.queryParam("userNm", it) }
-                    builder.build()
-                }
-                .retrieve()
-                .awaitBody<List<SalesUserAutoCompleteResponse>>()
         } catch (ex: Exception) {
             null
         }

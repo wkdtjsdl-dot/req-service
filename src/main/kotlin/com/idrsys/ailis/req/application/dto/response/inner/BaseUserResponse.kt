@@ -29,3 +29,9 @@ data class BaseUserResponse(
     val loginPossYn: Boolean,
     val useYn: Boolean
 )
+
+// 사용자 자동완성 (내부 서비스용)
+data class BaseUserAutoCompleteResponse(
+    val userId: String?,
+    val userNm: String?
+)

@@ -1,6 +1,5 @@
 package com.idrsys.ailis.req.application.dto.query
 
-import java.lang.Long
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -8,7 +7,7 @@ import java.time.LocalDateTime
 data class TstItemInfo(
     val tstItemId: String,
     val tstReqDt: LocalDate,
-    val tstReqNo: kotlin.Long,
+    val tstReqNo: Long,
     val tstCd: String,
     val tstReqPathCd: String?,
     val tstReqDivCd: String?,

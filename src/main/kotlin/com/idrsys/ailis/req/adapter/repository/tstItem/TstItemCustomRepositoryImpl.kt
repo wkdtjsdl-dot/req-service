@@ -6,6 +6,7 @@ import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCusto
 import com.idrsys.ailis.req.generated.jooq.tables.RbsTstItem.RBS_TST_ITEM
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
+import kotlinx.coroutines.reactor.awaitSingle
 import org.jooq.DSLContext
 import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.stereotype.Repository
@@ -17,7 +18,7 @@ class TstItemCustomRepositoryImpl(
     private val databaseClient: DatabaseClient
 ) : TstItemCustomRepository {
 
-    override suspend fun findTstItemsByPatient(tstReqDt: LocalDate, tstReqNo: Long): List<TstItemInfo> {
+    override suspend fun findTstItemsByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): List<TstItemInfo> {
         val query = dslContext.selectFrom(RBS_TST_ITEM)
             .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
             .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
@@ -31,5 +32,21 @@ class TstItemCustomRepositoryImpl(
             .all()
             .asFlow()
             .toList()
+    }
+
+    override suspend fun deleteByTstReqDtAndTstReqNoAndTstCd(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String
+    ): Int {
+        val query = dslContext.deleteFrom(RBS_TST_ITEM)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
     }
 }

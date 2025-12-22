@@ -13,6 +13,8 @@ import java.time.LocalDateTime
 data class PatientRegisterCommand(
     @field:NotBlank
     val custCd: String,
+    @field:NotBlank
+    val directAcctCd: String,
     @field:NotNull
     val tstReqDt: LocalDate,
     @field:NotNull

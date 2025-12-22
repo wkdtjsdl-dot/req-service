@@ -4,5 +4,6 @@ import com.idrsys.ailis.req.application.dto.query.RefItemInfo
 import java.time.LocalDate
 
 interface RefItemCustomRepository {
-    suspend fun findRefItemsByPatient(tstReqDt: LocalDate, tstReqNo: Long): List<RefItemInfo>
+    suspend fun findRefItemsByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): List<RefItemInfo>
+    suspend fun deleteByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): Int
 }

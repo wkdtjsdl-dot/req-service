@@ -20,7 +20,7 @@ class AmtChg(
     afterChangePrice: BigDecimal?,
     priceChangeCd: String?,
     tstItemSetYn: Boolean?,
-    apprInfoId: String?,
+    apprInfoNo: Long?,
     apprSubmsEmpNo: String?,
     apprSubmsDtime: LocalDateTime?,
     currApprSeq: Int?,
@@ -64,8 +64,8 @@ class AmtChg(
     var tstItemSetYn: Boolean? = tstItemSetYn
         private set
 
-    @Column("appr_info_id")
-    var apprInfoId: String? = apprInfoId
+    @Column("appr_info_no")
+    var apprInfoNo: Long? = apprInfoNo
         private set
 
     @Column("appr_subms_emp_no")
@@ -132,7 +132,7 @@ class AmtChg(
         this.afterChangePrice = command.afterChangePrice
         this.priceChangeCd = command.priceChangeCd
         this.tstItemSetYn = command.tstItemSetYn
-        this.apprInfoId = command.apprInfoId
+        this.apprInfoNo = command.apprInfoNo
         this.apprSubmsEmpNo = command.apprSubmsEmpNo
         this.apprSubmsDtime = command.apprSubmsDtime
         this.currApprSeq = command.currApprSeq

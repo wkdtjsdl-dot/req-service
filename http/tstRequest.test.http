@@ -43,7 +43,13 @@ Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 
 ### 검체코드 받아오기
-GET {{api-service}}/api/bts/ref-item?tstCd=A001
+GET {{api-service}}/api/tst/bts/spcm?tstCd=A001
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
+
+### 참조항목 받아오기
+GET {{api-service}}/api/tst/bts/ref-item?tstCd=N019
 Content-Type: application/json
 Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
@@ -64,3 +70,99 @@ Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
       "tstReqNo": 1715001
     }
   ]
+
+### 검사의뢰 등록 (신규) - TstItems 자동 검체 생성 테스트
+POST {{api-service}}/api/req/rbs/requests/save
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
+
+{
+  "custCd": "A000000",
+  "directAcctCd": "A000000",
+  "tstReqDt": "2025-12-22",
+  "tstReqNo": 9999001,
+  "tstReqDivCd": "RQDV_NR",
+  "patNm": "테스트환자",
+  "patRrn1": "900101",
+  "patGenderCd": "M",
+  "patBday": "1990-01-01",
+  "patAge": 35,
+  "patEmail": "test@example.com",
+  "reportLanCd": "LG_KO",
+  "reqRegYn": false,
+  "agmtRegYn": false,
+  "spcmTakeDtime": "2025-12-22T10:00:00",
+  "spcmCnt": 2,
+  "tstItems": [
+    {
+      "tstCd": "S114",
+      "spcmCd": "02"
+    },
+    {
+      "tstCd": "S115",
+      "spcmCd": "02"
+    },
+    {
+      "tstCd": "S116",
+      "spcmCd": "03"
+    }
+  ],
+  "refItems": [
+    {
+      "refCd": "TA0090",
+      "refCont": "참조값1"
+    }
+  ]
+}
+
+### 검사의뢰 업데이트 - spcmCd 변경 테스트 (S114의 spcmCd를 02 -> 04로 변경)
+POST {{api-service}}/api/req/rbs/requests/save
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
+
+{
+  "custCd": "A000000",
+  "directAcctCd": "A000000",
+  "tstReqDt": "2025-12-22",
+  "tstReqNo": 9999001,
+  "tstReqDivCd": "RQDV_NR",
+  "patNm": "테스트환자_수정",
+  "patRrn1": "900101",
+  "patGenderCd": "M",
+  "patBday": "1990-01-01",
+  "patAge": 35,
+  "patEmail": "test@example.com",
+  "reportLanCd": "KO",
+  "reqRegYn": false,
+  "agmtRegYn": false,
+  "spcmTakeDtime": "2025-12-22T10:00:00",
+  "spcmCnt": 3,
+  "tstItems": [
+    {
+      "tstCd": "S114",
+      "spcmCd": "04"
+    },
+    {
+      "tstCd": "S115",
+      "spcmCd": "02"
+    },
+    {
+      "tstCd": "S116",
+      "spcmCd": "03"
+    }
+  ],
+  "refItems": [
+    {
+      "refCd": "TA0090",
+      "refCont": "참조값1_수정"
+    }
+  ]
+}
+
+### 검사의뢰 조회 - 위에서 등록/수정한 데이터 확인
+GET {{req-service}}/api/req/rbs/requests/2025-12-22/9999001
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}

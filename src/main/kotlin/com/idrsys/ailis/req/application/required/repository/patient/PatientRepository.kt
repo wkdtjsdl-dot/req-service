@@ -4,4 +4,5 @@ import com.idrsys.ailis.req.domain.model.Patient
 
 interface PatientRepository {
     suspend fun save(patient: Patient): Patient
+    suspend fun findById(id: String): Patient?
 }

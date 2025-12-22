@@ -60,6 +60,25 @@ class BaseServiceClient(
         }
     }
 
+    suspend fun getUserAutoCompleteList(
+        creatorNm: String? = null
+    ): List<BaseUserAutoCompleteResponse>? {
+        if (creatorNm.isNullOrBlank()) return emptyList()
+
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    val builder = uriBuilder.path("/api/inner/users/autoComplete")
+                    creatorNm.let { builder.queryParam("userIdNm", it) }
+                    builder.build()
+                }
+                .retrieve()
+                .awaitBody<List<BaseUserAutoCompleteResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
     suspend fun getDepartments(): List<BaseDepartmentResponse>? {
         return try {
             client.get()

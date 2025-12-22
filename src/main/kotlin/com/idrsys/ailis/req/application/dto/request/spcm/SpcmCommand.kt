@@ -15,10 +15,7 @@ data class SpcmRegisterCommand(
     val spcmTakeDtime: LocalDateTime? = null,
     @field:NotNull
     val spcmStrgDtime: LocalDateTime,
-    val removeYn: Boolean = false,
-    val rackCd: String? = null,
-    val rackPositRow: Int? = null,
-    val rackPositCol: Int? = null
+    val removeYn: Boolean = false
 )
 
 data class SpcmUpdateCommand(

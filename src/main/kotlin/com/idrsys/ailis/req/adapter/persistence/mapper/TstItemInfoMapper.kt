@@ -34,7 +34,7 @@ internal fun Row.toTstItemInfo(): TstItemInfo {
         demandPriceUpdateDtime = this.get("demand_price_update_dtime", LocalDateTime::class.java),
         closingCd = this.get("closing_cd", String::class.java),
         closingDtime = this.get("closing_dtime", LocalDateTime::class.java),
-        exrtId = this.get("exrt_id", java.lang.Long::class.java),
+        exrtId = this.get("exrt_id", Long::class.javaObjectType),
         closingDemandCharge = this.get("closing_demand_charge", BigDecimal::class.java),
         closingSupval = this.get("closing_supval", BigDecimal::class.java),
         closingAddtax = this.get("closing_addtax", BigDecimal::class.java),

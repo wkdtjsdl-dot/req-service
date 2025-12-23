@@ -1,7 +1,7 @@
 package com.idrsys.ailis.req.shared.mapper
 
 import com.idrsys.ailis.req.application.dto.query.RefItemInfo
-import com.idrsys.ailis.req.application.dto.request.refItem.RefItemRegisterCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.RefItemSaveCommand
 import com.idrsys.ailis.req.application.dto.response.RefItemResponse
 import com.idrsys.ailis.req.domain.model.RefItem
 import org.mapstruct.Mapper
@@ -31,7 +31,7 @@ interface RefItemMapper {
         Mapping(target = "updateDtime", source = "now")
     )
     fun toDomain(
-        command: RefItemRegisterCommand,
+        command: RefItemSaveCommand,
         tstReqDt: LocalDate,
         tstReqNo: Long,
         creator: String,

@@ -5,11 +5,12 @@ import com.idrsys.ailis.req.adapter.external.SalesServiceClient
 import com.idrsys.ailis.req.adapter.external.TstServiceClient
 import com.idrsys.ailis.req.application.dto.query.PatientInfo
 import com.idrsys.ailis.req.application.dto.query.TstItemInfo
-import com.idrsys.ailis.req.application.dto.request.patient.PatientRegisterCommand
 import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
-import com.idrsys.ailis.req.application.dto.request.spcm.SpcmRegisterCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemUpdateCommand
-import com.idrsys.ailis.req.application.dto.request.tstRequest.TstReqeustSearchParam
+import com.idrsys.ailis.req.application.dto.request.tstRequest.SpcmSaveCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSearchParam
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestConfirmCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
 import com.idrsys.ailis.req.application.required.repository.patient.PatientRepository
@@ -24,11 +25,7 @@ import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCusto
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemRepository
 import com.idrsys.ailis.req.application.required.repository.tstItemHst.TstItemHstCustomRepository
 import com.idrsys.ailis.req.application.usecase.TstRequestUseCase
-import com.idrsys.ailis.req.shared.mapper.PatientMapper
-import com.idrsys.ailis.req.shared.mapper.RefItemMapper
-import com.idrsys.ailis.req.shared.mapper.SpcmMapper
-import com.idrsys.ailis.req.shared.mapper.TstItemMapper
-import com.idrsys.ailis.req.shared.mapper.TstRequestMapper
+import com.idrsys.ailis.req.shared.mapper.*
 import com.idrsys.web.exception.UserDefinedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -61,7 +58,7 @@ class TstRequestService(
 ) : TstRequestUseCase {
 
     override suspend fun saveTstRequest(
-        command: PatientRegisterCommand,
+        command: TstRequestSaveCommand,
         creator: String
     ): TstRequestDetailResponse {
         val now = LocalDateTime.now()
@@ -267,13 +264,13 @@ class TstRequestService(
     private fun generateSpecimensFromTstItemsInfo(
         tstItems: List<TstItemInfo>,
         spcmTakeDtime: LocalDateTime?
-    ): List<SpcmRegisterCommand> {
+    ): List<SpcmSaveCommand> {
         val uniqueSpcmCds = tstItems
             .mapNotNull { it.spcmCd }
             .distinct()
 
         return uniqueSpcmCds.mapIndexed { index, spcmCd ->
-            SpcmRegisterCommand(
+            SpcmSaveCommand(
                 spcmNo = index + 1,
                 spcmCd = spcmCd,
                 spcmStatCd = "SPCM_ST_S00",// SPCM_ST   SPCM_ST_S00 정상
@@ -285,8 +282,18 @@ class TstRequestService(
         }
     }
 
+    override suspend fun confirmTstRequest(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        command: TstRequestConfirmCommand,
+        updater: String
+    ): TstRequestDetailResponse {
+        TODO("Not yet implemented")
+    }
+
+    // 접수 검사의뢰 리스트 조회 도메인별 벌크 in 절
     @Transactional(readOnly = true)
-    override suspend fun findTstRequests(searchParams: List<TstReqeustSearchParam>): List<TstRequestDetailResponse> {
+    override suspend fun findTstRequests(searchParams: List<TstRequestSearchParam>): List<TstRequestDetailResponse> {
         if (searchParams.isEmpty()) {
             return emptyList()
         }
@@ -385,6 +392,8 @@ class TstRequestService(
         }
     }
 
+
+    // 접수 검사의뢰 , 의뢰일자.의뢰번호 단 건 조회
     @Transactional(readOnly = true)
     override suspend fun findTstRequestByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): TstRequestDetailResponse {
         // 1. 수진자 기본정보
@@ -462,7 +471,7 @@ class TstRequestService(
     }
 
     // 접수 검사의뢰 일괄 삭제
-    override suspend fun deleteTstRequests(searchParams: List<TstReqeustSearchParam>, worker: String) {
+    override suspend fun deleteTstRequests(searchParams: List<TstRequestSearchParam>, worker: String) {
         // 1. 접수일자, 접수번호 pair
         val pairs = searchParams.map { it.tstReqDt to it.tstReqNo }
 

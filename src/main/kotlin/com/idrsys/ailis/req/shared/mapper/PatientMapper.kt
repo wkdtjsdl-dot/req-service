@@ -1,7 +1,7 @@
 package com.idrsys.ailis.req.shared.mapper
 
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
-import com.idrsys.ailis.req.application.dto.request.patient.PatientRegisterCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import com.idrsys.ailis.req.domain.model.Patient
 import org.mapstruct.Mapper
@@ -26,7 +26,7 @@ interface PatientMapper {
         Mapping(target = "updateDtime", source = "now")
     )
     fun toDomain(
-        command: PatientRegisterCommand,
+        command: TstRequestSaveCommand,
         creator: String,
         now: LocalDateTime
     ): Patient

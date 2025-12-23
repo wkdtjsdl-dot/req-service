@@ -40,3 +40,8 @@ data class TstItemInfo(
     val updater: String,
     val updateDtime: LocalDateTime
 )
+
+data class TstItemDeleteInfo(
+    val tstCd: String,
+    val spcmCd: String
+)

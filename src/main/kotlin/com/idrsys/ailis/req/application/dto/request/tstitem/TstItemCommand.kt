@@ -1,5 +1,6 @@
 package com.idrsys.ailis.req.application.dto.request.tstItem
 
+import com.idrsys.ailis.req.application.dto.query.TstItemDeleteInfo
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import java.math.BigDecimal
@@ -42,5 +43,5 @@ data class TstItemUpdateCommand(
 
 data class TstItemDeleteCommand(
     @field:NotEmpty(message = "tstItems cannot be empty")
-    val tstItems: List<TstItemRegisterCommand>
+    val tstItems: List<TstItemDeleteInfo>
 )

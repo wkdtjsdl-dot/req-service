@@ -60,4 +60,25 @@ class SpcmCustomRepositoryImpl(
 
         return sql.fetch().rowsUpdated().awaitSingle().toInt()
     }
+
+    override suspend fun deleteByTstReqDtAndTstReqNoAndSpcmCds(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        spcmCds: List<String>
+    ): Int {
+        // Handle empty list edge case
+        if (spcmCds.isEmpty()) {
+            return 0
+        }
+
+        val query = dslContext.deleteFrom(RBS_SPCM)
+            .where(RBS_SPCM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_SPCM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_SPCM.SPCM_CD.`in`(spcmCds))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
 }

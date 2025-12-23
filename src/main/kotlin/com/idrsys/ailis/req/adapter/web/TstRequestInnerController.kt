@@ -1,16 +1,10 @@
 package com.idrsys.ailis.req.adapter.web
 
-import com.idrsys.ailis.req.application.dto.request.patient.PatientRegisterCommand
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstReqeustSearchParam
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
 import com.idrsys.ailis.req.application.usecase.TstRequestUseCase
-import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
-import com.idrsys.web.annotation.JwtAuthorization
 import io.swagger.v3.oas.annotations.Operation
-import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag
-import jakarta.validation.Valid
-import org.springdoc.core.annotations.ParameterObject
 import org.springframework.web.bind.annotation.*
 
 @RestController
@@ -24,6 +18,6 @@ class TstRequestInnerController(
     suspend fun findRequests(
         @RequestBody searchParams: List<TstReqeustSearchParam>,
     ): List<TstRequestDetailResponse> {
-        return requestUseCase.findRequests(searchParams)
+        return requestUseCase.findTstRequests(searchParams)
     }
 }

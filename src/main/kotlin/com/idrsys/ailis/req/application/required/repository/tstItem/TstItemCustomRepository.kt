@@ -5,5 +5,7 @@ import java.time.LocalDate
 
 interface TstItemCustomRepository {
     suspend fun findTstItemsByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): List<TstItemInfo>
+    suspend fun deleteByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): Int
     suspend fun deleteByTstReqDtAndTstReqNoAndTstCd(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): Int
+    suspend fun deleteByTstReqDtAndTstReqNoAndTstCds(tstReqDt: LocalDate, tstReqNo: Long, tstCds: List<String>): Int
 }

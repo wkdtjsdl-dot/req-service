@@ -3,6 +3,7 @@ package com.idrsys.ailis.req.application.service
 import com.idrsys.ailis.req.adapter.external.BaseServiceClient
 import com.idrsys.ailis.req.adapter.external.SalesServiceClient
 import com.idrsys.ailis.req.adapter.external.TstServiceClient
+import com.idrsys.ailis.req.application.dto.query.PatientInfo
 import com.idrsys.ailis.req.application.dto.query.TstItemInfo
 import com.idrsys.ailis.req.application.dto.request.patient.PatientRegisterCommand
 import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
@@ -12,12 +13,16 @@ import com.idrsys.ailis.req.application.dto.request.tstRequest.TstReqeustSearchP
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
 import com.idrsys.ailis.req.application.required.repository.patient.PatientRepository
+import com.idrsys.ailis.req.application.required.repository.patientHst.PatientHstCustomRepository
 import com.idrsys.ailis.req.application.required.repository.refItem.RefItemCustomRepository
 import com.idrsys.ailis.req.application.required.repository.refItem.RefItemRepository
+import com.idrsys.ailis.req.application.required.repository.refItemHst.RefItemHstCustomRepository
 import com.idrsys.ailis.req.application.required.repository.spcm.SpcmCustomRepository
 import com.idrsys.ailis.req.application.required.repository.spcm.SpcmRepository
+import com.idrsys.ailis.req.application.required.repository.spcmHst.SpcmHstCustomRepository
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemRepository
+import com.idrsys.ailis.req.application.required.repository.tstItemHst.TstItemHstCustomRepository
 import com.idrsys.ailis.req.application.usecase.TstRequestUseCase
 import com.idrsys.ailis.req.shared.mapper.PatientMapper
 import com.idrsys.ailis.req.shared.mapper.RefItemMapper
@@ -41,6 +46,10 @@ class TstRequestService(
     private val tstItemCustomRepository: TstItemCustomRepository,
     private val refItemCustomRepository: RefItemCustomRepository,
     private val spcmCustomRepository: SpcmCustomRepository,
+    private val patientHstCustomRepository: PatientHstCustomRepository,
+    private val tstItemHstCustomRepository: TstItemHstCustomRepository,
+    private val spcmHstCustomRepository: SpcmHstCustomRepository,
+    private val refItemHstCustomRepository: RefItemHstCustomRepository,
     private val patientMapper: PatientMapper,
     private val spcmMapper: SpcmMapper,
     private val tstItemMapper: TstItemMapper,
@@ -51,7 +60,7 @@ class TstRequestService(
     private val tstServiceClient: TstServiceClient
 ) : TstRequestUseCase {
 
-    override suspend fun registerRequest(
+    override suspend fun saveTstRequest(
         command: PatientRegisterCommand,
         creator: String
     ): TstRequestDetailResponse {
@@ -63,7 +72,7 @@ class TstRequestService(
         val tstReqDivCd: String
 
         val existingPatient = patientCustomRepository.findPatientByTstReqDtAndTstReqNo(
-            command.tstReqDt.toString(),
+            command.tstReqDt,
             command.tstReqNo
         )
 
@@ -247,7 +256,7 @@ class TstRequestService(
         }
 
         // 6. 저장된 의뢰정보 return
-        return findRequestByTstReqDtAndTstReqNo(tstReqDt.toString(), tstReqNo)
+        return findTstRequestByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
     }
 
     /**
@@ -277,15 +286,15 @@ class TstRequestService(
     }
 
     @Transactional(readOnly = true)
-    override suspend fun findRequests(searchParams: List<TstReqeustSearchParam>): List<TstRequestDetailResponse> {
+    override suspend fun findTstRequests(searchParams: List<TstReqeustSearchParam>): List<TstRequestDetailResponse> {
         // tstReqDt와 tstReqNo가 non-nullable이므로 직접 조회
         return searchParams.map { searchParam ->
-            findRequestByTstReqDtAndTstReqNo(searchParam.tstReqDt.toString(), searchParam.tstReqNo)
+            findTstRequestByTstReqDtAndTstReqNo(searchParam.tstReqDt, searchParam.tstReqNo)
         }
     }
 
     @Transactional(readOnly = true)
-    override suspend fun findRequestByTstReqDtAndTstReqNo(tstReqDt: String, tstReqNo: Long): TstRequestDetailResponse {
+    override suspend fun findTstRequestByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): TstRequestDetailResponse {
         // 1. 수진자 기본정보
         val patient = patientCustomRepository.findPatientByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
             ?: throw UserDefinedException("NOT_FOUND","Patient not found with tstReqDt: $tstReqDt , tstReqNo: $tstReqNo")
@@ -358,5 +367,59 @@ class TstRequestService(
             tstItems = enrichedTstItems,
             refItems = enrichedRefItems
         )
+    }
+
+    // 접수 검사의뢰 일괄 삭제
+    override suspend fun deleteTstRequests(searchParams: List<TstReqeustSearchParam>, worker: String) {
+        // 1. 접수일자, 접수번호 pair
+        val pairs = searchParams.map { it.tstReqDt to it.tstReqNo }
+
+        // 2. 벌크 쿼리: 해당되는 수진자 목록
+        val patients = patientCustomRepository.findPatientsByTstReqDtAndTstReqNoPairs(pairs)
+
+        // 3. Build map for efficient lookup: (tstReqDt, tstReqNo) -> PatientInfo
+        val patientMap = patients.associateBy { it.tstReqDt to it.tstReqNo }
+
+        // 4. Validate all patients (fail-fast)
+        val patientsToDelete = mutableListOf<PatientInfo>()
+        for (searchParam in searchParams) {
+            val key = searchParam.tstReqDt to searchParam.tstReqNo
+            val patient = patientMap[key]
+                ?: throw UserDefinedException(
+                    "NOT_FOUND",
+                    "Patient not found with tstReqDt: ${searchParam.tstReqDt}, tstReqNo: ${searchParam.tstReqNo}"
+                )
+
+            // 상태 검증: RQST_W만 삭제 가능
+            if (patient.tstReqStatCd != null && patient.tstReqStatCd != "RQST_W") {
+                throw UserDefinedException(
+                    "INVALID_STATUS",
+                    "Please contact your system administrator."
+                )
+            }
+
+            patientsToDelete.add(patient)
+        }
+
+        // 5. 모든 검증 통과 후 삭제 진행 (child tables first to avoid FK constraints)
+        for (patient in patientsToDelete) {
+            val tstReqDt = patient.tstReqDt
+            val tstReqNo = patient.tstReqNo
+
+            // 5a. RQST_S: history, trn 삭제 (child → parent)/ W만 삭제 20251223
+            //     RQST_W: history, trn 없음
+//            if (patient.tstReqStatCd == "RQST_S") {
+//                refItemHstCustomRepository.deleteByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+//                spcmHstCustomRepository.deleteByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+//                tstItemHstCustomRepository.deleteByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+//                patientHstCustomRepository.deleteByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+//            }
+
+            // 5b. main table 데이터 삭제 (child → parent)
+            refItemCustomRepository.deleteByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+            spcmCustomRepository.deleteByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+            tstItemCustomRepository.deleteByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+            patientRepository.deleteById(patient.patientId)
+        }
     }
 }

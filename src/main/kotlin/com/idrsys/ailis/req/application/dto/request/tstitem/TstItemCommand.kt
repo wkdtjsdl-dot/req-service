@@ -1,6 +1,7 @@
 package com.idrsys.ailis.req.application.dto.request.tstItem
 
 import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotEmpty
 import java.math.BigDecimal
 import java.time.LocalDateTime
 
@@ -37,4 +38,9 @@ data class TstItemUpdateCommand(
     val chargeChangeCd: String? = null,
     val closingMemo: String? = null,
     val closingUser: String? = null
+)
+
+data class TstItemDeleteCommand(
+    @field:NotEmpty(message = "tstItems cannot be empty")
+    val tstItems: List<TstItemRegisterCommand>
 )

@@ -28,7 +28,7 @@ interface TstItemMapper {
         Mapping(target = "tstCd", source = "command.tstCd"),
         Mapping(target = "tstReqPathCd", ignore = true),
         Mapping(target = "tstReqDivCd", source = "tstReqDivCd"),
-        Mapping(target = "tstReqStatCd", constant = "RQST_RG"),
+        Mapping(target = "tstReqStatCd", constant = "RQST_W"),
         Mapping(target = "spcmCd", source = "command.spcmCd"),
         Mapping(target = "emerYn", constant = "false"),
         Mapping(target = "retstNum", constant = "0"),

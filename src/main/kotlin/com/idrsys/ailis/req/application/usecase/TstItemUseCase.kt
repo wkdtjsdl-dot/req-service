@@ -4,7 +4,15 @@ import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
+import java.time.LocalDate
 
 interface TstItemUseCase {
     suspend fun getTstItemPage(searchParam: TstItemSearchParam, pageable: Pageable): Page<TstItemListResponse>
+
+    suspend fun deleteTstItemsAndSpcmsByTstReqDtAndTstReqNoAndTstCds(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCds: List<String>,
+        worker: String
+    )
 }

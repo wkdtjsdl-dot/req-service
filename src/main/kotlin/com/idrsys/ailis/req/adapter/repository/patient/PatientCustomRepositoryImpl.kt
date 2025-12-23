@@ -15,6 +15,7 @@ import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.Query
 import org.jooq.SelectLimitStep
+import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
 import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.stereotype.Repository
@@ -63,9 +64,9 @@ class PatientCustomRepositoryImpl(
             .toList()
     }
 
-    override suspend fun findPatientByTstReqDtAndTstReqNo(tstReqDt: String, tstReqNo: Long): PatientInfo? {
+    override suspend fun findPatientByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): PatientInfo? {
         val query = dslContext.selectFrom(RBS_PATIENT)
-            .where(RBS_PATIENT.TST_REQ_DT.eq(LocalDate.parse(tstReqDt)).and(RBS_PATIENT.TST_REQ_NO.eq(tstReqNo)))
+            .where(RBS_PATIENT.TST_REQ_DT.eq(tstReqDt).and(RBS_PATIENT.TST_REQ_NO.eq(tstReqNo)))
 
         var sql = databaseClient.sql(query.sql)
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
@@ -74,6 +75,35 @@ class PatientCustomRepositoryImpl(
             .map { row, _ -> row.toPatientInfo() }
             .one()
             .awaitSingleOrNull()
+    }
+
+    override suspend fun findPatientsByTstReqDtAndTstReqNoPairs(
+        pairs: List<Pair<LocalDate, Long>>
+    ): List<PatientInfo> {
+        // Handle empty list edge case
+        if (pairs.isEmpty()) {
+            return emptyList()
+        }
+
+        // Build composite key conditions: (dt1=? AND no1=?) OR (dt2=? AND no2=?) OR ...
+        val conditions = pairs.map { (tstReqDt, tstReqNo) ->
+            RBS_PATIENT.TST_REQ_DT.eq(tstReqDt).and(RBS_PATIENT.TST_REQ_NO.eq(tstReqNo))
+        }
+
+        // Combine with OR using jOOQ's DSL.or()
+        val query = dslContext.selectFrom(RBS_PATIENT)
+            .where(DSL.or(conditions))
+
+        // Standard parameter binding pattern
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        // Map results using existing mapper
+        return sql
+            .map { row, _ -> row.toPatientInfo() }
+            .all()
+            .asFlow()
+            .toList()
     }
 
     private fun applyPaging(

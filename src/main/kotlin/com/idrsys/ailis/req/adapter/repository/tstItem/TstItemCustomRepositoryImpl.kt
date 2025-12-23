@@ -34,6 +34,17 @@ class TstItemCustomRepositoryImpl(
             .toList()
     }
 
+    override suspend fun deleteByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): Int {
+        val query = dslContext.deleteFrom(RBS_TST_ITEM)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
     override suspend fun deleteByTstReqDtAndTstReqNoAndTstCd(
         tstReqDt: LocalDate,
         tstReqNo: Long,
@@ -43,6 +54,27 @@ class TstItemCustomRepositoryImpl(
             .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
             .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
             .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
+    override suspend fun deleteByTstReqDtAndTstReqNoAndTstCds(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCds: List<String>
+    ): Int {
+        // Handle empty list edge case
+        if (tstCds.isEmpty()) {
+            return 0
+        }
+
+        val query = dslContext.deleteFrom(RBS_TST_ITEM)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.`in`(tstCds))
 
         var sql = databaseClient.sql(query.sql)
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }

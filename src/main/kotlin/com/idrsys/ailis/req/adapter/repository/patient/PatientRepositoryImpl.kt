@@ -18,4 +18,8 @@ class PatientRepositoryImpl(
     override suspend fun findById(id: String): Patient? {
         return patientDataRepository.findById(id)
     }
+
+    override suspend fun deleteById(id: String) {
+        return patientDataRepository.deleteById(id)
+    }
 }

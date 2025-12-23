@@ -50,7 +50,8 @@ class SalesServiceClient(
     suspend fun getSalsPicList(
         custCd: String? = null,
         empUserId: String? = null,
-        empUserIds: List<String>? = null
+        empUserIds: List<String>? = null,
+        custCds: List<String>? = null
     ): List<SalesPicResponse>? {
         return try {
             client.get()
@@ -60,7 +61,10 @@ class SalesServiceClient(
                         empUserIds?.takeIf { it.isNotEmpty() }?.forEach { empUserId ->
                             builder.queryParam("empUserIds", empUserId)
                         }
-                        builder.queryParam("custCd", custCd)
+                        custCds?.takeIf { it.isNotEmpty() }?.forEach { custCd ->
+                            builder.queryParam("custCds", custCd)
+                        }
+                        custCd?.let { builder.queryParam("custCd", it) }
                         builder.build()
                 }
                 .retrieve()

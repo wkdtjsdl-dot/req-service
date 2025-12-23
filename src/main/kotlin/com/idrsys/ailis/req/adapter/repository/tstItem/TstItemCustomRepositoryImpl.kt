@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.reactor.awaitSingle
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
@@ -80,5 +81,28 @@ class TstItemCustomRepositoryImpl(
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
 
         return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
+    override suspend fun findTstItemsByTstReqDtAndTstReqNoPairs(tstReqDtAndTstReqNoPairs: List<Pair<LocalDate, Long>>): List<TstItemInfo> {
+        if (tstReqDtAndTstReqNoPairs.isEmpty()) {
+            return emptyList()
+        }
+
+        val conditions = tstReqDtAndTstReqNoPairs.map { (dt, no) ->
+            RBS_TST_ITEM.TST_REQ_DT.eq(dt).and(RBS_TST_ITEM.TST_REQ_NO.eq(no))
+        }
+
+        val query = dslContext.selectFrom(RBS_TST_ITEM)
+            .where(DSL.or(conditions))
+            .orderBy(RBS_TST_ITEM.TST_REQ_DT.asc(), RBS_TST_ITEM.TST_REQ_NO.asc(), RBS_TST_ITEM.TST_CD.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemInfo() }
+            .all()
+            .asFlow()
+            .toList()
     }
 }

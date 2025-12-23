@@ -287,9 +287,101 @@ class TstRequestService(
 
     @Transactional(readOnly = true)
     override suspend fun findTstRequests(searchParams: List<TstReqeustSearchParam>): List<TstRequestDetailResponse> {
-        // tstReqDt와 tstReqNo가 non-nullable이므로 직접 조회
+        if (searchParams.isEmpty()) {
+            return emptyList()
+        }
+
+        val requestPairs = searchParams.map { it.tstReqDt to it.tstReqNo }
+
+        // 1. 환자 in 절
+        val patients = patientCustomRepository.findPatientsByTstReqDtAndTstReqNoPairs(requestPairs)
+        val patientMap = patients.associateBy { it.tstReqDt to it.tstReqNo }
+
+        // 2. 검사항목 in 절
+        val tstItems = tstItemCustomRepository.findTstItemsByTstReqDtAndTstReqNoPairs(requestPairs)
+        val tstItemsMap = tstItems.groupBy { it.tstReqDt to it.tstReqNo }
+
+        // 3. 참조항목 in 절
+        val refItems = refItemCustomRepository.findRefItemsByTstReqDtAndTstReqNoPairs(requestPairs)
+        val refItemsMap = refItems.groupBy { it.tstReqDt to it.tstReqNo }
+
+        // 4. sales-service cust 정보
+        val uniqueCustCds = patients.mapNotNull { it.custCd }.distinct()
+        val custResponses = if (uniqueCustCds.isNotEmpty()) {
+            salesServiceClient.getCustList(custCds = uniqueCustCds)
+        } else {
+            emptyList()
+        }
+        val custInfoMap = custResponses?.associateBy { it.custCd } ?: emptyMap()
+
+        // 5. sales-service salsPic 정보
+        val salsPicList = if (uniqueCustCds.isNotEmpty()) {
+            salesServiceClient.getSalsPicList(custCds = uniqueCustCds) ?: emptyList()
+        } else {
+            emptyList()
+        }
+        val salsPicMap = salsPicList.groupBy { it.custCd } // 고객별 group by
+
+
+        // 6. tst-service 검사명 치환용 unique tstCds 취합
+        val uniqueTstCds = tstItems.map { it.tstCd }.distinct()
+        val tstNmMap = if (uniqueTstCds.isNotEmpty()) {
+            tstServiceClient.findTestItemByTestCode(uniqueTstCds)
+                ?.associate { it.tstCd to it.tstNm }
+                ?: emptyMap()
+        } else {
+            emptyMap()
+        }
+
+        // 7. tst-service 참조명 치환용 unique refCds 취합
+        val uniqueRefItemCds = refItems.map { it.refCd }.distinct()
+        val refNmMap = if (uniqueRefItemCds.isNotEmpty()) {
+            tstServiceClient.findRefItemByRefItemCode(uniqueRefItemCds)
+                ?.associate { it.refCd to it.refNm }
+                ?: emptyMap()
+        } else {
+            emptyMap()
+        }
+
         return searchParams.map { searchParam ->
-            findTstRequestByTstReqDtAndTstReqNo(searchParam.tstReqDt, searchParam.tstReqNo)
+            val patient = patientMap[searchParam.tstReqDt to searchParam.tstReqNo]
+                ?: throw UserDefinedException("NOT_FOUND", "Patient not found with tstReqDt: ${searchParam.tstReqDt} , tstReqNo: ${searchParam.tstReqNo}")
+
+            val custInfo = custInfoMap[patient.custCd]
+                ?: throw UserDefinedException("NOT_FOUND", "Customer not found with custCd: ${patient.custCd}")
+
+            val currentSalsPics = patient.custCd?.let { salsPicMap[it] } ?: emptyList()
+
+
+            val currentTstItems = tstItemsMap[patient.tstReqDt to patient.tstReqNo] ?: emptyList()
+            val enrichedTstItems = if (currentTstItems.isEmpty()) {
+                null
+            } else {
+                currentTstItems.map { tstItem ->
+                    tstItemMapper.toResponse(tstItem, tstNmMap[tstItem.tstCd] ?: "")
+                }
+            }
+
+            val currentRefItems = refItemsMap[patient.tstReqDt to patient.tstReqNo] ?: emptyList()
+            val enrichedRefItems = if (currentRefItems.isEmpty()) {
+                null
+            } else {
+                currentRefItems.map { refItem ->
+                    refItemMapper.toResponse(refItem, refNmMap[refItem.refCd] ?: "")
+                }
+            }
+
+            val baseResponse = tstRequestMapper.toDetailResponse(patient)
+
+            baseResponse.copy(
+                custNm = custInfo.custNm,
+                telNo = custInfo.telNo,
+                branchCd = custInfo.branchCd,
+                bzoffiCd = custInfo.bzoffiCd,
+                salsPics = currentSalsPics,
+                tstItems = enrichedTstItems,
+                refItems = enrichedRefItems
+            )
         }
     }
 

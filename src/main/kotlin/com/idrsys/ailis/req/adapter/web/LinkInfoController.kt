@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-@RequestMapping("/api/rbs/link-info")
+@RequestMapping("/api/rup/link-info")
 @Tag(name = "LinkInfoController", description = "연동정보 Controller")
 class LinkInfoController(
     private val linkInfoUseCase: LinkInfoUseCase

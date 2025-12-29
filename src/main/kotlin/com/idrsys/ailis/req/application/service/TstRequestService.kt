@@ -350,7 +350,6 @@ class TstRequestService(
 
         // 3. patientId 추출 from saved response
         val patientId = savedResponse.patientId
-            ?: throw UserDefinedException("DATA_NOT_FOUND", "Patient ID not found in saved response")
 
         // 4. patientEntity 조회후 S 상태값으로 수정
         val patientEntity = patientRepository.findById(patientId)

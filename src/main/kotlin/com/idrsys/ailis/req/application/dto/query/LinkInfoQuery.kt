@@ -80,3 +80,28 @@ data class LinkInfoInfo(
     val creator: String,
     val createDtime: LocalDateTime
 )
+
+data class LinkInfoListInfo(
+    val barcode: String,
+    val clogordercode: String,
+    val clogtestname: String,
+    val itemcd: String,
+    val reqdte: String,
+    val clabregdate: LocalDate,
+    val reqno: String,
+    val patnm: String,
+    val hosno: String,
+    val idno: String,
+    val age: Int,
+    val sex: Char,
+    val hosplc: String,
+    val docnm: String,
+    val sampcd: String,
+    val sampnm: String,
+    val hosloc: String,
+    val brccd: String,
+    val brcnm: String,
+    val createDtime: LocalDateTime,
+    val creator: String,
+    val huploadtime: LocalDateTime
+)

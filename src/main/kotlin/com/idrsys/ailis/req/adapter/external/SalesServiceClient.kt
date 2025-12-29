@@ -100,7 +100,7 @@ class SalesServiceClient(
             client.get()
                 .uri { uriBuilder ->
                     val builder = uriBuilder.path("/api/inner/custs/autoComplete/directAcctCdNm")
-                    directAcctCdNm?.let { builder.queryParam("directAcctCdNm", it) }
+                    directAcctCdNm.let { builder.queryParam("directAcctCdNm", it) }
                     builder.build()
                 }
                 .retrieve()

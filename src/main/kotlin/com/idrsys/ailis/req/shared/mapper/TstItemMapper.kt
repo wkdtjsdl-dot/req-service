@@ -18,7 +18,7 @@ import java.time.LocalDateTime
 interface TstItemMapper {
     @Mapping(target = "tstNm", source = "tstNm")
     @Mapping(target = "create_dtime", source = "tstItemInfo.createDtime")
-    fun toResponse(tstItemInfo: TstItemInfo, tstNm: String): TstItemResponse
+    fun toResponse(tstItemInfo: TstItemInfo): TstItemResponse
 
     @Mappings(
         Mapping(target = "tstItemId", ignore = true),

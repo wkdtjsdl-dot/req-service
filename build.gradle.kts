@@ -103,7 +103,7 @@ jooq {
                     name = "org.jooq.codegen.DefaultGenerator"
                     database.apply {
                         name = "org.jooq.meta.postgres.PostgresDatabase"
-                        inputSchema = "req_scm"
+                        inputSchema = "tst_scm"
                         includes = ".*"
                         excludes = ""
                     }

@@ -3,6 +3,7 @@ package com.idrsys.ailis.req.adapter.repository.refItem
 import com.idrsys.ailis.req.adapter.persistence.mapper.toRefItemInfo
 import com.idrsys.ailis.req.application.dto.query.RefItemInfo
 import com.idrsys.ailis.req.application.required.repository.refItem.RefItemCustomRepository
+import com.idrsys.ailis.req.generated.jooq.tables.BbsTstRef.BBS_TST_REF
 import com.idrsys.ailis.req.generated.jooq.tables.RbsRefItem.RBS_REF_ITEM
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
@@ -20,7 +21,12 @@ class RefItemCustomRepositoryImpl(
 ) : RefItemCustomRepository {
 
     override suspend fun findRefItemsByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): List<RefItemInfo> {
-        val query = dslContext.selectFrom(RBS_REF_ITEM)
+        val query = dslContext.select(
+            RBS_REF_ITEM.asterisk(),
+            BBS_TST_REF.REF_NM.`as`("ref_nm")
+        )
+            .from(RBS_REF_ITEM)
+            .innerJoin(BBS_TST_REF).on(RBS_REF_ITEM.REF_CD.eq(BBS_TST_REF.REF_CD))
             .where(RBS_REF_ITEM.TST_REQ_DT.eq(tstReqDt))
             .and(RBS_REF_ITEM.TST_REQ_NO.eq(tstReqNo))
             .orderBy(RBS_REF_ITEM.REF_CD.asc())

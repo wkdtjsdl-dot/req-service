@@ -1,16 +1,15 @@
 package com.idrsys.ailis.req.domain.model
 
 import com.idrsys.ailis.req.application.dto.request.excelInfo.ExcelInfoUpdateCommand
+import com.idrsys.common.kor2dbc.generator.UuidGeneratedId
 import org.springframework.data.annotation.Id
-import org.springframework.data.annotation.Transient
-import org.springframework.data.domain.Persistable
 import org.springframework.data.relational.core.mapping.Column
 import org.springframework.data.relational.core.mapping.Table
 import java.time.LocalDateTime
 
 @Table("req_scm.rup_excel_info")
 class ExcelInfo(
-    excelInfoId: String,
+    excelInfoId: String? = null,
     ifId: String,
     custCd: String,
     reqCreateYn: Boolean,
@@ -27,11 +26,12 @@ class ExcelInfo(
     createDtime: LocalDateTime,
     updater: String,
     updateDtime: LocalDateTime
-) : Persistable<String> {
+) {
 
     @Id
+    @UuidGeneratedId(idFieldName = "excelInfoId")
     @Column("excel_info_id")
-    val excelInfoId: String = excelInfoId
+    val excelInfoId: String? = excelInfoId
 
     @Column("if_id")
     var ifId: String = ifId
@@ -96,17 +96,6 @@ class ExcelInfo(
     @Column("update_dtime")
     var updateDtime: LocalDateTime = updateDtime
         private set
-
-    @Transient
-    private var _isNew: Boolean = false
-
-    fun setAsNew() {
-        this._isNew = true
-    }
-
-    override fun getId(): String = excelInfoId
-
-    override fun isNew(): Boolean = _isNew
 
     fun update(command: ExcelInfoUpdateCommand, updater: String) {
         this.ifId = command.ifId

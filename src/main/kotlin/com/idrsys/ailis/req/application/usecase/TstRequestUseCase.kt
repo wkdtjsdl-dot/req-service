@@ -13,8 +13,6 @@ interface TstRequestUseCase {
     ): TstRequestDetailResponse
 
     suspend fun confirmTstRequest(
-        tstReqDt: LocalDate,
-        tstReqNo: Long,
         command: TstRequestConfirmCommand,
         updater: String
     ): TstRequestDetailResponse

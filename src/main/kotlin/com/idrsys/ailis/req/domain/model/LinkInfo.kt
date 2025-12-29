@@ -1,8 +1,7 @@
 package com.idrsys.ailis.req.domain.model
 
+import com.idrsys.common.kor2dbc.generator.UuidGeneratedId
 import org.springframework.data.annotation.Id
-import org.springframework.data.annotation.Transient
-import org.springframework.data.domain.Persistable
 import org.springframework.data.relational.core.mapping.Column
 import org.springframework.data.relational.core.mapping.Table
 import java.math.BigDecimal
@@ -11,7 +10,7 @@ import java.time.LocalDateTime
 
 @Table("req_scm.rup_link_info")
 class LinkInfo(
-    linkInfoId: String,
+    linkInfoId: String? = null,
     linkCd: String,
     reqdte: String,
     reqno: String,
@@ -85,11 +84,12 @@ class LinkInfo(
     birthDay: String,
     creator: String,
     createDtime: LocalDateTime
-) : Persistable<String> {
+) {
 
     @Id
+    @UuidGeneratedId(idFieldName = "linkInfoId")
     @Column("link_info_id")
-    val linkInfoId: String = linkInfoId
+    val linkInfoId: String? = linkInfoId
 
     @Column("link_cd")
     var linkCd: String = linkCd
@@ -382,16 +382,4 @@ class LinkInfo(
     @Column("create_dtime")
     var createDtime: LocalDateTime = createDtime
         private set
-
-    @Transient
-    private var _isNew: Boolean = false
-
-    fun setAsNew() {
-        this._isNew = true
-    }
-
-    override fun getId(): String = linkInfoId
-
-    override fun isNew(): Boolean = _isNew
-
 }

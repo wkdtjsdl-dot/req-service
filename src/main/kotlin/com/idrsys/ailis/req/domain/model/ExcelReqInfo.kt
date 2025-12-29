@@ -1,9 +1,8 @@
 package com.idrsys.ailis.req.domain.model
 
 import com.idrsys.ailis.req.application.dto.request.excelReqInfo.ExcelReqInfoUpdateCommand
+import com.idrsys.common.kor2dbc.generator.UuidGeneratedId
 import org.springframework.data.annotation.Id
-import org.springframework.data.annotation.Transient
-import org.springframework.data.domain.Persistable
 import org.springframework.data.relational.core.mapping.Column
 import org.springframework.data.relational.core.mapping.Table
 import java.time.LocalDate
@@ -11,7 +10,7 @@ import java.time.LocalDateTime
 
 @Table("req_scm.rup_excel_req_info")
 class ExcelReqInfo(
-    excelReqInfoId: String,
+    excelReqInfoId: String? = null,
     uploadFileInfoId: String,
     ifId: String,
     reqCreateYn: Boolean,
@@ -52,11 +51,12 @@ class ExcelReqInfo(
     createDtime: LocalDateTime,
     updater: String,
     updateDtime: LocalDateTime
-) : Persistable<String> {
+) {
 
     @Id
+    @UuidGeneratedId(idFieldName = "excelReqInfoId")
     @Column("excel_req_info_id")
-    val excelReqInfoId: String = excelReqInfoId
+    val excelReqInfoId: String? = excelReqInfoId
 
     @Column("upload_file_info_id")
     var uploadFileInfoId: String = uploadFileInfoId
@@ -217,17 +217,6 @@ class ExcelReqInfo(
     @Column("update_dtime")
     var updateDtime: LocalDateTime = updateDtime
         private set
-
-    @Transient
-    private var _isNew: Boolean = false
-
-    fun setAsNew() {
-        this._isNew = true
-    }
-
-    override fun getId(): String = excelReqInfoId
-
-    override fun isNew(): Boolean = _isNew
 
     fun update(command: ExcelReqInfoUpdateCommand, updater: String) {
         this.uploadFileInfoId = command.uploadFileInfoId

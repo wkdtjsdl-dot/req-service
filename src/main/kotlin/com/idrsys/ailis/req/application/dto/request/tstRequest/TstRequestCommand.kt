@@ -43,7 +43,7 @@ data class TstRequestSaveCommand(
     val mediSbjtNm: String? = null,
     val drNm: String? = null,
     val sikRoom: String? = null,
-    val spcmTakeDtime: LocalDateTime? = null,
+    val spcmTakeDtime: LocalDateTime? = null, // 검체 delete insert 중인데 계속 LocalDateTime으로 받는건지 확인
     val spcmCnt: Int? = null,
     @field:Valid
     val tstItems: List<TstItemSaveCommand>? = null,
@@ -94,6 +94,10 @@ data class RefItemSaveCommand(
 * 접수 검사의뢰 확정 start
 */
 data class TstRequestConfirmCommand(
+    @field:NotNull
+    val tstReqDt: LocalDate,
+    @field:NotNull
+    val tstReqNo: Long,
     @field:NotBlank
     val custCd: String,
     @field:NotBlank
@@ -123,11 +127,44 @@ data class TstRequestConfirmCommand(
     val spcmTakeDtime: LocalDateTime? = null,
     val spcmCnt: Int? = null,
     @field:Valid
-    val specimens: List<SpcmUpdateCommand>? = null,
+    val tstItems: List<TstItemConfirmCommand>,
     @field:Valid
-    val tstItems: List<TstItemUpdateCommand>? = null,
+    val specimens: List<SpcmConfirmCommand>? = null,
     @field:Valid
-    val refItems: List<RefItemUpdateCommand>? = null
+    val refItems: List<RefItemConfirmCommand>? = null
+)
+/*
+* 검사항목
+*/
+data class TstItemConfirmCommand(
+    @field:NotBlank
+    val tstCd: String,
+    val spcmCd: String? = null
+)
+/*
+* 검체항목
+*/
+data class SpcmConfirmCommand(
+    @field:NotNull
+    val spcmNo: Int,
+    @field:NotBlank
+    val spcmCd: String,
+    @field:NotBlank
+    val spcmStatCd: String,
+    val spcmMemo: String? = null,
+    val spcmTakeDtime: LocalDateTime? = null,
+    @field:NotNull
+    val spcmStrgDtime: LocalDateTime,
+    val removeYn: Boolean = false
+)
+/*
+* 참조항목
+*/
+data class RefItemConfirmCommand(
+    @field:NotBlank
+    val refCd: String,
+    @field:NotBlank
+    val refCont: String
 )
 /*
 * 접수 검사의뢰 확정 end

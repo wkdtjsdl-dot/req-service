@@ -30,15 +30,13 @@ class TstRequestController(
         return requestUseCase.saveTstRequest(command, auth.adminId)
     }
 
-    @PutMapping("{tstReqDt}/{tstReqNo}/confirm")
-    @Operation(summary = "접수 검사의뢰 확정", description = "접수 검사의뢰 확정 (수진자 + 검체 + 검사항목 + 참조항목)")
+    @PostMapping("/confirm")
+    @Operation(summary = "접수 검사의뢰 확정", description = "접수 검사의뢰 확정 (수진자 + 검체 + 검사항목 + 참조항목) - 새로운 의뢰를 RQST_S 상태로 직접 생성")
     suspend fun confirmTstRequest(
-        @PathVariable tstReqDt: LocalDate,
-        @PathVariable tstReqNo: Long,
         @Valid @RequestBody command: TstRequestConfirmCommand,
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ): TstRequestDetailResponse {
-        return requestUseCase.confirmTstRequest(tstReqDt,tstReqNo,command, auth.adminId)
+        return requestUseCase.confirmTstRequest(command, auth.adminId)
     }
 
     @GetMapping("/{tstReqDt}/{tstReqNo}")

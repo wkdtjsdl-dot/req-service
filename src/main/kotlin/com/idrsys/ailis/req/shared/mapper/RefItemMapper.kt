@@ -17,7 +17,7 @@ import java.time.LocalDateTime
 )
 interface RefItemMapper {
     @Mapping(target = "refNm", source = "refNm")
-    fun toResponse(refItemInfo: RefItemInfo, refNm: String): RefItemResponse
+    fun toResponse(refItemInfo: RefItemInfo): RefItemResponse
 
     @Mappings(
         Mapping(target = "refItemId", ignore = true),

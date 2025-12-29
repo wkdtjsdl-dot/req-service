@@ -9,6 +9,7 @@ data class TstItemInfo(
     val tstReqDt: LocalDate,
     val tstReqNo: Long,
     val tstCd: String,
+    val tstNm: String,          // bts_item.tst_nm
     val tstReqPathCd: String?,
     val tstReqDivCd: String?,
     val tstReqStatCd: String?,

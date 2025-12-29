@@ -1,6 +1,6 @@
 package com.idrsys.ailis.req.adapter.web
 
-import com.idrsys.ailis.req.application.dto.request.tstRequest.TstReqeustSearchParam
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSearchParam
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
 import com.idrsys.ailis.req.application.usecase.TstRequestUseCase
 import io.swagger.v3.oas.annotations.Operation
@@ -16,7 +16,7 @@ class TstRequestInnerController(
     @PostMapping
     @Operation(summary = "getRequestList", description = "검사의뢰 리스트 조회")
     suspend fun findRequests(
-        @RequestBody searchParams: List<TstReqeustSearchParam>,
+        @RequestBody searchParams: List<TstRequestSearchParam>,
     ): List<TstRequestDetailResponse> {
         return requestUseCase.findTstRequests(searchParams)
     }

@@ -1,6 +1,6 @@
 package com.idrsys.ailis.req.shared.mapper
 
-import com.idrsys.ailis.req.application.dto.request.spcm.SpcmRegisterCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.SpcmSaveCommand
 import com.idrsys.ailis.req.domain.model.Spcm
 import org.mapstruct.Mapper
 import org.mapstruct.Mapping
@@ -35,7 +35,7 @@ interface SpcmMapper {
         Mapping(target = "updateDtime", source = "now")
     )
     fun toDomain(
-        command: SpcmRegisterCommand,
+        command: SpcmSaveCommand,
         tstReqDt: LocalDate,
         tstReqNo: Long,
         creator: String,

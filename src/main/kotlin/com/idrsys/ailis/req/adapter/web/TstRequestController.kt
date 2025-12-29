@@ -1,7 +1,8 @@
 package com.idrsys.ailis.req.adapter.web
 
-import com.idrsys.ailis.req.application.dto.request.patient.PatientRegisterCommand
-import com.idrsys.ailis.req.application.dto.request.tstRequest.TstReqeustSearchParam
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSearchParam
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestConfirmCommand
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
 import com.idrsys.ailis.req.application.usecase.TstRequestUseCase
 import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
@@ -21,12 +22,21 @@ class TstRequestController(
     private val requestUseCase: TstRequestUseCase
 ) {
     @PostMapping("/save")
-    @Operation(summary = "검사의뢰 등록", description = "접수 검사의뢰 저장 (수진자 + 검체 + 검사항목 + 참조항목)")
+    @Operation(summary = "접수 검사의뢰 저장", description = "접수 검사의뢰 저장 (수진자 + 검체 + 검사항목 + 참조항목)")
     suspend fun saveTstRequest(
-        @Valid @RequestBody command: PatientRegisterCommand,
+        @Valid @RequestBody command: TstRequestSaveCommand,
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ): TstRequestDetailResponse {
         return requestUseCase.saveTstRequest(command, auth.adminId)
+    }
+
+    @PostMapping("/confirm")
+    @Operation(summary = "접수 검사의뢰 확정", description = "접수 검사의뢰 확정 (수진자 + 검체 + 검사항목 + 참조항목) - 새로운 의뢰를 RQST_S 상태로 직접 생성")
+    suspend fun confirmTstRequest(
+        @Valid @RequestBody command: TstRequestConfirmCommand,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
+    ): TstRequestDetailResponse {
+        return requestUseCase.confirmTstRequest(command, auth.adminId)
     }
 
     @GetMapping("/{tstReqDt}/{tstReqNo}")
@@ -42,7 +52,7 @@ class TstRequestController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "deleteTstRequests", description = "접수 검사의뢰 삭제")
     suspend fun deleteTstRequests(
-        @RequestBody searchParams: List<TstReqeustSearchParam>,
+        @RequestBody searchParams: List<TstRequestSearchParam>,
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ) {
         return requestUseCase.deleteTstRequests(searchParams, auth.adminId)

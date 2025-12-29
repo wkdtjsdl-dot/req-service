@@ -4,7 +4,7 @@ import java.time.LocalDate
 
 data class TstTrnUpdateCommand(
     val tstReqDt: LocalDate,
-    val tstReqNo: String,
+    val tstReqNo: Long,
     val tstReqStatCd: String,
     val patientHstId: String
 )

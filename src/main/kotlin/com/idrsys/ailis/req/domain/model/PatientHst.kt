@@ -1,8 +1,7 @@
 package com.idrsys.ailis.req.domain.model
 
+import com.idrsys.common.kor2dbc.generator.UuidGeneratedId
 import org.springframework.data.annotation.Id
-import org.springframework.data.annotation.Transient
-import org.springframework.data.domain.Persistable
 import org.springframework.data.relational.core.mapping.Column
 import org.springframework.data.relational.core.mapping.Table
 import java.time.LocalDate
@@ -10,7 +9,7 @@ import java.time.LocalDateTime
 
 @Table("req_scm.rbs_patient_hst")
 class PatientHst(
-    patientHstId: String,
+    patientHstId: String? = null,
     hstCd: String,
     hstMemo: String,
     worker: String,
@@ -47,11 +46,12 @@ class PatientHst(
     createDtime: LocalDateTime,
     updater: String,
     updateDtime: LocalDateTime
-) : Persistable<String> {
+) {
 
     @Id
+    @UuidGeneratedId(idFieldName = "patientHstId")
     @Column("patient_hst_id")
-    val patientHstId: String = patientHstId
+    val patientHstId: String? = patientHstId
 
     @Column("hst_cd")
     val hstCd: String = hstCd
@@ -160,15 +160,4 @@ class PatientHst(
 
     @Column("update_dtime")
     val updateDtime: LocalDateTime = updateDtime
-
-    @Transient
-    private var _isNew: Boolean = false
-
-    fun setAsNew() {
-        this._isNew = true
-    }
-
-    override fun getId(): String = patientHstId
-
-    override fun isNew(): Boolean = _isNew
 }

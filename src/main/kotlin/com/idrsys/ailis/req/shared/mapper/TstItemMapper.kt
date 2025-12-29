@@ -1,14 +1,13 @@
 package com.idrsys.ailis.req.shared.mapper
 
 import com.idrsys.ailis.req.application.dto.query.TstItemInfo
-import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemRegisterCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstItemSaveCommand
 import com.idrsys.ailis.req.application.dto.response.TstItemResponse
 import com.idrsys.ailis.req.domain.model.TstItem
 import org.mapstruct.Mapper
 import org.mapstruct.Mapping
 import org.mapstruct.Mappings
 import org.mapstruct.ReportingPolicy
-import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -58,7 +57,7 @@ interface TstItemMapper {
         Mapping(target = "updateDtime", source = "now")
     )
     fun toDomain(
-        command: TstItemRegisterCommand,
+        command: TstItemSaveCommand,
         tstReqDt: LocalDate,
         tstReqNo: Long,
         tstReqDivCd: String,

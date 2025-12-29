@@ -37,6 +37,7 @@ class Patient(
     sikRoom: String?,
     spcmTakeDtime: LocalDateTime?,
     spcmCnt: Int?,
+    atchFileGrupId: String?,
     creator: String,
     createDtime: LocalDateTime,
     updater: String,
@@ -149,6 +150,9 @@ class Patient(
     @Column("spcm_cnt")
     var spcmCnt: Int? = spcmCnt
         private set
+
+    @Column("atch_file_grup_id")
+    var atchFileGrupId: String? = atchFileGrupId
 
     @Column("creator")
     var creator: String = creator

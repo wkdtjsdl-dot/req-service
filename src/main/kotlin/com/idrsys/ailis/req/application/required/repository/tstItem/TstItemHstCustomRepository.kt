@@ -1,7 +1,7 @@
-package com.idrsys.ailis.req.application.required.repository.patientHst
+package com.idrsys.ailis.req.application.required.repository.tstItem
 
 import java.time.LocalDate
 
-interface PatientHstCustomRepository {
+interface TstItemHstCustomRepository {
     suspend fun deleteByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): Int
 }

@@ -1,6 +1,6 @@
 package com.idrsys.ailis.req.adapter.repository.tstItemHst
 
-import com.idrsys.ailis.req.application.required.repository.tstItemHst.TstItemHstCustomRepository
+import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemHstCustomRepository
 import com.idrsys.ailis.req.generated.jooq.tables.RbsTstItemHst.RBS_TST_ITEM_HST
 import kotlinx.coroutines.reactor.awaitSingle
 import org.jooq.DSLContext

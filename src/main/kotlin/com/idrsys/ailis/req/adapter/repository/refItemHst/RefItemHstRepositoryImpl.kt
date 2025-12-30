@@ -1,6 +1,6 @@
 package com.idrsys.ailis.req.adapter.repository.refItemHst
 
-import com.idrsys.ailis.req.application.required.repository.refItemHst.RefItemHstRepository
+import com.idrsys.ailis.req.application.required.repository.refItem.RefItemHstRepository
 import com.idrsys.ailis.req.domain.model.RefItemHst
 import kotlinx.coroutines.flow.collect
 import org.springframework.data.repository.kotlin.CoroutineCrudRepository

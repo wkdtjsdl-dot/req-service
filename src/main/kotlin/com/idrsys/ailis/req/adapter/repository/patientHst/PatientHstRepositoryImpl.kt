@@ -1,6 +1,6 @@
 package com.idrsys.ailis.req.adapter.repository.patientHst
 
-import com.idrsys.ailis.req.application.required.repository.patientHst.PatientHstRepository
+import com.idrsys.ailis.req.application.required.repository.patient.PatientHstRepository
 import com.idrsys.ailis.req.domain.model.PatientHst
 import kotlinx.coroutines.flow.collect
 import org.springframework.data.repository.kotlin.CoroutineCrudRepository

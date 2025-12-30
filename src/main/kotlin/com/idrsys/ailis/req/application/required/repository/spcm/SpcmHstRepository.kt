@@ -1,4 +1,4 @@
-package com.idrsys.ailis.req.application.required.repository.spcmHst
+package com.idrsys.ailis.req.application.required.repository.spcm
 
 import com.idrsys.ailis.req.domain.model.SpcmHst
 

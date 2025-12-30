@@ -1,6 +1,6 @@
 package com.idrsys.ailis.req.adapter.repository.tstItemHst
 
-import com.idrsys.ailis.req.application.required.repository.tstItemHst.TstItemHstRepository
+import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemHstRepository
 import com.idrsys.ailis.req.domain.model.TstItemHst
 import kotlinx.coroutines.flow.collect
 import org.springframework.data.repository.kotlin.CoroutineCrudRepository

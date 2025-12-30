@@ -1,6 +1,5 @@
 package com.idrsys.ailis.req.application.service
 
-import com.idrsys.ailis.req.adapter.external.BaseServiceClient
 import com.idrsys.ailis.req.adapter.external.SalesServiceClient
 import com.idrsys.ailis.req.application.dto.query.PatientInfo
 import com.idrsys.ailis.req.application.dto.query.TstItemInfo
@@ -10,16 +9,21 @@ import com.idrsys.ailis.req.application.dto.request.tstRequest.*
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
 import com.idrsys.ailis.req.application.required.repository.patient.PatientRepository
-import com.idrsys.ailis.req.application.required.repository.patientHst.PatientHstCustomRepository
+import com.idrsys.ailis.req.application.required.repository.patient.PatientHstCustomRepository
+import com.idrsys.ailis.req.application.required.repository.patient.PatientHstRepository
 import com.idrsys.ailis.req.application.required.repository.refItem.RefItemCustomRepository
 import com.idrsys.ailis.req.application.required.repository.refItem.RefItemRepository
-import com.idrsys.ailis.req.application.required.repository.refItemHst.RefItemHstCustomRepository
+import com.idrsys.ailis.req.application.required.repository.refItem.RefItemHstCustomRepository
+import com.idrsys.ailis.req.application.required.repository.refItem.RefItemHstRepository
 import com.idrsys.ailis.req.application.required.repository.spcm.SpcmCustomRepository
 import com.idrsys.ailis.req.application.required.repository.spcm.SpcmRepository
-import com.idrsys.ailis.req.application.required.repository.spcmHst.SpcmHstCustomRepository
+import com.idrsys.ailis.req.application.required.repository.spcm.SpcmHstCustomRepository
+import com.idrsys.ailis.req.application.required.repository.spcm.SpcmHstRepository
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemRepository
-import com.idrsys.ailis.req.application.required.repository.tstItemHst.TstItemHstCustomRepository
+import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemHstCustomRepository
+import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemHstRepository
+import com.idrsys.ailis.req.application.required.repository.tstTrn.TstTrnRepository
 import com.idrsys.ailis.req.application.usecase.TstRequestUseCase
 import com.idrsys.ailis.req.shared.mapper.*
 import com.idrsys.web.exception.UserDefinedException
@@ -49,11 +53,11 @@ class TstRequestService(
     private val refItemMapper: RefItemMapper,
     private val tstRequestMapper: TstRequestMapper,
     private val salesServiceClient: SalesServiceClient,
-    private val patientHstRepository: com.idrsys.ailis.req.application.required.repository.patientHst.PatientHstRepository,
-    private val tstItemHstRepository: com.idrsys.ailis.req.application.required.repository.tstItemHst.TstItemHstRepository,
-    private val spcmHstRepository: com.idrsys.ailis.req.application.required.repository.spcmHst.SpcmHstRepository,
-    private val refItemHstRepository: com.idrsys.ailis.req.application.required.repository.refItemHst.RefItemHstRepository,
-    private val tstTrnRepository: com.idrsys.ailis.req.application.required.repository.tstTrn.TstTrnRepository,
+    private val patientHstRepository: PatientHstRepository,
+    private val tstItemHstRepository: TstItemHstRepository,
+    private val spcmHstRepository: SpcmHstRepository,
+    private val refItemHstRepository: RefItemHstRepository,
+    private val tstTrnRepository: TstTrnRepository,
     private val patientHstMapper: PatientHstMapper,
     private val tstItemHstMapper: TstItemHstMapper,
     private val spcmHstMapper: SpcmHstMapper,
@@ -330,7 +334,7 @@ class TstRequestService(
                     spcmCd = confirmCmd.spcmCd
                 )
             },
-            specimens = null,  // Always auto-generate from tstItems during confirm
+            specimens = null,  // tstItems 저장 후 specimens 생성
             refItems = command.refItems?.map { confirmCmd ->
                 RefItemSaveCommand(
                     refCd = confirmCmd.refCd,

@@ -1,6 +1,6 @@
 package com.idrsys.ailis.req.adapter.repository.patientHst
 
-import com.idrsys.ailis.req.application.required.repository.patientHst.PatientHstCustomRepository
+import com.idrsys.ailis.req.application.required.repository.patient.PatientHstCustomRepository
 import com.idrsys.ailis.req.generated.jooq.tables.RbsPatientHst.RBS_PATIENT_HST
 import kotlinx.coroutines.reactor.awaitSingle
 import org.jooq.DSLContext

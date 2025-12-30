@@ -1,6 +1,6 @@
 package com.idrsys.ailis.req.adapter.repository.spcmHst
 
-import com.idrsys.ailis.req.application.required.repository.spcmHst.SpcmHstRepository
+import com.idrsys.ailis.req.application.required.repository.spcm.SpcmHstRepository
 import com.idrsys.ailis.req.domain.model.SpcmHst
 import kotlinx.coroutines.flow.collect
 import org.springframework.data.repository.kotlin.CoroutineCrudRepository

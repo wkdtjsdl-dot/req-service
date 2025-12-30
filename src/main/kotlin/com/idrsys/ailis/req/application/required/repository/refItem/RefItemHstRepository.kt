@@ -1,4 +1,4 @@
-package com.idrsys.ailis.req.application.required.repository.refItemHst
+package com.idrsys.ailis.req.application.required.repository.refItem
 
 import com.idrsys.ailis.req.domain.model.RefItemHst
 

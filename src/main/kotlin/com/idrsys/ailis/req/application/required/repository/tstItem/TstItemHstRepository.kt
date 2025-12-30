@@ -1,4 +1,4 @@
-package com.idrsys.ailis.req.application.required.repository.tstItemHst
+package com.idrsys.ailis.req.application.required.repository.tstItem
 
 import com.idrsys.ailis.req.domain.model.TstItemHst
 

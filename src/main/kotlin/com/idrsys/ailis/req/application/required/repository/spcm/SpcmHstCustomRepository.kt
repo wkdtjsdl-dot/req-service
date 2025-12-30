@@ -1,7 +1,7 @@
-package com.idrsys.ailis.req.application.required.repository.refItemHst
+package com.idrsys.ailis.req.application.required.repository.spcm
 
 import java.time.LocalDate
 
-interface RefItemHstCustomRepository {
+interface SpcmHstCustomRepository {
     suspend fun deleteByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): Int
 }

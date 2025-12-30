@@ -1,4 +1,4 @@
-package com.idrsys.ailis.req.application.required.repository.patientHst
+package com.idrsys.ailis.req.application.required.repository.patient
 
 import com.idrsys.ailis.req.domain.model.PatientHst
 

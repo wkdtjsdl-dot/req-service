@@ -1,6 +1,6 @@
 package com.idrsys.ailis.req.adapter.repository.spcmHst
 
-import com.idrsys.ailis.req.application.required.repository.spcmHst.SpcmHstCustomRepository
+import com.idrsys.ailis.req.application.required.repository.spcm.SpcmHstCustomRepository
 import com.idrsys.ailis.req.generated.jooq.tables.RbsSpcmHst.RBS_SPCM_HST
 import kotlinx.coroutines.reactor.awaitSingle
 import org.jooq.DSLContext

@@ -1,6 +1,6 @@
 package com.idrsys.ailis.req.adapter.repository.refItemHst
 
-import com.idrsys.ailis.req.application.required.repository.refItemHst.RefItemHstCustomRepository
+import com.idrsys.ailis.req.application.required.repository.refItem.RefItemHstCustomRepository
 import com.idrsys.ailis.req.generated.jooq.tables.RbsRefItemHst.RBS_REF_ITEM_HST
 import kotlinx.coroutines.reactor.awaitSingle
 import org.jooq.DSLContext

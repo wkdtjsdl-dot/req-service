@@ -1,5 +1,6 @@
 package com.idrsys.ailis.req.application.service
 
+import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import com.idrsys.ailis.req.application.required.repository.spcm.SpcmCustomRepository
@@ -26,9 +27,11 @@ class TstItemService(
     override suspend fun deleteTstItemsAndSpcmsByTstReqDtAndTstReqNoAndTstCds(
         tstReqDt: LocalDate,
         tstReqNo: Long,
-        tstCds: List<String>,
+        command: TstItemDeleteCommand,
         worker: String
     ) {
+        // Extract tstCds from command
+        val tstCds = command.tstItems.map { it.tstCd }
         // 1. 의뢰일자, 의뢰번호 검사항목 조회
         val allTstItems = tstItemCustomRepository.findTstItemsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
 

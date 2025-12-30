@@ -38,11 +38,10 @@ class TstItemController(
         @Valid @RequestBody command: TstItemDeleteCommand,
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ) {
-        val tstCds = command.tstItems.map { it.tstCd }
         tstItemUseCase.deleteTstItemsAndSpcmsByTstReqDtAndTstReqNoAndTstCds(
             tstReqDt = tstReqDt,
             tstReqNo = tstReqNo,
-            tstCds = tstCds,
+            command = command,
             worker = auth.adminId
         )
     }

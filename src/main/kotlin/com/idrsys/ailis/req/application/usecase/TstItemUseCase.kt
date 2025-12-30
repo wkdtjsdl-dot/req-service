@@ -1,5 +1,6 @@
 package com.idrsys.ailis.req.application.usecase
 
+import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import org.springframework.data.domain.Page
@@ -12,7 +13,7 @@ interface TstItemUseCase {
     suspend fun deleteTstItemsAndSpcmsByTstReqDtAndTstReqNoAndTstCds(
         tstReqDt: LocalDate,
         tstReqNo: Long,
-        tstCds: List<String>,
+        command: TstItemDeleteCommand,
         worker: String
     )
 }

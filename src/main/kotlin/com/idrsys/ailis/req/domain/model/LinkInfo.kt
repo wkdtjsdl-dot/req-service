@@ -8,7 +8,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-@Table("req_scm.rup_link_info")
+@Table("tst_scm.rup_link_info")
 class LinkInfo(
     linkInfoId: String? = null,
     linkCd: String,

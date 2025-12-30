@@ -4,13 +4,14 @@ import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSearchP
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestConfirmCommand
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
+import com.idrsys.ailis.req.application.dto.response.TstRequestSaveResponse
 import java.time.LocalDate
 
 interface TstRequestUseCase {
     suspend fun saveTstRequest(
         command: TstRequestSaveCommand,
         creator: String
-    ): TstRequestDetailResponse
+    ): TstRequestSaveResponse
 
     suspend fun confirmTstRequest(
         command: TstRequestConfirmCommand,

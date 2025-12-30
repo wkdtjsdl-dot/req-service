@@ -4,6 +4,7 @@ import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSearchP
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestConfirmCommand
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
+import com.idrsys.ailis.req.application.dto.response.TstRequestSaveResponse
 import com.idrsys.ailis.req.application.usecase.TstRequestUseCase
 import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
 import com.idrsys.web.annotation.JwtAuthorization
@@ -26,7 +27,7 @@ class TstRequestController(
     suspend fun saveTstRequest(
         @Valid @RequestBody command: TstRequestSaveCommand,
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
-    ): TstRequestDetailResponse {
+    ): TstRequestSaveResponse {
         return requestUseCase.saveTstRequest(command, auth.adminId)
     }
 

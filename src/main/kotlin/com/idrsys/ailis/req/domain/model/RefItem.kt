@@ -8,7 +8,7 @@ import org.springframework.data.relational.core.mapping.Table
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-@Table("req_scm.rbs_ref_item")
+@Table("tst_scm.rbs_ref_item")
 class RefItem(
     refItemId: String? = null,
     tstReqDt: LocalDate,

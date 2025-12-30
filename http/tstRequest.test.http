@@ -88,7 +88,7 @@ Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 {
   "custCd": "A000000",
   "directAcctCd": "A000000",
-  "tstReqDt": "2025-12-22",
+  "tstReqDt": "2025-12-30",
   "tstReqNo": 9999001,
   "tstReqDivCd": "RQDV_NR",
   "patNm": "테스트환자",
@@ -170,7 +170,21 @@ Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 }
 
 ### 검사의뢰 조회 - 위에서 등록/수정한 데이터 확인
-GET {{api-service}}/api/req/rbs/requests/2025-12-22/9999001
+GET {{api-service}}/api/req/rbs/requests/2025-12-30/9999001
 Content-Type: application/json
 Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
+
+
+### 검사의뢰 삭제
+DELETE {{api-service}}/api/req/rbs/requests
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
+
+[
+  {
+    "tstReqDt": "2025-12-30",
+    "tstReqNo": 9999001
+  }
+]

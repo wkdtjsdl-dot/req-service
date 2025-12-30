@@ -7,7 +7,7 @@ import org.springframework.data.relational.core.mapping.Column
 import org.springframework.data.relational.core.mapping.Table
 import java.time.LocalDateTime
 
-@Table("req_scm.rup_excel_info")
+@Table("tst_scm.rup_excel_info")
 class ExcelInfo(
     excelInfoId: String? = null,
     ifId: String,

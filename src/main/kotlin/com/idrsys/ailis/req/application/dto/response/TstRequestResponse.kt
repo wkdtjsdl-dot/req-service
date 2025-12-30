@@ -63,3 +63,9 @@ data class RefItemResponse(
     val refNm: String,              // 참조항목명: tst_scm.bbs_tst_ref.ref_nm (inner)
     val refCont: String,            // 참조내용: req_scm.rbs_ref_item.ref_cont
 )
+
+// 접수검사의뢰 저장 응답 (간소화된 응답)
+data class TstRequestSaveResponse(
+    val tstReqDt: LocalDate,    // 의뢰일자
+    val tstReqNo: Long          // 의뢰번호
+)

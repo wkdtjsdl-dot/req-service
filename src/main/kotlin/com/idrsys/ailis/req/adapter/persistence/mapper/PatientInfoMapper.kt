@@ -33,6 +33,7 @@ internal fun Row.toPatientInfo(): PatientInfo {
         sikRoom = this.get("sik_room", String::class.java),
         spcmTakeDtime = this.get("spcm_take_dtime", LocalDateTime::class.java),
         spcmCnt = this.get("spcm_cnt", Int::class.javaObjectType),
+        atchFileGrupId = this.get("atch_file_grup_id", String::class.java),
         creator = this.get("creator", String::class.java)!!,
         createDtime = this.get("create_dtime", LocalDateTime::class.java)!!,
         updater = this.get("updater", String::class.java)!!,

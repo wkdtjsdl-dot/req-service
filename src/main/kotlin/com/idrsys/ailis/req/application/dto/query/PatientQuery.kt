@@ -30,6 +30,7 @@ data class PatientInfo(
     val sikRoom: String?,
     val spcmTakeDtime: LocalDateTime?,
     val spcmCnt: Int?,
+    val atchFileGrupId: String?,
     // 테이블공통
     val creator: String,
     val createDtime: LocalDateTime,

@@ -1,11 +1,13 @@
 package com.idrsys.ailis.req.adapter.repository.patient
 
+import com.idrsys.ailis.req.adapter.persistence.mapper.toPatient
 import com.idrsys.ailis.req.adapter.persistence.mapper.toPatientInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toPatientListInfo
 import com.idrsys.ailis.req.application.dto.query.PatientInfo
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
+import com.idrsys.ailis.req.domain.model.Patient
 import com.idrsys.ailis.req.generated.jooq.tables.RbsPatient.RBS_PATIENT
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
@@ -73,6 +75,19 @@ class PatientCustomRepositoryImpl(
 
         return sql
             .map { row, _ -> row.toPatientInfo() }
+            .one()
+            .awaitSingleOrNull()
+    }
+
+    override suspend fun findPatientEntityByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): Patient? {
+        val query = dslContext.selectFrom(RBS_PATIENT)
+            .where(RBS_PATIENT.TST_REQ_DT.eq(tstReqDt).and(RBS_PATIENT.TST_REQ_NO.eq(tstReqNo)))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toPatient() }
             .one()
             .awaitSingleOrNull()
     }

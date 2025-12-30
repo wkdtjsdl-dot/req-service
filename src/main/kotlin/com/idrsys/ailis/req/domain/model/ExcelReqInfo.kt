@@ -8,7 +8,7 @@ import org.springframework.data.relational.core.mapping.Table
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-@Table("req_scm.rup_excel_req_info")
+@Table("tst_scm.rup_excel_req_info")
 class ExcelReqInfo(
     excelReqInfoId: String? = null,
     uploadFileInfoId: String,

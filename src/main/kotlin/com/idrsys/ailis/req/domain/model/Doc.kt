@@ -8,7 +8,7 @@ import org.springframework.data.relational.core.mapping.Table
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-@Table("req_scm.rbs_doc")
+@Table("tst_scm.rbs_doc")
 class Doc(
     docId: String? = null,
     tstReqDt: LocalDate,

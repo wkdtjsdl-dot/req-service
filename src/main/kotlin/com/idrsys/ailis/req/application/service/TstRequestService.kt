@@ -7,6 +7,7 @@ import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemUpdateCommand
 import com.idrsys.ailis.req.application.dto.request.tstRequest.*
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
+import com.idrsys.ailis.req.application.dto.response.TstRequestSaveResponse
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
 import com.idrsys.ailis.req.application.required.repository.patient.PatientRepository
 import com.idrsys.ailis.req.application.required.repository.patient.PatientHstCustomRepository
@@ -68,7 +69,7 @@ class TstRequestService(
     override suspend fun saveTstRequest(
         command: TstRequestSaveCommand,
         creator: String
-    ): TstRequestDetailResponse {
+    ): TstRequestSaveResponse {
         val now = LocalDateTime.now()
 
         // 1. UPSERT Patient
@@ -83,10 +84,10 @@ class TstRequestService(
 
         if (existingPatient == null) {
             val newPatient = patientMapper.toDomain(command, creator, now)
-            val savedPatient = patientRepository.save(newPatient)
-            tstReqDt = savedPatient.tstReqDt
-            tstReqNo = savedPatient.tstReqNo
-            tstReqDivCd = savedPatient.tstReqDivCd!!
+            patientRepository.save(newPatient)
+            tstReqDt = command.tstReqDt
+            tstReqNo = command.tstReqNo
+            tstReqDivCd = command.tstReqDivCd
         } else {
             // 기존 수진자 정보 있을 시에는 업데이트
             val patientEntity = patientRepository.findById(existingPatient.patientId)
@@ -122,9 +123,9 @@ class TstRequestService(
             patientEntity.update(updateCommand, creator)
             patientRepository.save(patientEntity)
 
-            tstReqDt = existingPatient.tstReqDt
-            tstReqNo = existingPatient.tstReqNo
-            tstReqDivCd = existingPatient.tstReqDivCd!!
+            tstReqDt = command.tstReqDt
+            tstReqNo = command.tstReqNo
+            tstReqDivCd = command.tstReqDivCd
         }
 
         // 2. 검사항목 (merge update strategy)
@@ -260,8 +261,8 @@ class TstRequestService(
             refItemRepository.saveAll(refItems)
         }
 
-        // 6. 저장된 의뢰정보 return
-        return findTstRequestByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+        // 6. 저장 성공 응답 return
+        return TstRequestSaveResponse(tstReqDt = tstReqDt, tstReqNo = tstReqNo)
     }
 
     /**
@@ -344,12 +345,13 @@ class TstRequestService(
         )
         val savedResponse = saveTstRequest(saveCommand, updater)
 
-        // 3. patientId 추출 from saved response
-        val patientId = savedResponse.patientId
+        // 3. tstReqDt, tstReqNo로 patient entity 직접 조회 (1 query)
+        val patientEntity = patientCustomRepository.findPatientEntityByTstReqDtAndTstReqNo(
+            savedResponse.tstReqDt,
+            savedResponse.tstReqNo
+        ) ?: throw UserDefinedException("NOT_FOUND", "Patient not found with tstReqDt: ${savedResponse.tstReqDt}, tstReqNo: ${savedResponse.tstReqNo}")
 
-        // 4. patientEntity 조회후 S 상태값으로 수정
-        val patientEntity = patientRepository.findById(patientId)
-            ?: throw UserDefinedException("DATA_NOT_FOUND", "Patient entity not found: $patientId")
+        // 4. patientEntity 상태값 S로 수정
 
         val statusUpdateCommand = PatientUpdateCommand(
             tstReqPathCd = patientEntity.tstReqPathCd,

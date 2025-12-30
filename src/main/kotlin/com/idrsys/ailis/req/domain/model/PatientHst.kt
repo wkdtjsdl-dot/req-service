@@ -7,7 +7,7 @@ import org.springframework.data.relational.core.mapping.Table
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-@Table("req_scm.rbs_patient_hst")
+@Table("tst_scm.rbs_patient_hst")
 class PatientHst(
     patientHstId: String? = null,
     hstCd: String,

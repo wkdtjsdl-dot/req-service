@@ -9,7 +9,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-@Table("req_scm.rbs_amt_chg")
+@Table("tst_scm.rbs_amt_chg")
 class AmtChg(
     amtChgId: String? = null,
     tstReqDt: LocalDate,

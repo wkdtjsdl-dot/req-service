@@ -75,15 +75,15 @@ class LinkInfoCustomRepositoryImpl(
         val conds = mutableListOf<Condition>()
 
         // Keyword search across 4 fields with OR logic
-        searchParam.keyword?.takeIf { it.isNotBlank() }?.let { keyword ->
-            val keywordPattern = "%$keyword%"
-            conds += DSL.or(
-                RUP_LINK_INFO.PATNM.likeIgnoreCase(keywordPattern),
-                RUP_LINK_INFO.REQNO.likeIgnoreCase(keywordPattern),
-                RUP_LINK_INFO.HOSNO.likeIgnoreCase(keywordPattern),
-                RUP_LINK_INFO.BARCODE.likeIgnoreCase(keywordPattern)
-            )
-        }
+//        searchParam.keyword?.takeIf { it.isNotBlank() }?.let { keyword ->
+//            val keywordPattern = "%$keyword%"
+//            conds += DSL.or(
+//                RUP_LINK_INFO.PATNM.likeIgnoreCase(keywordPattern),
+//                RUP_LINK_INFO.REQNO.likeIgnoreCase(keywordPattern),
+//                RUP_LINK_INFO.HOSNO.likeIgnoreCase(keywordPattern),
+//                RUP_LINK_INFO.BARCODE.likeIgnoreCase(keywordPattern)
+//            )
+//        }
 
         return conds
     }

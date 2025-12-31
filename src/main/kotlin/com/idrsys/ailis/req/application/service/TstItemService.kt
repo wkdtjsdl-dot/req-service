@@ -3,9 +3,11 @@ package com.idrsys.ailis.req.application.service
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
+import com.idrsys.ailis.req.application.dto.response.TstItemResponse
 import com.idrsys.ailis.req.application.required.repository.spcm.SpcmCustomRepository
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
 import com.idrsys.ailis.req.application.usecase.TstItemUseCase
+import com.idrsys.ailis.req.shared.mapper.TstItemMapper
 import com.idrsys.web.exception.UserDefinedException
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
@@ -18,10 +20,16 @@ import java.time.LocalDate
 @Transactional(readOnly = false)
 class TstItemService(
     private val tstItemCustomRepository: TstItemCustomRepository,
-    private val spcmCustomRepository: SpcmCustomRepository
+    private val spcmCustomRepository: SpcmCustomRepository,
+    private val tstItemMapper: TstItemMapper
 ) : TstItemUseCase {
     override suspend fun getTstItemPage(searchParam: TstItemSearchParam, pageable: Pageable): Page<TstItemListResponse> {
         return PageImpl(emptyList(), pageable, 0)
+    }
+
+    override suspend fun getTstItemsByPatient(tstReqDt: LocalDate, tstReqNo: Long): List<TstItemResponse> {
+        val items = tstItemCustomRepository.findTstItemsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+        return items.map { tstItemMapper.toResponse(it) }
     }
 
     override suspend fun deleteTstItemsAndSpcmsByTstReqDtAndTstReqNoAndTstCds(

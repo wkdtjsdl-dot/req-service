@@ -28,4 +28,9 @@ data class PatientUpdateCommand(
     val sikRoom: String?,
     val spcmTakeDtime: LocalDateTime?,
     val spcmCnt: Int?
+    // atchFileGrupId는 전용 PATCH 엔드포인트로만 수정 가능
+)
+
+data class PatientFileGroupUpdateCommand(
+    val fileGroupId: String?
 )

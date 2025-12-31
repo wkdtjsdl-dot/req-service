@@ -1,6 +1,7 @@
 package com.idrsys.ailis.req.application.dto.response
 
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 // 수진자 목록
 data class PatientListResponse(
@@ -21,5 +22,41 @@ data class PatientListResponse(
     // and sales_scm.scs_cust_mst.bzoffi_cd = base_scm.cco_dept.dept_nm)
     val bzoffiCd: String?,       // 영업소 코드
     val bzoffiNm: String?        // 영업소명
+)
+
+// 수진자 상세
+data class PatientDetailResponse(
+    val patientId: String,
+    val tstReqDt: LocalDate,
+    val tstReqNo: Long,
+    val tstReqPathCd: String?,
+    val tstReqDivCd: String?,
+    val tstReqStatCd: String?,
+    val patNm: String?,
+    val patRrn1: String?,
+    val patRrn2: String?,
+    val patGenderCd: String?,
+    val patBday: LocalDate?,
+    val patAge: Int?,
+    val patEmail: String?,
+    val directAcctCd: String,
+    val directAcctBar: String?,
+    val custCd: String,
+    val hospChartNo: String?,
+    val memo: String?,
+    val reportLanCd: String,
+    val remark: String?,
+    val reqRegYn: Boolean,
+    val agmtRegYn: Boolean,
+    val mediSbjtNm: String?,
+    val drNm: String?,
+    val sikRoom: String?,
+    val spcmTakeDtime: LocalDateTime?,
+    val spcmCnt: Int?,
+    val atchFileGrupId: String?,
+    val creator: String,
+    val createDtime: LocalDateTime,
+    val updater: String,
+    val updateDtime: LocalDateTime
 )
 

@@ -1,5 +1,6 @@
 package com.idrsys.ailis.req.application.required.repository.patient
 
+import com.idrsys.ailis.req.application.dto.query.PatientDetail
 import com.idrsys.ailis.req.application.dto.query.PatientInfo
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
@@ -12,5 +13,6 @@ interface PatientCustomRepository {
     suspend fun findPatients(searchParam: PatientSearchParam, pageable: Pageable = Pageable.unpaged()): List<PatientListInfo>
     suspend fun findPatientByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): PatientInfo?
     suspend fun findPatientsByTstReqDtAndTstReqNoPairs(pairs: List<Pair<LocalDate, Long>>): List<PatientInfo>
+    suspend fun findPatientDetailById(id: String): PatientDetail?
     suspend fun findPatientEntityByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): Patient?
 }

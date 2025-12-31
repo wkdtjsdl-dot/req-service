@@ -153,6 +153,7 @@ class Patient(
 
     @Column("atch_file_grup_id")
     var atchFileGrupId: String? = atchFileGrupId
+        private set
 
     @Column("creator")
     var creator: String = creator
@@ -195,6 +196,13 @@ class Patient(
         this.sikRoom = command.sikRoom
         this.spcmTakeDtime = command.spcmTakeDtime
         this.spcmCnt = command.spcmCnt
+        // atchFileGrupId는 updateAtchFileGrupId() 전용 메서드로만 수정 가능
+        this.updater = updater
+        this.updateDtime = LocalDateTime.now()
+    }
+
+    fun updateAtchFileGrupId(newAtchFileGrupId: String?, updater: String) {
+        this.atchFileGrupId = newAtchFileGrupId
         this.updater = updater
         this.updateDtime = LocalDateTime.now()
     }

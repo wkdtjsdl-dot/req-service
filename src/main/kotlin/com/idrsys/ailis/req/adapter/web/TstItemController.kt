@@ -1,6 +1,7 @@
 package com.idrsys.ailis.req.adapter.web
 
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
+import com.idrsys.ailis.req.application.dto.response.TstItemResponse
 import com.idrsys.ailis.req.application.usecase.TstItemUseCase
 import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
 import com.idrsys.web.annotation.JwtAuthorization
@@ -9,9 +10,11 @@ import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import java.time.LocalDate
 
@@ -29,6 +32,15 @@ class TstItemController(
 //    ): Page<TstItemListResponse> {
 //        return tstItemUseCase.getTstItemPage(searchParam, pageable)
 //    }
+
+    @GetMapping("/by-patient")
+    @Operation(summary = "getTstItemsByPatient", description = "수진자의 검사항목 조회")
+    suspend fun getTstItemsByPatient(
+        @RequestParam tstReqDt: LocalDate,
+        @RequestParam tstReqNo: Long
+    ): List<TstItemResponse> {
+        return tstItemUseCase.getTstItemsByPatient(tstReqDt, tstReqNo)
+    }
 
     @DeleteMapping("/{tstReqDt}/{tstReqNo}")
     @Operation(summary = "deleteTstItemsAndSpcmsByTstReqDtAndTstReqNoAndTstCds", description = "의뢰일자, 의뢰번호 검사항목 및 검체 삭제")

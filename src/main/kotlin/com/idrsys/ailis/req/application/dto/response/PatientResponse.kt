@@ -18,6 +18,12 @@ data class PatientListResponse(
     val custNm: String?,         // 고객명        cust_mst name 치환
     val patAge: Int?,            // 나이
     val patGenderCd: String?,    // 성별 코드
+    val memo: String?,           // 메모
+    val mediSbjtNm: String?,     // 산과
+    val drNm: String?,           // 의사
+    val sikRoom: String?,        // 병동
+    val creator: String,         // 생성자
+    val createDtime: LocalDateTime, // 생성일시
     // (inner 조건: req_scm.rbs_patient.cust_cd = sales_scm.scs_cust_mst.cust_cd
     // and sales_scm.scs_cust_mst.bzoffi_cd = base_scm.cco_dept.dept_nm)
     val bzoffiCd: String?,       // 영업소 코드

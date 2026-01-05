@@ -3,6 +3,7 @@ package com.idrsys.ailis.req.adapter.persistence.mapper
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
 import io.r2dbc.spi.Row
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 internal fun Row.toPatientListInfo(): PatientListInfo {
     return PatientListInfo(
@@ -20,6 +21,12 @@ internal fun Row.toPatientListInfo(): PatientListInfo {
         patAge = this.get("pat_age", Int::class.javaObjectType)!!,
         patGenderCd = this.get("pat_gender_cd", String::class.java)!!,
         bzoffiCd = null,                                                      // service layer 에서 치환
-        bzoffiNm = null                                                       // service layer 에서 치환
+        bzoffiNm = null,                                                       // service layer 에서 치환
+        memo = this.get("memo", String::class.java)!!,
+        mediSbjtNm = this.get("medi_sbjt_nm", String::class.java)!!,
+        drNm = this.get("dr_nm", String::class.java)!!,
+        sikRoom = this.get("sik_room", String::class.java)!!,
+        creator = this.get("creator", String::class.java)!!,
+        createDtime = this.get("create_dtime", LocalDateTime::class.java)!!
     )
 }

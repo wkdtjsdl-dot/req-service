@@ -53,7 +53,13 @@ data class PatientListInfo(
     val patAge: Int?,
     val patGenderCd: String?,
     val bzoffiCd: String?,
-    val bzoffiNm: String?
+    val bzoffiNm: String?,
+    val memo: String?,
+    val mediSbjtNm: String?,
+    val drNm: String?,
+    val sikRoom: String?,
+    val creator: String,
+    val createDtime: LocalDateTime,
 )
 
 data class PatientDetail(

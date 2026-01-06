@@ -79,6 +79,6 @@ data class PatientHstListResponse(
     val custNm: String?,         // 고객명        cust_mst name 치환
     val patNm: String?,          // 수진자명
     val hstMemo: String?,       // 이력메모
-    val createDtime: LocalDateTime // 생성일시
+    val workDtime: LocalDateTime // 생성일시
 )
 

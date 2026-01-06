@@ -4,7 +4,6 @@ import com.idrsys.ailis.req.application.dto.query.PatientHstListInfo
 import io.r2dbc.spi.Row
 import java.time.LocalDate
 import java.time.LocalDateTime
-import kotlin.String
 
 internal fun Row.toPatientHstListInfo(): PatientHstListInfo {
     return PatientHstListInfo(
@@ -19,6 +18,6 @@ internal fun Row.toPatientHstListInfo(): PatientHstListInfo {
         custNm = null,                                                        // service layer 에서 치환
         patNm = this.get("pat_nm", String::class.java)!!,
         hstMemo = this.get("hst_memo", String::class.java)!!,
-        createDtime = this.get("create_dtime", LocalDateTime::class.java)!!
+        workDtime = this.get("work_dtime", LocalDateTime::class.java)!!
     )
 }

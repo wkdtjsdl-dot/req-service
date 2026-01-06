@@ -88,6 +88,14 @@ class PatientHstCustomRepositoryImpl(
         searchParam.endTstReqNo?.let {
             conds += RBS_PATIENT_HST.TST_REQ_NO.le(it)
         }
+        searchParam.startWorkDt?.takeIf { it.isNotBlank() }?.let {
+            val startWDateTime = LocalDate.parse(it).atStartOfDay()
+            conds += RBS_PATIENT_HST.WORK_DTIME.ge(startWDateTime)
+        }
+        searchParam.endWorkDt?.takeIf { it.isNotBlank() }?.let {
+            val endWDateTime = LocalDate.parse(it).atTime(23, 59, 59, 999999999)
+            conds += RBS_PATIENT_HST.WORK_DTIME.lessOrEqual(endWDateTime)
+        }
 
         return conds
     }

@@ -4,8 +4,11 @@ import com.idrsys.ailis.req.adapter.external.BaseServiceClient
 import com.idrsys.ailis.req.adapter.external.SalesServiceClient
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
+import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
+import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
+import com.idrsys.ailis.req.application.required.repository.patient.PatientRepository
 import com.idrsys.ailis.req.application.usecase.PatientUseCase
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
@@ -18,6 +21,7 @@ import com.idrsys.ailis.req.shared.mapper.PatientMapper
 @Transactional(readOnly = false)
 class PatientService(
     private val patientCustomRepository: PatientCustomRepository,
+    private val patientRepository: PatientRepository,
     private val baseServiceClient: BaseServiceClient,
     private val salesServiceClient: SalesServiceClient,
     private val patientMapper: PatientMapper
@@ -34,10 +38,9 @@ class PatientService(
         var creators = emptyList<String>()
         // 1. directAcct autocomplete (directAcctCdNm) - 2-step like sales rep search
         if (!searchParam.directAcctCdNm.isNullOrBlank()) {
-            val directAcctAutoCompleteResponses = salesServiceClient.getDirectAcctAutoCompleteList(
+            directAcctCdsFromAutoComplete = (salesServiceClient.getDirectAcctAutoCompleteList(
                 directAcctCdNm = searchParam.directAcctCdNm
-            ) ?: emptyList()
-            directAcctCdsFromAutoComplete = directAcctAutoCompleteResponses.mapNotNull { it.directAcctCd }.distinct()
+            ) ?: emptyList()).mapNotNull { it.directAcctCd }.distinct()
         }
 
         // 2. sales custmst inner (custCdNm, deptCd) - lightweight ID-only call
@@ -169,5 +172,36 @@ class PatientService(
             pageable,
             total
         )
+    }
+
+    @Transactional(readOnly = true)
+    override suspend fun getPatientDetail(patientId: String): PatientDetailResponse {
+        val patientDetail = patientCustomRepository.findPatientDetailById(patientId)
+            ?: throw IllegalArgumentException("Patient not found: $patientId")
+        return patientMapper.toDetailResponse(patientDetail)
+    }
+
+    override suspend fun updatePatient(
+        patientId: String,
+        command: PatientUpdateCommand,
+        updater: String
+    ): String {
+        val patient = patientRepository.findById(patientId)
+            ?: throw IllegalArgumentException("Patient not found: $patientId")
+        patient.update(command, updater)
+        patientRepository.save(patient)
+        return patientId
+    }
+
+    override suspend fun updatePatientFileGroup(
+        patientId: String,
+        fileGroupId: String?,
+        updater: String
+    ): String {
+        val patient = patientRepository.findById(patientId)
+            ?: throw IllegalArgumentException("Patient not found: $patientId")
+        patient.updateAtchFileGrupId(fileGroupId, updater)
+        patientRepository.save(patient)
+        return patientId
     }
 }

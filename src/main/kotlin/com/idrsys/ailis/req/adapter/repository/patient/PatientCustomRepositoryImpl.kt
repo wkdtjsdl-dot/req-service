@@ -1,8 +1,10 @@
 package com.idrsys.ailis.req.adapter.repository.patient
 
+import com.idrsys.ailis.req.adapter.persistence.mapper.toPatientDetail
 import com.idrsys.ailis.req.adapter.persistence.mapper.toPatient
 import com.idrsys.ailis.req.adapter.persistence.mapper.toPatientInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toPatientListInfo
+import com.idrsys.ailis.req.application.dto.query.PatientDetail
 import com.idrsys.ailis.req.application.dto.query.PatientInfo
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
@@ -163,5 +165,18 @@ class PatientCustomRepositoryImpl(
         searchParam.creators.takeIf { it.isNotEmpty() }?.let { conds += RBS_PATIENT.CREATOR.`in`(it) }
         searchParam.hospChartNo?.takeIf { it.isNotBlank() }?.let { keyword -> conds += RBS_PATIENT.HOSP_CHART_NO.likeIgnoreCase("%$keyword%") }
         return conds
+    }
+
+    override suspend fun findPatientDetailById(id: String): PatientDetail? {
+        val query = dslContext.selectFrom(RBS_PATIENT)
+            .where(RBS_PATIENT.PATIENT_ID.eq(id))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toPatientDetail() }
+            .one()
+            .awaitSingleOrNull()
     }
 }

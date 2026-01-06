@@ -1,7 +1,9 @@
 package com.idrsys.ailis.req.shared.mapper
 
+import com.idrsys.ailis.req.application.dto.query.PatientDetail
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
+import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import com.idrsys.ailis.req.domain.model.Patient
 import org.mapstruct.Mapper
@@ -16,6 +18,8 @@ import java.time.LocalDateTime
 )
 interface PatientMapper {
     fun toListResponse(patientListInfo: PatientListInfo): PatientListResponse
+
+    fun toDetailResponse(patientDetail: PatientDetail): PatientDetailResponse
 
     @Mappings(
         Mapping(target = "patientId", ignore = true),

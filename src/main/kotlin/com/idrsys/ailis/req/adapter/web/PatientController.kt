@@ -1,8 +1,13 @@
 package com.idrsys.ailis.req.adapter.web
 
+import com.idrsys.ailis.req.application.dto.request.patient.PatientFileGroupUpdateCommand
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
+import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
+import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import com.idrsys.ailis.req.application.usecase.PatientUseCase
+import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
+import com.idrsys.web.annotation.JwtAuthorization
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -11,6 +16,10 @@ import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PageableDefault
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
@@ -35,5 +44,33 @@ class PatientController(
         @ParameterObject @Parameter(hidden = true) searchParam: PatientSearchParam
     ): List<PatientListResponse> {
         return patientUseCase.getPatientList(searchParam)
+    }
+
+    @GetMapping("/{patientId}")
+    @Operation(summary = "getPatientDetail", description = "수진자 상세 조회")
+    suspend fun getPatientDetail(
+        @PathVariable patientId: String
+    ): PatientDetailResponse {
+        return patientUseCase.getPatientDetail(patientId)
+    }
+
+    @PutMapping("/{patientId}")
+    @Operation(summary = "updatePatient", description = "수진자 정보 수정")
+    suspend fun updatePatient(
+        @PathVariable patientId: String,
+        @RequestBody command: PatientUpdateCommand,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
+    ): String {
+        return patientUseCase.updatePatient(patientId, command, auth.adminId)
+    }
+
+    @PatchMapping("/file-group/{patientId}")
+    @Operation(summary = "updatePatientFileGroup", description = "수진자 파일그룹 업데이트")
+    suspend fun updatePatientFileGroup(
+        @PathVariable patientId: String,
+        @RequestBody command: PatientFileGroupUpdateCommand,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
+    ): String {
+        return patientUseCase.updatePatientFileGroup(patientId, command.fileGroupId, auth.adminId)
     }
 }

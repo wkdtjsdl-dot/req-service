@@ -1,6 +1,7 @@
 package com.idrsys.ailis.req.application.dto.response
 
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 // 수진자 목록
 data class PatientListResponse(
@@ -17,9 +18,51 @@ data class PatientListResponse(
     val custNm: String?,         // 고객명        cust_mst name 치환
     val patAge: Int?,            // 나이
     val patGenderCd: String?,    // 성별 코드
+    val memo: String?,           // 메모
+    val mediSbjtNm: String?,     // 산과
+    val drNm: String?,           // 의사
+    val sikRoom: String?,        // 병동
+    val creator: String,         // 생성자
+    val createDtime: LocalDateTime, // 생성일시
     // (inner 조건: req_scm.rbs_patient.cust_cd = sales_scm.scs_cust_mst.cust_cd
     // and sales_scm.scs_cust_mst.bzoffi_cd = base_scm.cco_dept.dept_nm)
     val bzoffiCd: String?,       // 영업소 코드
     val bzoffiNm: String?        // 영업소명
+)
+
+// 수진자 상세
+data class PatientDetailResponse(
+    val patientId: String,
+    val tstReqDt: LocalDate,
+    val tstReqNo: Long,
+    val tstReqPathCd: String?,
+    val tstReqDivCd: String?,
+    val tstReqStatCd: String?,
+    val patNm: String?,
+    val patRrn1: String?,
+    val patRrn2: String?,
+    val patGenderCd: String?,
+    val patBday: LocalDate?,
+    val patAge: Int?,
+    val patEmail: String?,
+    val directAcctCd: String,
+    val directAcctBar: String?,
+    val custCd: String,
+    val hospChartNo: String?,
+    val memo: String?,
+    val reportLanCd: String,
+    val remark: String?,
+    val reqRegYn: Boolean,
+    val agmtRegYn: Boolean,
+    val mediSbjtNm: String?,
+    val drNm: String?,
+    val sikRoom: String?,
+    val spcmTakeDtime: LocalDateTime?,
+    val spcmCnt: Int?,
+    val atchFileGrupId: String?,
+    val creator: String,
+    val createDtime: LocalDateTime,
+    val updater: String,
+    val updateDtime: LocalDateTime
 )
 

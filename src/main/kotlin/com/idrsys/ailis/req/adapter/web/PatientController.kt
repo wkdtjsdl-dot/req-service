@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/rbs/patients")
-@Tag(name = "PatientController", description = "환자 Controller")
+@Tag(name = "PatientController", description = "수진자 Controller")
 class PatientController(
     private val patientUseCase: PatientUseCase
 ) {

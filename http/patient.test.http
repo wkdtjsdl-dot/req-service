@@ -84,3 +84,9 @@ Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 #수진자목록 end
 
 
+### 검사의뢰 조회 - 위에서 등록/수정한 데이터 확인
+GET {{api-service}}/api/req/rbs/patient-histories
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
+

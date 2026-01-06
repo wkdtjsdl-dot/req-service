@@ -97,3 +97,18 @@ data class PatientDetail(
     val updater: String,
     val updateDtime: LocalDateTime
 )
+
+data class PatientHstListInfo(
+    val patientHstId: String,    // UUID
+    val tstReqDivCd: String?,    // 의뢰구분(RQDV)
+    val tstReqStatCd: String?,   // 의뢰상태(RQST)
+    val tstReqDt: LocalDate,     // 접수일자
+    val tstReqNo: Long,          // 접수번호
+    val directAcctCd: String,    // 직접거래처코드
+    val directAcctNm: String?,   // 직접거래처명   cust_mst name 치환
+    val custCd: String,          // 고객코드
+    val custNm: String?,         // 고객명        cust_mst name 치환
+    val patNm: String?,          // 수진자명
+    val hstMemo: String?,       // 이력메모
+    val createDtime: LocalDateTime // 생성일시
+)

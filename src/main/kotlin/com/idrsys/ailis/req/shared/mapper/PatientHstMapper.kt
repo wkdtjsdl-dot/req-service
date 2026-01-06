@@ -1,5 +1,7 @@
 package com.idrsys.ailis.req.shared.mapper
 
+import com.idrsys.ailis.req.application.dto.query.PatientHstListInfo
+import com.idrsys.ailis.req.application.dto.response.PatientHstListResponse
 import com.idrsys.ailis.req.domain.model.Patient
 import com.idrsys.ailis.req.domain.model.PatientHst
 import org.mapstruct.Mapper
@@ -59,4 +61,6 @@ interface PatientHstMapper {
         worker: String,
         workDtime: LocalDateTime
     ): PatientHst
+
+    fun toHstListResponse(patientHstListInfo: PatientHstListInfo): PatientHstListResponse
 }

@@ -1,8 +1,10 @@
 package com.idrsys.ailis.req.application.usecase
 
+import com.idrsys.ailis.req.application.dto.request.patient.PatientHstSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
 import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
+import com.idrsys.ailis.req.application.dto.response.PatientHstListResponse
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -13,4 +15,7 @@ interface PatientUseCase {
     suspend fun getPatientDetail(patientId: String): PatientDetailResponse
     suspend fun updatePatient(patientId: String, command: PatientUpdateCommand, updater: String): String
     suspend fun updatePatientFileGroup(patientId: String, fileGroupId: String?, updater: String): String
+
+    // Hst
+    suspend fun getPatientHstPage(searchParam: PatientHstSearchParam, pageable: Pageable): Page<PatientHstListResponse>
 }

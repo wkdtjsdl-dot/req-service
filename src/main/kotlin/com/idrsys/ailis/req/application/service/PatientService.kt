@@ -2,14 +2,19 @@ package com.idrsys.ailis.req.application.service
 
 import com.idrsys.ailis.req.adapter.external.BaseServiceClient
 import com.idrsys.ailis.req.adapter.external.SalesServiceClient
+import com.idrsys.ailis.req.application.dto.query.PatientHstListInfo
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
+import com.idrsys.ailis.req.application.dto.request.patient.PatientHstSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
 import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
+import com.idrsys.ailis.req.application.dto.response.PatientHstListResponse
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
+import com.idrsys.ailis.req.application.required.repository.patient.PatientHstCustomRepository
 import com.idrsys.ailis.req.application.required.repository.patient.PatientRepository
 import com.idrsys.ailis.req.application.usecase.PatientUseCase
+import com.idrsys.ailis.req.shared.mapper.PatientHstMapper
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
@@ -21,10 +26,12 @@ import com.idrsys.ailis.req.shared.mapper.PatientMapper
 @Transactional(readOnly = false)
 class PatientService(
     private val patientCustomRepository: PatientCustomRepository,
+    private val patientHstCustomRepository: PatientHstCustomRepository,
     private val patientRepository: PatientRepository,
     private val baseServiceClient: BaseServiceClient,
     private val salesServiceClient: SalesServiceClient,
-    private val patientMapper: PatientMapper
+    private val patientMapper: PatientMapper,
+    private val patientHstMapper: PatientHstMapper
 ) : PatientUseCase {
 
     // 검사의뢰등록, 검사의뢰조회 공통 inner 조회조건
@@ -203,5 +210,54 @@ class PatientService(
         patient.updateAtchFileGrupId(fileGroupId, updater)
         patientRepository.save(patient)
         return patientId
+    }
+
+    // Hst
+
+    @Transactional(readOnly = true)
+    override suspend fun getPatientHstPage(
+        searchParam: PatientHstSearchParam,
+        pageable: Pageable
+    ): Page<PatientHstListResponse> {
+
+        // 전체 건수 조회
+        val total = patientHstCustomRepository.countPatientHsts(searchParam)
+        if (total == 0L) return PageImpl(emptyList(), pageable, 0)
+
+        // 페이징된 데이터 조회
+        val patientHsts = patientHstCustomRepository.findPatientHsts(searchParam, pageable)
+        val enrichedPatientHsts = enrichPatientHstsWithCustomerInfo(patientHsts)
+
+        // PageImpl 생성 후 반환
+        return PageImpl(
+            enrichedPatientHsts.map(patientHstMapper::toHstListResponse),
+            pageable,
+            total
+        )
+    }
+
+    private suspend fun enrichPatientHstsWithCustomerInfo(patientHsts: List<PatientHstListInfo>): List<PatientHstListInfo> {
+        if (patientHsts.isEmpty()) return emptyList()
+
+        // 환자 테이블 directAcctCd,custCd unique list
+        val allCustCds = (patientHsts.map { it.directAcctCd } + patientHsts.map { it.custCd }).distinct()
+
+        // 조회된 unique 값들의 nm 치환용으로 재호출
+        val custResponses = if (allCustCds.isNotEmpty()) {
+            salesServiceClient.getCustList(custCds = allCustCds) ?: emptyList()
+        } else {
+            emptyList()
+        }
+
+        // sals-service cust_mst custCd-custNm 맵핑
+        val custMap = custResponses.associate { it.custCd to it.custNm }
+
+        // directAcctCd -> directAcctNm, custCd -> custNm
+        return patientHsts.map { patientHst ->
+            patientHst.copy(
+                directAcctNm = custMap[patientHst.directAcctCd],
+                custNm = custMap[patientHst.custCd],
+            )
+        }
     }
 }

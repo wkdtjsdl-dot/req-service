@@ -24,6 +24,7 @@ import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCusto
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemRepository
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemHstCustomRepository
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemHstRepository
+import com.idrsys.ailis.req.application.required.repository.tstTrn.TstTrnCustomRepository
 import com.idrsys.ailis.req.application.required.repository.tstTrn.TstTrnRepository
 import com.idrsys.ailis.req.application.usecase.TstRequestUseCase
 import com.idrsys.ailis.req.shared.mapper.*
@@ -48,6 +49,7 @@ class TstRequestService(
     private val tstItemHstCustomRepository: TstItemHstCustomRepository,
     private val spcmHstCustomRepository: SpcmHstCustomRepository,
     private val refItemHstCustomRepository: RefItemHstCustomRepository,
+    private val tstTrnCustomRepository: TstTrnCustomRepository,
     private val patientMapper: PatientMapper,
     private val spcmMapper: SpcmMapper,
     private val tstItemMapper: TstItemMapper,
@@ -565,6 +567,7 @@ class TstRequestService(
                 spcmHstCustomRepository.deleteByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
                 tstItemHstCustomRepository.deleteByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
                 patientHstCustomRepository.deleteByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+                tstTrnCustomRepository.deleteByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
             }
 
             // 5b. main table 데이터 삭제 (child → parent)

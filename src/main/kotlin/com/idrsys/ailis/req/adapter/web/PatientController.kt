@@ -4,6 +4,7 @@ import com.idrsys.ailis.req.application.dto.request.patient.PatientFileGroupUpda
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
 import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
+import com.idrsys.ailis.req.application.dto.response.PatientFileGroupUpdateResponse
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import com.idrsys.ailis.req.application.usecase.PatientUseCase
 import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
@@ -70,7 +71,8 @@ class PatientController(
         @PathVariable patientId: String,
         @RequestBody command: PatientFileGroupUpdateCommand,
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
-    ): String {
-        return patientUseCase.updatePatientFileGroup(patientId, command.fileGroupId, auth.adminId)
+    ): PatientFileGroupUpdateResponse {
+        val updatedPatientId = patientUseCase.updatePatientFileGroup(patientId, command.fileGroupId, auth.adminId)
+        return PatientFileGroupUpdateResponse(updatedPatientId)
     }
 }

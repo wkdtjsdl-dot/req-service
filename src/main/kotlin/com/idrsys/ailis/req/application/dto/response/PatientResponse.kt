@@ -66,6 +66,11 @@ data class PatientDetailResponse(
     val updateDtime: LocalDateTime
 )
 
+// 수진자 파일그룹 업데이트 응답
+data class PatientFileGroupUpdateResponse(
+    val patientId: String
+)
+
 // 수진자 목록
 data class PatientHstListResponse(
     val patientHstId: String,       // UUID

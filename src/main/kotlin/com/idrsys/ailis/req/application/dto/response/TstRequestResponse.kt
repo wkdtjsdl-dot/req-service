@@ -27,6 +27,7 @@ data class TstRequestDetailResponse(
     val reportLanCd: String,            // 결과지 타입(국문/영문): req_scm.rbs_patient.report_lan_cd
     val directAcctCd: String,           // 직접거래처
     val custCd: String,                 // 고객코드
+    val atchFileGrupId: String?,        // 첨부파일 그룹 ID
     // (inner 조건: req_scm.rbs_patient.cust_cd = sales_scm.scs_cust_mst.cust_cd)
     val telNo: String?,                 // 고객전화: sales_scm.scs_cust_mst.tel_no
     val custNm: String?,                // 고객명: sales_scm.scs_cust_mst.cust_nm
@@ -66,6 +67,7 @@ data class RefItemResponse(
 
 // 접수검사의뢰 저장 응답 (간소화된 응답)
 data class TstRequestSaveResponse(
+    val patientId: String,      // 수진자 ID
     val tstReqDt: LocalDate,    // 의뢰일자
     val tstReqNo: Long          // 의뢰번호
 )

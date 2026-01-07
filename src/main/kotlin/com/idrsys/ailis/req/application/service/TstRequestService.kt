@@ -78,6 +78,7 @@ class TstRequestService(
         val tstReqDt: LocalDate
         val tstReqNo: Long
         val tstReqDivCd: String
+        val patientId: String
 
         val existingPatient = patientCustomRepository.findPatientByTstReqDtAndTstReqNo(
             command.tstReqDt,
@@ -86,11 +87,13 @@ class TstRequestService(
 
         if (existingPatient == null) {
             val newPatient = patientMapper.toDomain(command, creator, now)
-            patientRepository.save(newPatient)
+            val savedPatient = patientRepository.save(newPatient)
+            patientId = savedPatient.patientId.toString()
             tstReqDt = command.tstReqDt
             tstReqNo = command.tstReqNo
             tstReqDivCd = command.tstReqDivCd
         } else {
+            patientId = existingPatient.patientId
             // 기존 수진자 정보 있을 시에는 업데이트
             val patientEntity = patientRepository.findById(existingPatient.patientId)
                 ?: throw UserDefinedException("DATA_NOT_FOUND", "Patient entity not found: ${existingPatient.patientId}")
@@ -264,7 +267,7 @@ class TstRequestService(
         }
 
         // 6. 저장 성공 응답 return
-        return TstRequestSaveResponse(tstReqDt = tstReqDt, tstReqNo = tstReqNo)
+        return TstRequestSaveResponse(patientId = patientId, tstReqDt = tstReqDt, tstReqNo = tstReqNo)
     }
 
     /**

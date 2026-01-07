@@ -18,14 +18,14 @@ internal fun Row.toPatientListInfo(): PatientListInfo {
         custNm = null,                                                        // service layer 에서 치환
         directAcctCd = this.get("direct_acct_cd", String::class.java)!!,
         directAcctNm = null,                                                  // service layer 에서 치환
-        patAge = this.get("pat_age", Int::class.javaObjectType)!!,
-        patGenderCd = this.get("pat_gender_cd", String::class.java)!!,
+        patAge = this.get("pat_age", Int::class.javaObjectType),
+        patGenderCd = this.get("pat_gender_cd", String::class.java),
         bzoffiCd = null,                                                      // service layer 에서 치환
         bzoffiNm = null,                                                       // service layer 에서 치환
-        memo = this.get("memo", String::class.java)!!,
-        mediSbjtNm = this.get("medi_sbjt_nm", String::class.java)!!,
-        drNm = this.get("dr_nm", String::class.java)!!,
-        sikRoom = this.get("sik_room", String::class.java)!!,
+        memo = this.get("memo", String::class.java),
+        mediSbjtNm = this.get("medi_sbjt_nm", String::class.java),
+        drNm = this.get("dr_nm", String::class.java),
+        sikRoom = this.get("sik_room", String::class.java),
         creator = this.get("creator", String::class.java)!!,
         createDtime = this.get("create_dtime", LocalDateTime::class.java)!!
     )

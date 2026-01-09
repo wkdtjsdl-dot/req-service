@@ -14,15 +14,13 @@ import java.time.LocalDateTime
 )
 interface TstTrnMapper {
     @Mappings(
-        Mapping(target = "tstTrnId", constant = "null"),
+        Mapping(target = "tstTrnId", ignore = true),
         Mapping(target = "tstReqDt", source = "tstReqDt"),
         Mapping(target = "tstReqNo", source = "tstReqNo"),
         Mapping(target = "tstReqStatCd", source = "tstReqStatCd"),
         Mapping(target = "patientHstId", source = "patientHstId"),
         Mapping(target = "creator", source = "creator"),
-        Mapping(target = "createDtime", source = "now"),
-        Mapping(target = "updater", source = "creator"),
-        Mapping(target = "updateDtime", source = "now")
+        Mapping(target = "createDtime", source = "now")
     )
     fun toDomain(
         tstReqDt: LocalDate,

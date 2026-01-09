@@ -2,7 +2,7 @@ package com.idrsys.ailis.req.application.usecase
 
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
-import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestConfirmCommand
+import com.idrsys.ailis.req.application.dto.response.RefItemResponse
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
 import com.idrsys.ailis.req.application.dto.response.TstRequestSaveResponse
 import java.time.LocalDate
@@ -13,15 +13,12 @@ interface TstRequestUseCase {
         creator: String
     ): TstRequestSaveResponse
 
-    suspend fun confirmTstRequest(
-        command: TstRequestConfirmCommand,
-        updater: String
-    ): TstRequestDetailResponse
-
     // 의뢰일자 , 의뢰번호 조회
     suspend fun findTstRequestByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): TstRequestDetailResponse
 
     // 의뢰일자, 의뢰번호 리스트 조건으로 "의뢰일자, 의뢰번호" 일괄 삭제
     suspend fun deleteTstRequests(searchParams: List<TstRequestSearchParam>, worker: String)
 
+    // 의뢰일자, 의뢰번호 : 참조항목 조회
+    suspend fun findRefItemsByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): List<RefItemResponse>
 }

@@ -1,7 +1,6 @@
 package com.idrsys.ailis.req.shared.mapper
 
 import com.idrsys.ailis.req.application.dto.query.RefItemInfo
-import com.idrsys.ailis.req.domain.model.RefItem
 import com.idrsys.ailis.req.domain.model.RefItemHst
 import org.mapstruct.Mapper
 import org.mapstruct.Mapping
@@ -15,32 +14,7 @@ import java.time.LocalDateTime
 )
 interface RefItemHstMapper {
     @Mappings(
-        Mapping(target = "refItemHstId", constant = "null"),
-        Mapping(target = "hstCd", source = "hstCd"),
-        Mapping(target = "hstMemo", source = "hstMemo"),
-        Mapping(target = "worker", source = "worker"),
-        Mapping(target = "workDtime", source = "workDtime"),
-        Mapping(target = "limsApplyYn", constant = "false"),
-        Mapping(target = "limsApplyDtime", ignore = true),
-        Mapping(target = "tstReqDt", source = "refItem.tstReqDt"),
-        Mapping(target = "tstReqNo", source = "refItem.tstReqNo"),
-        Mapping(target = "refCd", source = "refItem.refCd"),
-        Mapping(target = "refCont", source = "refItem.refCont"),
-        Mapping(target = "creator", source = "refItem.creator"),
-        Mapping(target = "createDtime", source = "refItem.createDtime"),
-        Mapping(target = "updater", source = "refItem.updater"),
-        Mapping(target = "updateDtime", source = "refItem.updateDtime")
-    )
-    fun toHstDomain(
-        refItem: RefItem,
-        hstCd: String,
-        hstMemo: String,
-        worker: String,
-        workDtime: LocalDateTime
-    ): RefItemHst
-
-    @Mappings(
-        Mapping(target = "refItemHstId", constant = "null"),
+        Mapping(target = "refItemHstId", ignore = true),
         Mapping(target = "hstCd", source = "hstCd"),
         Mapping(target = "hstMemo", source = "hstMemo"),
         Mapping(target = "worker", source = "worker"),
@@ -59,7 +33,7 @@ interface RefItemHstMapper {
     fun toHstDomainFromInfo(
         refItemInfo: RefItemInfo,
         hstCd: String,
-        hstMemo: String,
+        hstMemo: String?,
         worker: String,
         workDtime: LocalDateTime
     ): RefItemHst

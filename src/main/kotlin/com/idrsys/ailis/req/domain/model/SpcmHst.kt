@@ -11,7 +11,7 @@ import java.time.LocalDateTime
 class SpcmHst(
     spcmHstId: String? = null,
     hstCd: String,
-    hstMemo: String,
+    hstMemo: String? = null,
     worker: String,
     workDtime: LocalDateTime,
     limsApplyYn: Boolean,
@@ -44,7 +44,7 @@ class SpcmHst(
     val hstCd: String = hstCd
 
     @Column("hst_memo")
-    val hstMemo: String = hstMemo
+    val hstMemo: String? = hstMemo
 
     @Column("worker")
     val worker: String = worker

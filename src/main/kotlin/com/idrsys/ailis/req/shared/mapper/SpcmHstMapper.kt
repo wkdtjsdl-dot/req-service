@@ -1,7 +1,6 @@
 package com.idrsys.ailis.req.shared.mapper
 
 import com.idrsys.ailis.req.application.dto.query.SpcmInfo
-import com.idrsys.ailis.req.domain.model.Spcm
 import com.idrsys.ailis.req.domain.model.SpcmHst
 import org.mapstruct.Mapper
 import org.mapstruct.Mapping
@@ -15,41 +14,7 @@ import java.time.LocalDateTime
 )
 interface SpcmHstMapper {
     @Mappings(
-        Mapping(target = "spcmHstId", constant = "null"),
-        Mapping(target = "hstCd", source = "hstCd"),
-        Mapping(target = "hstMemo", source = "hstMemo"),
-        Mapping(target = "worker", source = "worker"),
-        Mapping(target = "workDtime", source = "workDtime"),
-        Mapping(target = "limsApplyYn", constant = "false"),
-        Mapping(target = "limsApplyDtime", ignore = true),
-        Mapping(target = "tstReqDt", source = "spcm.tstReqDt"),
-        Mapping(target = "tstReqNo", source = "spcm.tstReqNo"),
-        Mapping(target = "spcmNo", source = "spcm.spcmNo"),
-        Mapping(target = "parentTstReqSpcmId", source = "spcm.parentTstReqSpcmId"),
-        Mapping(target = "spcmCd", source = "spcm.spcmCd"),
-        Mapping(target = "spcmStatCd", source = "spcm.spcmStatCd"),
-        Mapping(target = "spcmMemo", source = "spcm.spcmMemo"),
-        Mapping(target = "spcmTakeDtime", source = "spcm.spcmTakeDtime"),
-        Mapping(target = "spcmStrgDtime", source = "spcm.spcmStrgDtime"),
-        Mapping(target = "removeYn", source = "spcm.removeYn"),
-        Mapping(target = "rackCd", source = "spcm.rackCd"),
-        Mapping(target = "rackPositRow", source = "spcm.rackPositRow"),
-        Mapping(target = "rackPositCol", source = "spcm.rackPositCol"),
-        Mapping(target = "creator", source = "spcm.creator"),
-        Mapping(target = "createDtime", source = "spcm.createDtime"),
-        Mapping(target = "updater", source = "spcm.updater"),
-        Mapping(target = "updateDtime", source = "spcm.updateDtime")
-    )
-    fun toHstDomain(
-        spcm: Spcm,
-        hstCd: String,
-        hstMemo: String,
-        worker: String,
-        workDtime: LocalDateTime
-    ): SpcmHst
-
-    @Mappings(
-        Mapping(target = "spcmHstId", constant = "null"),
+        Mapping(target = "spcmHstId", ignore = true),
         Mapping(target = "hstCd", source = "hstCd"),
         Mapping(target = "hstMemo", source = "hstMemo"),
         Mapping(target = "worker", source = "worker"),
@@ -77,7 +42,7 @@ interface SpcmHstMapper {
     fun toHstDomainFromInfo(
         spcmInfo: SpcmInfo,
         hstCd: String,
-        hstMemo: String,
+        hstMemo: String?,
         worker: String,
         workDtime: LocalDateTime
     ): SpcmHst

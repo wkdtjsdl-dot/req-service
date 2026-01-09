@@ -11,7 +11,7 @@ import java.time.LocalDateTime
 class PatientHst(
     patientHstId: String? = null,
     hstCd: String,
-    hstMemo: String,
+    hstMemo: String? = null,
     worker: String,
     workDtime: LocalDateTime,
     limsApplyYn: Boolean,
@@ -20,7 +20,7 @@ class PatientHst(
     tstReqNo: Long,
     tstReqPathCd: String?,
     tstReqDivCd: String?,
-    tstReqStatCd: String?,
+    tstReqStatCd: String,
     patNm: String?,
     patRrn1: String?,
     patRrn2: String?,
@@ -57,7 +57,7 @@ class PatientHst(
     val hstCd: String = hstCd
 
     @Column("hst_memo")
-    val hstMemo: String = hstMemo
+    val hstMemo: String? = hstMemo
 
     @Column("worker")
     val worker: String = worker
@@ -84,7 +84,7 @@ class PatientHst(
     val tstReqDivCd: String? = tstReqDivCd
 
     @Column("tst_req_stat_cd")
-    val tstReqStatCd: String? = tstReqStatCd
+    val tstReqStatCd: String = tstReqStatCd
 
     @Column("pat_nm")
     val patNm: String? = patNm

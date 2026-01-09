@@ -16,7 +16,7 @@ import java.time.LocalDateTime
 )
 interface PatientHstMapper {
     @Mappings(
-        Mapping(target = "patientHstId", constant = "null"),
+        Mapping(target = "patientHstId", ignore = true),
         Mapping(target = "hstCd", source = "hstCd"),
         Mapping(target = "hstMemo", source = "hstMemo"),
         Mapping(target = "worker", source = "worker"),

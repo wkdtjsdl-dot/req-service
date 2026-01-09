@@ -52,17 +52,22 @@ data class TstRequestDetailResponse(
 
 
 data class TstItemResponse(
-    val tstCd: String,              // 검사코드: req_scm.rbs_tst_item.tst_cd
-    val tstNm: String,              // 검사명: tst_scm.bts_item.tst_nm (inner)
-    val spcmCd: String?,             // 검체코드: req_scm.rbs_tst_item.spcm_cd
-    val creator: String,            // 등록자: req_scm.rbs_tst_item.creator
-    val create_dtime: LocalDateTime // 등록일시: req_scm.rbs_tst_item.create_dtime
+    val tstCd: String,              // 검사코드: tst_scm.rbs_tst_item.tst_cd
+    val tstNm: String,              // 검사명: tst_scm.bts_item.tst_nm        inner join
+    val spcmCd: String?,             // 검체코드: tst_scm.rbs_tst_item.spcm_cd
+    val creator: String,            // 등록자: tst_scm.rbs_tst_item.creator
+    val createDtime: LocalDateTime // 등록일시: tst_scm.rbs_tst_item.create_dtime
 )
 
 data class RefItemResponse(
-    val refCd: String,          // 참조항목 코드: req_scm.rbs_ref_item.ref_cd
-    val refNm: String,              // 참조항목명: tst_scm.bbs_tst_ref.ref_nm (inner)
-    val refCont: String,            // 참조내용: req_scm.rbs_ref_item.ref_cont
+    val refItemId: String,
+    val refCd: String,              // 참조항목 코드: tst_scm.rbs_ref_item.ref_cd
+    val refNm: String,              // 참조항목명: tst_scm.bbs_tst_ref.ref_nm    inner join
+    val refCont: String,            // 참조내용: tst_scm.rbs_ref_item.ref_cont
+    val creator: String,
+    val createDtime: String,
+    val updater: String,
+    val updateDtime: String
 )
 
 // 접수검사의뢰 저장 응답 (간소화된 응답)

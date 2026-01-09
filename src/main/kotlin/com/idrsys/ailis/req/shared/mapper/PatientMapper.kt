@@ -23,7 +23,7 @@ interface PatientMapper {
 
     @Mappings(
         Mapping(target = "patientId", ignore = true),
-        Mapping(target = "tstReqStatCd", constant = "RQST_W"), // 의뢰상태 기본값
+        Mapping(target = "tstReqStatCd", source = "command.tstReqStatCd"),
         Mapping(target = "creator", source = "creator"),
         Mapping(target = "createDtime", source = "now"),
         Mapping(target = "updater", source = "creator"),

@@ -16,8 +16,6 @@ import java.time.LocalDateTime
     unmappedTargetPolicy = ReportingPolicy.IGNORE
 )
 interface TstItemMapper {
-    @Mapping(target = "tstNm", source = "tstNm")
-    @Mapping(target = "create_dtime", source = "tstItemInfo.createDtime")
     fun toResponse(tstItemInfo: TstItemInfo): TstItemResponse
 
     @Mappings(
@@ -27,7 +25,7 @@ interface TstItemMapper {
         Mapping(target = "tstCd", source = "command.tstCd"),
         Mapping(target = "tstReqPathCd", ignore = true),
         Mapping(target = "tstReqDivCd", source = "tstReqDivCd"),
-        Mapping(target = "tstReqStatCd", constant = "RQST_W"),
+        Mapping(target = "tstReqStatCd", source = "tstReqStatCd"),
         Mapping(target = "spcmCd", source = "command.spcmCd"),
         Mapping(target = "emerYn", constant = "false"),
         Mapping(target = "retstNum", constant = "0"),
@@ -61,6 +59,7 @@ interface TstItemMapper {
         tstReqDt: LocalDate,
         tstReqNo: Long,
         tstReqDivCd: String,
+        tstReqStatCd: String,
         creator: String,
         now: LocalDateTime
     ): TstItem

@@ -6,6 +6,7 @@ import com.idrsys.ailis.req.application.dto.query.TstItemInfo
 import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemUpdateCommand
 import com.idrsys.ailis.req.application.dto.request.tstRequest.*
+import com.idrsys.ailis.req.application.dto.response.RefItemResponse
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
 import com.idrsys.ailis.req.application.dto.response.TstRequestSaveResponse
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
@@ -75,23 +76,23 @@ class TstRequestService(
         val now = LocalDateTime.now()
 
         // 1. UPSERT Patient
-        val tstReqDt: LocalDate
-        val tstReqNo: Long
-        val tstReqDivCd: String
+        val tstReqDt: LocalDate = command.tstReqDt
+        val tstReqNo: Long = command.tstReqNo
+        val tstReqDivCd: String = command.tstReqDivCd
+        val tstReqStatCd: String = command.tstReqStatCd
+        val hstCd: String = command.hstCd
+        val hstMemo: String? = command.hstMemo
         val patientId: String
 
         val existingPatient = patientCustomRepository.findPatientByTstReqDtAndTstReqNo(
-            command.tstReqDt,
-            command.tstReqNo
+            tstReqDt,
+            tstReqNo
         )
 
         if (existingPatient == null) {
             val newPatient = patientMapper.toDomain(command, creator, now)
             val savedPatient = patientRepository.save(newPatient)
             patientId = savedPatient.patientId.toString()
-            tstReqDt = command.tstReqDt
-            tstReqNo = command.tstReqNo
-            tstReqDivCd = command.tstReqDivCd
         } else {
             patientId = existingPatient.patientId
             // 기존 수진자 정보 있을 시에는 업데이트
@@ -101,7 +102,7 @@ class TstRequestService(
             val updateCommand = PatientUpdateCommand(
                 tstReqPathCd = command.tstReqPathCd,
                 tstReqDivCd = command.tstReqDivCd,
-                tstReqStatCd = patientEntity.tstReqStatCd,
+                tstReqStatCd = command.tstReqStatCd,
                 patNm = command.patNm,
                 patRrn1 = command.patRrn1,
                 patRrn2 = command.patRrn2,
@@ -127,10 +128,6 @@ class TstRequestService(
 
             patientEntity.update(updateCommand, creator)
             patientRepository.save(patientEntity)
-
-            tstReqDt = command.tstReqDt
-            tstReqNo = command.tstReqNo
-            tstReqDivCd = command.tstReqDivCd
         }
 
         // 2. 검사항목 (merge update strategy)
@@ -161,7 +158,7 @@ class TstRequestService(
                     val updateCommand = TstItemUpdateCommand(
                         tstReqPathCd = tstItemEntity.tstReqPathCd,
                         tstReqDivCd = tstItemEntity.tstReqDivCd,
-                        tstReqStatCd = tstItemEntity.tstReqStatCd,
+                        tstReqStatCd = command.tstReqStatCd,
                         spcmCd = newCommand.spcmCd,
                         emerYn = tstItemEntity.emerYn,
                         retstNum = tstItemEntity.retstNum,
@@ -201,7 +198,7 @@ class TstRequestService(
             // 신규 추가 할 검사 INSERT
             val newTstItems = tstCdsToInsert.map { tstCd ->
                 val tstCommand = newTstCdMap[tstCd]!!
-                tstItemMapper.toDomain(tstCommand, tstReqDt, tstReqNo, tstReqDivCd, creator, now)
+                tstItemMapper.toDomain(tstCommand, tstReqDt, tstReqNo, tstReqDivCd, tstReqStatCd, creator, now)
             }
             if (newTstItems.isNotEmpty()) {
                 tstItemRepository.saveAll(newTstItems)
@@ -216,7 +213,7 @@ class TstRequestService(
             // 검사항목 수정 시 수정된 버전의 최종버전을 따라 검체항목 재생성
             val finalTstItems = tstItemCustomRepository.findTstItemsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
             if (finalTstItems.isNotEmpty()) {
-                generateSpecimensFromTstItemsInfo(finalTstItems, command.spcmTakeDtime)
+                generateSpecimensFromTstItemsInfo(finalTstItems, command.spcmTakeDtime, command.spcmStatCd)
             } else {
                 emptyList()
             }
@@ -225,17 +222,7 @@ class TstRequestService(
             null
         }
 
-        // 4a. 사전 검증: check count matches ,작업 할 검체건과 front 에서 받는 검체수 확인
-        if (effectiveSpecimens != null && effectiveSpecimens.isNotEmpty() && command.spcmCnt != null) {
-            if (effectiveSpecimens.size != command.spcmCnt) {
-                throw UserDefinedException(
-                    "VALIDATION_ERROR",
-                    "Specimen count mismatch: expected ${command.spcmCnt}, but got ${effectiveSpecimens.size} unique specimen codes"
-                )
-            }
-        }
-
-        // 4b. Process specimens (delete-insert strategy) - 수정건 있을경우에
+        // 4. Process specimens (delete-insert strategy) - 수정건 있을경우에
         if (effectiveSpecimens != null && effectiveSpecimens.isNotEmpty()) {
             spcmCustomRepository.deleteByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
 
@@ -243,17 +230,6 @@ class TstRequestService(
                 spcmMapper.toDomain(spcmCommand, tstReqDt, tstReqNo, creator, now)
             }
             spcmRepository.saveAll(newSpcms)
-
-            // 4c. 사후 검증: 최종 결과값과 front에서 받은 검체건 수 매칭
-            if (command.spcmCnt != null && command.spcmCnt > 0) {
-                val finalSpcmCount = spcmCustomRepository.findSpcmsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo).size
-                if (finalSpcmCount != command.spcmCnt) {
-                    throw UserDefinedException(
-                        "DATA_INTEGRITY_ERROR",
-                        "Specimen count mismatch after save: expected ${command.spcmCnt}, but database has $finalSpcmCount specimens"
-                    )
-                }
-            }
         }
 
         // 5. 참조항목 (delete-insert strategy)
@@ -266,8 +242,16 @@ class TstRequestService(
             refItemRepository.saveAll(refItems)
         }
 
-        // 6. 저장 성공 응답 return
-        return TstRequestSaveResponse(patientId = patientId, tstReqDt = tstReqDt, tstReqNo = tstReqNo)
+        // 6. 저장 성공 응답 생성
+        val savedResponse = TstRequestSaveResponse(patientId = patientId, tstReqDt = tstReqDt, tstReqNo = tstReqNo)
+
+        // RQST_W 제외
+        if(tstReqStatCd != "RQST_W") {
+            // 7. 히스토리 저장
+            saveHistories(tstReqDt, tstReqNo, tstReqStatCd, hstCd, hstMemo, creator, now)
+        }
+
+        return savedResponse
     }
 
     /**
@@ -277,7 +261,8 @@ class TstRequestService(
      */
     private fun generateSpecimensFromTstItemsInfo(
         tstItems: List<TstItemInfo>,
-        spcmTakeDtime: LocalDateTime?
+        spcmTakeDtime: LocalDateTime?,
+        spcmStatCd: String
     ): List<SpcmSaveCommand> {
         val uniqueSpcmCds = tstItems
             .mapNotNull { it.spcmCd }
@@ -287,7 +272,7 @@ class TstRequestService(
             SpcmSaveCommand(
                 spcmNo = index + 1,
                 spcmCd = spcmCd,
-                spcmStatCd = "SPCM_ST_S00",// SPCM_ST   SPCM_ST_S00 정상
+                spcmStatCd = spcmStatCd,
                 spcmMemo = null,
                 spcmTakeDtime = spcmTakeDtime ?: LocalDateTime.now(),
                 spcmStrgDtime = spcmTakeDtime ?: LocalDateTime.now(),
@@ -296,189 +281,73 @@ class TstRequestService(
         }
     }
 
-    override suspend fun confirmTstRequest(
-        command: TstRequestConfirmCommand,
-        updater: String
-    ): TstRequestDetailResponse {
-        val now = LocalDateTime.now()
+    /**
+     * 의뢰 확정 시 히스토리 저장
+     * confirmTstRequest의 히스토리 저장 로직 분리
+     */
+    private suspend fun saveHistories(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstReqStatCd: String,
+        hstCd: String,
+        hstMemo: String?,
+        worker: String,
+        now: LocalDateTime
+    ) {
+        // 1. Patient entity 조회
+        val patientEntity = patientCustomRepository.findPatientEntityByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+            ?: throw UserDefinedException("NOT_FOUND", "Patient not found with tstReqDt: $tstReqDt, tstReqNo: $tstReqNo")
 
-        // 1. 의뢰일자, 의뢰번호 command 추출
-        val tstReqDt = command.tstReqDt
-        val tstReqNo = command.tstReqNo
-
-        // 2. Map ConfirmCommands → SaveCommands save logic 재사용 위해서 save로 copy
-        // Note: specimens는 null로 전달하여 saveTstRequest에서 tstItems 기반으로 자동생성되도록 함
-        val saveCommand = TstRequestSaveCommand(
-            custCd = command.custCd,
-            directAcctCd = command.directAcctCd,
-            tstReqDt = tstReqDt,
-            tstReqNo = tstReqNo,
-            tstReqDivCd = command.tstReqDivCd,
-            tstReqPathCd = command.tstReqPathCd,
-            patNm = command.patNm,
-            patRrn1 = command.patRrn1,
-            patRrn2 = command.patRrn2,
-            patGenderCd = command.patGenderCd,
-            patBday = command.patBday,
-            patAge = command.patAge,
-            patEmail = command.patEmail,
-            directAcctBar = command.directAcctBar,
-            hospChartNo = command.hospChartNo,
-            memo = command.memo,
-            reportLanCd = command.reportLanCd,
-            remark = command.remark,
-            reqRegYn = command.reqRegYn ?: false,
-            agmtRegYn = command.agmtRegYn ?: false,
-            mediSbjtNm = command.mediSbjtNm,
-            drNm = command.drNm,
-            sikRoom = command.sikRoom,
-            spcmTakeDtime = command.spcmTakeDtime,
-            spcmCnt = command.spcmCnt,
-            tstItems = command.tstItems.map { confirmCmd ->
-                TstItemSaveCommand(
-                    tstCd = confirmCmd.tstCd,
-                    spcmCd = confirmCmd.spcmCd
-                )
-            },
-            specimens = null,  // tstItems 저장 후 specimens 생성
-            refItems = command.refItems?.map { confirmCmd ->
-                RefItemSaveCommand(
-                    refCd = confirmCmd.refCd,
-                    refCont = confirmCmd.refCont
-                )
-            }
-        )
-        val savedResponse = saveTstRequest(saveCommand, updater)
-
-        // 3. tstReqDt, tstReqNo로 patient entity 직접 조회 (1 query)
-        val patientEntity = patientCustomRepository.findPatientEntityByTstReqDtAndTstReqNo(
-            savedResponse.tstReqDt,
-            savedResponse.tstReqNo
-        ) ?: throw UserDefinedException("NOT_FOUND", "Patient not found with tstReqDt: ${savedResponse.tstReqDt}, tstReqNo: ${savedResponse.tstReqNo}")
-
-        // 4. patientEntity 상태값 S로 수정
-
-        val statusUpdateCommand = PatientUpdateCommand(
-            tstReqPathCd = patientEntity.tstReqPathCd,
-            tstReqDivCd = patientEntity.tstReqDivCd,
-            tstReqStatCd = "RQST_S",  // KEY CHANGE
-            patNm = patientEntity.patNm,
-            patRrn1 = patientEntity.patRrn1,
-            patRrn2 = patientEntity.patRrn2,
-            patGenderCd = patientEntity.patGenderCd,
-            patBday = patientEntity.patBday,
-            patAge = patientEntity.patAge,
-            patEmail = patientEntity.patEmail,
-            directAcctCd = patientEntity.directAcctCd,
-            directAcctBar = patientEntity.directAcctBar,
-            custCd = patientEntity.custCd,
-            hospChartNo = patientEntity.hospChartNo,
-            memo = patientEntity.memo,
-            reportLanCd = patientEntity.reportLanCd,
-            remark = patientEntity.remark,
-            reqRegYn = patientEntity.reqRegYn,
-            agmtRegYn = patientEntity.agmtRegYn,
-            mediSbjtNm = patientEntity.mediSbjtNm,
-            drNm = patientEntity.drNm,
-            sikRoom = patientEntity.sikRoom,
-            spcmTakeDtime = patientEntity.spcmTakeDtime,
-            spcmCnt = patientEntity.spcmCnt
-        )
-        patientEntity.update(statusUpdateCommand, updater)
-        patientRepository.save(patientEntity)
-        // S 상태값 업데이트 후 히스토리 insert 재사용
-
-        // 5. tstItem 조회 후 상태값 업데이트 후 patient와 같이 히스토리 재사용
+        // 2. 검사항목, 검체항목, 참조항목 조회
         val currentTstItems = tstItemCustomRepository.findTstItemsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
-        val tstItemEntities = mutableListOf<com.idrsys.ailis.req.domain.model.TstItem>()
-
-        for (tstItemInfo in currentTstItems) {
-            val tstItemEntity = tstItemRepository.findById(tstItemInfo.tstItemId)!!
-            val tstItemStatusUpdateCommand = TstItemUpdateCommand(
-                tstReqPathCd = tstItemEntity.tstReqPathCd,
-                tstReqDivCd = tstItemEntity.tstReqDivCd,
-                tstReqStatCd = "RQST_S",  // Update status to confirmed
-                spcmCd = tstItemEntity.spcmCd,
-                emerYn = tstItemEntity.emerYn,
-                retstNum = tstItemEntity.retstNum,
-                tstStat1Cd = tstItemEntity.tstStat1Cd,
-                tstStat2Cd = tstItemEntity.tstStat2Cd,
-                tstRstTypeId = tstItemEntity.tstRstTypeId,
-                insurePrice = tstItemEntity.insurePrice,
-                stndPrice = tstItemEntity.stndPrice,
-                crcyCd = tstItemEntity.crcyCd,
-                demandCharge = tstItemEntity.demandCharge,
-                supval = tstItemEntity.supval,
-                addtax = tstItemEntity.addtax,
-                demandPriceUpdateYn = tstItemEntity.demandPriceUpdateYn,
-                demandPriceUpdateDtime = tstItemEntity.demandPriceUpdateDtime,
-                closingCd = tstItemEntity.closingCd,
-                closingDtime = tstItemEntity.closingDtime,
-                exrtId = tstItemEntity.exrtId,
-                closingDemandCharge = tstItemEntity.closingDemandCharge,
-                closingSupval = tstItemEntity.closingSupval,
-                closingAddtax = tstItemEntity.closingAddtax,
-                chargeChangeCd = tstItemEntity.chargeChangeCd,
-                closingMemo = tstItemEntity.closingMemo,
-                closingUser = tstItemEntity.closingUser
-            )
-            tstItemEntity.update(tstItemStatusUpdateCommand, updater)
-            tstItemRepository.save(tstItemEntity)
-            tstItemEntities.add(tstItemEntity)
-        }
-
-        // 6. 히스토리용 최종버전 조회
         val finalSpcms = spcmCustomRepository.findSpcmsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
         val finalRefItems = refItemCustomRepository.findRefItemsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
 
-        // 7. 환자 히스토리
+        // 3. Patient 히스토리
         val patientHst = patientHstMapper.toHstDomain(
             patient = patientEntity,
-            hstCd = "HST_C",
-            hstMemo = "confirmed",
-            worker = updater,
+            hstCd = hstCd,
+            hstMemo = hstMemo,
+            worker = worker,
             workDtime = now
         )
         val savedPatientHst = patientHstRepository.save(patientHst)
 
-        // 8. 검사 히스토리
-        if (tstItemEntities.isNotEmpty()) {
-            val tstItemHsts = tstItemEntities.map { entity ->
-                tstItemHstMapper.toHstDomain(entity, "HST_C", "confirmed", updater, now)
+        // 4. TstItem 히스토리
+        if (currentTstItems.isNotEmpty()) {
+            val tstItemHsts = currentTstItems.map { tstItemInfo ->
+                tstItemHstMapper.toHstDomainFromInfo(tstItemInfo, hstCd, hstMemo, worker, now)
             }
             tstItemHstRepository.saveAll(tstItemHsts)
         }
 
-        // 9. 검체 히스토리
+        // 5. Spcm 히스토리
         if (finalSpcms.isNotEmpty()) {
             val spcmHsts = finalSpcms.map { spcmInfo ->
-                spcmHstMapper.toHstDomainFromInfo(spcmInfo, "HST_C", "confirmed", updater, now)
+                spcmHstMapper.toHstDomainFromInfo(spcmInfo, hstCd, hstMemo, worker, now)
             }
             spcmHstRepository.saveAll(spcmHsts)
         }
 
-        // 10. 참조 히스토리
+        // 6. RefItem 히스토리
         if (finalRefItems.isNotEmpty()) {
             val refItemHsts = finalRefItems.map { refItemInfo ->
-                refItemHstMapper.toHstDomainFromInfo(refItemInfo, "HST_C", "confirmed", updater, now)
+                refItemHstMapper.toHstDomainFromInfo(refItemInfo, hstCd, hstMemo, worker, now)
             }
             refItemHstRepository.saveAll(refItemHsts)
         }
 
-        // 11. 의뢰상태 트랜잭션
+        // 7. TstTrn 트랜잭션 기록
         val tstTrn = tstTrnMapper.toDomain(
             tstReqDt = tstReqDt,
             tstReqNo = tstReqNo,
-            tstReqStatCd = "RQST_S",
+            tstReqStatCd = tstReqStatCd,
             patientHstId = savedPatientHst.patientHstId
                 ?: throw UserDefinedException("DATA_INTEGRITY_ERROR", "PatientHst ID not generated after save"),
-            creator = updater,
+            creator = worker,
             now = now
         )
         tstTrnRepository.save(tstTrn)
-
-        // 12. tstRequest detail return
-        return findTstRequestByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
     }
 
     // 접수 검사의뢰 , 의뢰일자.의뢰번호 단 건 조회
@@ -546,14 +415,6 @@ class TstRequestService(
                     "Patient not found with tstReqDt: ${searchParam.tstReqDt}, tstReqNo: ${searchParam.tstReqNo}"
                 )
 
-            // 삭제 자체는 다른 상황에서도 사용 할 수 있게 열어두고 프론트로 제어
-//            if (patient.tstReqStatCd != null && patient.tstReqStatCd != "RQST_W") {
-//                throw UserDefinedException(
-//                    "INVALID_STATUS",
-//                    "Please contact your system administrator."
-//                )
-//            }
-
             patientsToDelete.add(patient)
         }
 
@@ -579,5 +440,13 @@ class TstRequestService(
             tstItemCustomRepository.deleteByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
             patientRepository.deleteById(patient.patientId)
         }
+    }
+
+    // 참조항목 조회 1:N
+    override suspend fun findRefItemsByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): List<RefItemResponse> {
+        return refItemCustomRepository.findRefItemsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+            .takeIf { it.isNotEmpty() }
+            ?.map { refItemMapper.toResponse(it) }
+            ?: emptyList()
     }
 }

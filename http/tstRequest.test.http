@@ -188,3 +188,9 @@ Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
     "tstReqNo": 9999001
   }
 ]
+
+### 참조항목 조회
+GET {{api-service}}/api/req/rbs/requests/2025-12-22/9999001/ref-items
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}

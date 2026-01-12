@@ -49,6 +49,7 @@ interface PatientHstMapper {
         Mapping(target = "sikRoom", source = "patient.sikRoom"),
         Mapping(target = "spcmTakeDtime", source = "patient.spcmTakeDtime"),
         Mapping(target = "spcmCnt", source = "patient.spcmCnt"),
+        Mapping(target = "useYn", source = "patient.useYn"),
         Mapping(target = "creator", source = "patient.creator"),
         Mapping(target = "createDtime", source = "patient.createDtime"),
         Mapping(target = "updater", source = "patient.updater"),

@@ -75,8 +75,7 @@ data class SpcmSaveCommand(
     val spcmStatCd: String,
     val spcmMemo: String? = null,
     val spcmTakeDtime: LocalDateTime? = null,
-    @field:NotNull
-    val spcmStrgDtime: LocalDateTime,
+    val spcmStrgDtime: LocalDateTime? = null,
     val removeYn: Boolean = false
 )
 /*
@@ -91,5 +90,16 @@ data class RefItemSaveCommand(
 /*
 * 접수 검사의뢰 저장 end
 */
+
+/*
+* 참조항목 추가/수정 전용 command
+*/
+data class RefItemAddCommand(
+    @field:Valid
+    val refItems: List<RefItemSaveCommand>,
+    @field:NotBlank
+    val hstCd: String,
+    val hstMemo: String? = null
+)
 
 

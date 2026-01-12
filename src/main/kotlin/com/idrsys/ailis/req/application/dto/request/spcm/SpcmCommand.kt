@@ -8,7 +8,7 @@ data class SpcmUpdateCommand(
     val spcmStatCd: String,
     val spcmMemo: String? = null,
     val spcmTakeDtime: LocalDateTime?,
-    val spcmStrgDtime: LocalDateTime,
+    val spcmStrgDtime: LocalDateTime?,
     val rackCd: String? = null,
     val rackPositRow: Int? = null,
     val rackPositCol: Int? = null,

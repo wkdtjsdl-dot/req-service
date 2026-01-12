@@ -42,6 +42,7 @@ class PatientHst(
     sikRoom: String?,
     spcmTakeDtime: LocalDateTime?,
     spcmCnt: Int?,
+    useYn: Boolean,
     creator: String,
     createDtime: LocalDateTime,
     updater: String,
@@ -148,6 +149,9 @@ class PatientHst(
 
     @Column("spcm_cnt")
     val spcmCnt: Int? = spcmCnt
+
+    @Column("use_yn")
+    val useYn: Boolean = useYn
 
     @Column("creator")
     val creator: String = creator

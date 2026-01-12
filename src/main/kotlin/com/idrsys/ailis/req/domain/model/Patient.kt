@@ -38,6 +38,7 @@ class Patient(
     spcmTakeDtime: LocalDateTime?,
     spcmCnt: Int?,
     atchFileGrupId: String?,
+    useYn: Boolean = true,
     creator: String,
     createDtime: LocalDateTime,
     updater: String,
@@ -155,6 +156,10 @@ class Patient(
     var atchFileGrupId: String? = atchFileGrupId
         private set
 
+    @Column("use_yn")
+    var useYn: Boolean = useYn
+        private set
+
     @Column("creator")
     var creator: String = creator
         private set
@@ -203,6 +208,12 @@ class Patient(
 
     fun updateAtchFileGrupId(newAtchFileGrupId: String?, updater: String) {
         this.atchFileGrupId = newAtchFileGrupId
+        this.updater = updater
+        this.updateDtime = LocalDateTime.now()
+    }
+
+    fun delete(updater: String) {
+        this.useYn = false
         this.updater = updater
         this.updateDtime = LocalDateTime.now()
     }

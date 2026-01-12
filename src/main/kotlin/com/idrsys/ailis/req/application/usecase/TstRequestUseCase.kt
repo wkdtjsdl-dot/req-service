@@ -1,5 +1,6 @@
 package com.idrsys.ailis.req.application.usecase
 
+import com.idrsys.ailis.req.application.dto.request.tstRequest.RefItemAddCommand
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
 import com.idrsys.ailis.req.application.dto.response.RefItemResponse
@@ -21,4 +22,12 @@ interface TstRequestUseCase {
 
     // 의뢰일자, 의뢰번호 : 참조항목 조회
     suspend fun findRefItemsByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): List<RefItemResponse>
+
+    // 의뢰일자, 의뢰번호 : 참조항목 추가/수정
+    suspend fun addRefItems(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        command: RefItemAddCommand,
+        creator: String
+    )
 }

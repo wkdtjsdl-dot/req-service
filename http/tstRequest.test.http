@@ -170,7 +170,7 @@ Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 }
 
 ### 검사의뢰 조회 - 위에서 등록/수정한 데이터 확인
-GET {{api-service}}/api/req/rbs/requests/2025-12-30/9999001
+GET {{api-service}}/api/req/rbs/requests/2026-01-12/9999901
 Content-Type: application/json
 Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
@@ -194,3 +194,24 @@ GET {{api-service}}/api/req/rbs/requests/2025-12-22/9999001/ref-items
 Content-Type: application/json
 Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
+
+### 참조항목 추가/수정 (RefItems only - Patient 수정 없이)
+POST {{api-service}}/api/req/rbs/requests/2026-01-12/9999901/ref-items
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
+
+{
+  "refItems": [
+    {
+      "refCd": "TA0027",
+      "refCont": "지놈헬스 여성암 수정_수정"
+    },
+    {
+      "refCd": "TA0091",
+      "refCont": "참조값2_새로추가"
+    }
+  ],
+  "hstCd": "HST_M",
+  "hstMemo": "참조정보만 수정"
+}

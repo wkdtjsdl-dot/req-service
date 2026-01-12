@@ -19,7 +19,7 @@ class Spcm(
     spcmStatCd: String,
     spcmMemo: String?,
     spcmTakeDtime: LocalDateTime?,
-    spcmStrgDtime: LocalDateTime,
+    spcmStrgDtime: LocalDateTime?,
     removeYn: Boolean,
     rackCd: String? = null,
     rackPositRow: Int? = null,
@@ -65,7 +65,7 @@ class Spcm(
         private set
 
     @Column("spcm_strg_dtime")
-    var spcmStrgDtime: LocalDateTime = spcmStrgDtime
+    var spcmStrgDtime: LocalDateTime? = spcmStrgDtime
         private set
 
     @Column("remove_yn")

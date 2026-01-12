@@ -1,5 +1,6 @@
 package com.idrsys.ailis.req.adapter.web
 
+import com.idrsys.ailis.req.application.dto.request.tstRequest.RefItemAddCommand
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSearchParam
 import com.idrsys.ailis.req.application.dto.response.RefItemResponse
@@ -62,5 +63,17 @@ class TstRequestController(
         @PathVariable tstReqNo: Long
     ): List<RefItemResponse> {
         return requestUseCase.findRefItemsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+    }
+
+    @PostMapping("/{tstReqDt}/{tstReqNo}/ref-items")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "addRefItems", description = "접수 검사의뢰 참조정보 추가/수정")
+    suspend fun addRefItems(
+        @PathVariable tstReqDt: LocalDate,
+        @PathVariable tstReqNo: Long,
+        @Valid @RequestBody command: RefItemAddCommand,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
+    ) {
+        return requestUseCase.addRefItems(tstReqDt, tstReqNo, command, auth.adminId)
     }
 }

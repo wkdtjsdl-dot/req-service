@@ -1,5 +1,7 @@
 package com.idrsys.ailis.req.application.service
 
+import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
+import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
@@ -9,6 +11,7 @@ import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCusto
 import com.idrsys.ailis.req.application.usecase.TstItemUseCase
 import com.idrsys.ailis.req.shared.mapper.TstItemMapper
 import com.idrsys.web.exception.UserDefinedException
+import kotlinx.coroutines.flow.Flow
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
@@ -78,5 +81,12 @@ class TstItemService(
 
         // 7. 검사항목 삭제, in 절 삭제
         tstItemCustomRepository.deleteByTstReqDtAndTstReqNoAndTstCds(tstReqDt, tstReqNo, tstCds)
+    }
+
+    // --- Unbilled Demand (Inner API) ---
+    override fun getUnbilledDemandSummary(
+        searchParam: UnbilledDemandSearchParam
+    ): Flow<UnbilledDemandSummary> {
+        return tstItemCustomRepository.findUnbilledDemandSummary(searchParam)
     }
 }

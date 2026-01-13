@@ -1,9 +1,12 @@
 package com.idrsys.ailis.req.application.usecase
 
+import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
+import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemResponse
+import kotlinx.coroutines.flow.Flow
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import java.time.LocalDate
@@ -19,4 +22,17 @@ interface TstItemUseCase {
         command: TstItemDeleteCommand,
         worker: String
     )
+
+    // --- Unbilled Demand (Inner API) ---
+    /**
+     * Get unbilled demand summary (Inner API for sales-service)
+     *
+     * Business Rules:
+     * - Only includes test items with closingCd = "CLCD_N" (unbilled)
+     * - Aggregates amounts per customer
+     * - Counts number of test requests per customer
+     */
+    fun getUnbilledDemandSummary(
+        searchParam: UnbilledDemandSearchParam
+    ): Flow<UnbilledDemandSummary>
 }

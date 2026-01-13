@@ -11,7 +11,7 @@ import java.time.LocalDate
 data class UnbilledDemandSearchParam(
     val startDt: LocalDate,
     val endDt: LocalDate,
-    val custCd: String? = null
+    val directAcctCd: String? = null
 )
 
 /**
@@ -20,9 +20,7 @@ data class UnbilledDemandSearchParam(
  * Aggregated unbilled test item data grouped by customer
  */
 data class UnbilledDemandSummary(
-    val custCd: String,              // Customer code
-    val custNm: String? = null,      // Customer name (requires join with base-service)
-    val branchNm: String? = null,    // Branch name
+    val directAcctCd: String,        // Direct Acct code
     val stndPrice: BigDecimal,       // Sum of standard prices
     val supval: BigDecimal,          // Sum of supply values
     val addtax: BigDecimal,          // Sum of additional tax

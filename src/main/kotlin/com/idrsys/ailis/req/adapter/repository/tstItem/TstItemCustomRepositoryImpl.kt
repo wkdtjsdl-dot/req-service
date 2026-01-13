@@ -129,9 +129,7 @@ class TstItemCustomRepositoryImpl(
         val conditions = buildUnbilledDemandConditions(searchParam)
 
         val query = dslContext.select(
-            RBS_PATIENT.CUST_CD.`as`("cust_cd"),
-            DSL.inline(null as String?).`as`("cust_nm"),
-            DSL.inline(null as String?).`as`("branch_nm"),
+            RBS_PATIENT.DIRECT_ACCT_CD.`as`("direct_acct_cd"),
             DSL.sum(RBS_TST_ITEM.STND_PRICE).`as`("stnd_price"),
             DSL.sum(RBS_TST_ITEM.SUPVAL).`as`("supval"),
             DSL.sum(RBS_TST_ITEM.ADDTAX).`as`("addtax"),
@@ -144,8 +142,8 @@ class TstItemCustomRepositoryImpl(
                     .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
             )
             .where(conditions)
-            .groupBy(RBS_PATIENT.CUST_CD)
-            .orderBy(RBS_PATIENT.CUST_CD.asc())
+            .groupBy(RBS_PATIENT.DIRECT_ACCT_CD)
+            .orderBy(RBS_PATIENT.DIRECT_ACCT_CD.asc())
 
         var sql = databaseClient.sql(query.sql)
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
@@ -169,8 +167,8 @@ class TstItemCustomRepositoryImpl(
         conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.startDt, searchParam.endDt))
 
         // Customer code filter (optional)
-        searchParam.custCd?.takeIf { it.isNotBlank() }?.let {
-            conditions.add(RBS_PATIENT.CUST_CD.eq(it))
+        searchParam.directAcctCd?.takeIf { it.isNotBlank() }?.let {
+            conditions.add(RBS_PATIENT.DIRECT_ACCT_CD.eq(it))
         }
 
         return conditions

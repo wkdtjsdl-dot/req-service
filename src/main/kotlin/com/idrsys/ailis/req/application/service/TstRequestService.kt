@@ -174,20 +174,25 @@ class TstRequestService(
             )
         }
 
-        // 2. 검사항목 (INSERT only for new registrations)
+        // 2. 검사항목 (INSERT only : 신규등록)
         if (existingPatient == null && !command.tstItems.isNullOrEmpty()) {
             val tstItems = command.tstItems.map { cmd ->
                 tstItemMapper.toDomain(cmd, tstReqDt, tstReqNo, tstReqDivCd, tstReqStatCd, creator, now)
             }
-            val savedTstItems = tstItemRepository.saveAll(tstItems).toList()
+
+            // 2-1: 수가적용
+            tstItemCustomRepository.fetchAndApplyCharges(tstItems) // jooq customRepository
+
+            // 2-2: Command 정보와 합쳐서 insert
+            val savedTstItems = tstItemRepository.saveAll(tstItems) // Coroutine Repository
 
             // Track for history
             changeTracker = changeTracker.copy(tstItemsInserted = savedTstItems)
         }
 
-        // 3. 검체항목 (INSERT only for new registrations - auto-generated from tstItems spcmCd)
+        // 3. 검체항목 (INSERT only : 신규등록 - tstItems spcmCd 값에 따라 데이터생성 후 insert)
         if (existingPatient == null && !command.tstItems.isNullOrEmpty()) {
-            // Extract unique spcmCd from tstItems
+            // unique spcmCd from tstItems
             val uniqueSpcmCds = command.tstItems
                 .mapNotNull { it.spcmCd }
                 .distinct()
@@ -276,8 +281,8 @@ class TstRequestService(
      *
      * Business Rules:
      * - Patient: Save history for both INSERT (HST_C) and UPDATE (HST_M) operations
-     * - TstItem: Save history for INSERT operations (no history for modifications - immutable)
-     * - Spcm: Save history for INSERT operations (no history for modifications)
+     * - TstItem: Save history for INSERT operations (수정없음)
+     * - Spcm: Save history for INSERT operations (수정없음)
      * - RefItem: Only save history if refCont changed (tracked in changeTracker)
      */
     private suspend fun saveHistories(

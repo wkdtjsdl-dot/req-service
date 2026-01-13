@@ -1,5 +1,6 @@
 package com.idrsys.ailis.req.adapter.persistence.mapper
 
+import com.idrsys.ailis.req.application.dto.query.StandardChargeInfo
 import com.idrsys.ailis.req.application.dto.query.TstItemInfo
 import io.r2dbc.spi.Row
 import java.math.BigDecimal
@@ -46,5 +47,18 @@ internal fun Row.toTstItemInfo(): TstItemInfo {
         createDtime = this.get("create_dtime", LocalDateTime::class.java)!!,
         updater = this.get("updater", String::class.java)!!,
         updateDtime = this.get("update_dtime", LocalDateTime::class.java)!!
+    )
+}
+
+/**
+ * Maps a [Row] from BTS_STND_CHARGE to [StandardChargeInfo].
+ */
+internal fun Row.toStandardChargeInfo(): StandardChargeInfo {
+    return StandardChargeInfo(
+        tstCd = this.get("tst_cd", String::class.java)!!,
+        stndPrice = this.get("stnd_price", BigDecimal::class.java) ?: BigDecimal.ZERO,
+        insurePrice = this.get("insure_price", BigDecimal::class.java) ?: BigDecimal.ZERO,
+        supval = this.get("supval", BigDecimal::class.java) ?: BigDecimal.ZERO,
+        addtax = this.get("addtax", BigDecimal::class.java) ?: BigDecimal.ZERO
     )
 }

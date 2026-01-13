@@ -1,13 +1,17 @@
 package com.idrsys.ailis.req.adapter.repository.tstItem
 
+import com.idrsys.ailis.req.adapter.persistence.mapper.toStandardChargeInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toUnbilledDemandSummary
+import com.idrsys.ailis.req.application.dto.query.StandardChargeInfo
 import com.idrsys.ailis.req.application.dto.query.TstItemInfo
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
+import com.idrsys.ailis.req.domain.model.TstItem
 import com.idrsys.ailis.req.generated.jooq.tables.BtsItem.BTS_ITEM
 import com.idrsys.ailis.req.generated.jooq.tables.RbsPatient.RBS_PATIENT
+import com.idrsys.ailis.req.generated.jooq.tables.BtsStndCharge.BTS_STND_CHARGE
 import com.idrsys.ailis.req.generated.jooq.tables.RbsTstItem.RBS_TST_ITEM
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
@@ -170,5 +174,80 @@ class TstItemCustomRepositoryImpl(
         }
 
         return conditions
+    }
+
+
+    // tstItem + 수가 조회
+    override suspend fun fetchAndApplyCharges(tstItems: List<TstItem>) {
+        if (tstItems.isEmpty()) return
+
+        // Step 1: tstCds distinct
+        val tstCds = tstItems.map { it.tstCd }.distinct()
+
+        // Step 2: 검사코드별 유효한 수가
+        val chargeMap = fetchActiveCharges(tstCds)
+
+        // Step 3: 각각의 검사코드에 수가 적용 (in-memory mutation)
+        tstItems.forEach { tstItem ->
+            applyCharges(tstItem, chargeMap)
+        }
+    }
+
+    /**
+     * Returns map of tstCd -> StandardChargeInfo 오늘자 유효한 수가.
+     * WHERE apply_end_dt >= now() AND apply_start_dt <= now()
+     * 여러 개 검색 된다면 최신값 group by.
+     */
+    private suspend fun fetchActiveCharges(tstCds: List<String>): Map<String, StandardChargeInfo> {
+        if (tstCds.isEmpty()) return emptyMap()
+
+        val today = LocalDate.now()
+
+        val query = dslContext.select(
+            BTS_STND_CHARGE.TST_CD,
+            BTS_STND_CHARGE.STND_PRICE, // 기준수가
+            BTS_STND_CHARGE.INSURE_PRICE, // 보험수가
+            BTS_STND_CHARGE.SUPVAL, // 공급가액
+            BTS_STND_CHARGE.ADDTAX // 부가세
+        )
+            .from(BTS_STND_CHARGE)
+            .where(BTS_STND_CHARGE.TST_CD.`in`(tstCds))
+            .and(BTS_STND_CHARGE.APPLY_START_DT.lessOrEqual(today))
+            .and(BTS_STND_CHARGE.APPLY_END_DT.greaterOrEqual(today))
+            .orderBy(
+                BTS_STND_CHARGE.TST_CD.asc(),
+                BTS_STND_CHARGE.APPLY_START_DT.desc(),
+                BTS_STND_CHARGE.APPLY_END_DT.desc()
+            )
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        val allCharges = sql
+            .map { row, _ -> row.toStandardChargeInfo() }
+            .all()
+            .asFlow()
+            .toList()
+
+        // Group by tstCd, take first (most recent) for each
+        return allCharges
+            .groupBy { it.tstCd }
+            .mapValues { (_, charges) -> charges.first() }
+    }
+
+    /**
+     * 검사항목 internal applyCharges() 으로 수가적용.
+     * tstCd로 수가 못찾으면 , 현재값.
+     */
+    private fun applyCharges(tstItem: TstItem, chargeMap: Map<String, StandardChargeInfo>) {
+        val chargeInfo = chargeMap[tstItem.tstCd]
+        if (chargeInfo != null) {
+            tstItem.applyCharges(
+                stndPrice = chargeInfo.stndPrice,
+                insurePrice = chargeInfo.insurePrice,
+                supval = chargeInfo.supval,
+                addtax = chargeInfo.addtax
+            )
+        }
     }
 }

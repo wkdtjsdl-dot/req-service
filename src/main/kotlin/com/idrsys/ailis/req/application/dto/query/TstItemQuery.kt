@@ -46,3 +46,15 @@ data class TstItemDeleteInfo(
     val tstCd: String,
     val spcmCd: String
 )
+
+/**
+ * Internal DTO for StandardCharge data from BTS_STND_CHARGE.
+ * TstItemCustomRepositoryImpl에서 수가 정보 select - insert 할 때 사용.
+ */
+internal data class StandardChargeInfo(
+    val tstCd: String,
+    val stndPrice: BigDecimal,
+    val insurePrice: BigDecimal,
+    val supval: BigDecimal,
+    val addtax: BigDecimal
+)

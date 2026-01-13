@@ -24,7 +24,7 @@ class SpcmHst(
     spcmStatCd: String,
     spcmMemo: String?,
     spcmTakeDtime: LocalDateTime?,
-    spcmStrgDtime: LocalDateTime,
+    spcmStrgDtime: LocalDateTime?,
     removeYn: Boolean,
     rackCd: String?,
     rackPositRow: Int?,
@@ -83,7 +83,7 @@ class SpcmHst(
     val spcmTakeDtime: LocalDateTime? = spcmTakeDtime
 
     @Column("spcm_strg_dtime")
-    val spcmStrgDtime: LocalDateTime = spcmStrgDtime
+    val spcmStrgDtime: LocalDateTime? = spcmStrgDtime
 
     @Column("remove_yn")
     val removeYn: Boolean = removeYn

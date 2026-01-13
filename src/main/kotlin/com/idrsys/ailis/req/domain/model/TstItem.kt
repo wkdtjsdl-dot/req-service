@@ -211,4 +211,23 @@ class TstItem(
         this.updater = updater
         this.updateDtime = LocalDateTime.now()
     }
+
+    /**
+     * 검사항목 insert 시 BTS_STND_CHARGE 수가정보 조회
+     * @param stndPrice
+     * @param insurePrice
+     * @param supval
+     * @param addtax
+     */
+    internal fun applyCharges(
+        stndPrice: BigDecimal,
+        insurePrice: BigDecimal,
+        supval: BigDecimal,
+        addtax: BigDecimal
+    ) {
+        this.stndPrice = stndPrice
+        this.insurePrice = insurePrice
+        this.supval = supval
+        this.addtax = addtax
+    }
 }

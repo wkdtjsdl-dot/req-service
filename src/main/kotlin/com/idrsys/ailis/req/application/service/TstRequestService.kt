@@ -548,13 +548,23 @@ class TstRequestService(
         val existingRefMap = existingRefItems.associateBy { it.refCd }
         val newRefMap = command.refItems.associateBy { it.refCd }
 
-        // 3. Detect refCont changes
+        // 3. Detect refCont changes AND deletions
         val changedRefCds = mutableListOf<String>()
+        val deletedRefItems = mutableListOf<RefItemInfo>()
+
+        // Check for new or modified items
         for ((refCd, newCmd) in newRefMap) {
             val existingRef = existingRefMap[refCd]
             if (existingRef == null || existingRef.refCont != newCmd.refCont) {
                 // New refCd OR refCont changed
                 changedRefCds.add(refCd)
+            }
+        }
+
+        // Check for deleted items (exist in DB but not in new command)
+        for ((refCd, existingRef) in existingRefMap) {
+            if (refCd !in newRefMap) {
+                deletedRefItems.add(existingRef)
             }
         }
 
@@ -565,15 +575,30 @@ class TstRequestService(
         }
         refItemRepository.saveAll(refItems)
 
-        // 5. Save history for changed RefItems only
+        // 5. Collect ALL history data (deleted + changed)
+        val allRefItemHsts = mutableListOf<com.idrsys.ailis.req.domain.model.RefItemHst>()
+
+        // Add deleted items history
+        if (deletedRefItems.isNotEmpty()) {
+            val deletedHsts = deletedRefItems.map { refItemInfo ->
+                refItemHstMapper.toHstDomainFromInfo(refItemInfo, command.hstCd, command.hstMemo, creator, now)
+            }
+            allRefItemHsts.addAll(deletedHsts)
+        }
+
+        // Add changed items history
         if (changedRefCds.isNotEmpty()) {
             val finalRefItems = refItemCustomRepository.findRefItemsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
             val changedRefItems = finalRefItems.filter { it.refCd in changedRefCds }
-
-            val refItemHsts = changedRefItems.map { refItemInfo ->
+            val changedHsts = changedRefItems.map { refItemInfo ->
                 refItemHstMapper.toHstDomainFromInfo(refItemInfo, command.hstCd, command.hstMemo, creator, now)
             }
-            refItemHstRepository.saveAll(refItemHsts)
+            allRefItemHsts.addAll(changedHsts)
+        }
+
+        // 6. Save all histories in one batch
+        if (allRefItemHsts.isNotEmpty()) {
+            refItemHstRepository.saveAll(allRefItemHsts)
         }
     }
 }

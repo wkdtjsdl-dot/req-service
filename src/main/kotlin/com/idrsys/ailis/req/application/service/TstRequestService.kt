@@ -132,10 +132,35 @@ class TstRequestService(
                 patientEntity = savedPatient
             )
         } else {
-            // EXISTING patient - track modification
+            // 기존 수진자 - 변화값 체크
             patientId = existingPatient.patientId
             val patientEntity = patientRepository.findById(existingPatient.patientId)
                 ?: throw UserDefinedException("DATA_NOT_FOUND", "Patient entity not found: ${existingPatient.patientId}")
+
+            // 변화값 비교
+            val hasChanges = existingPatient.tstReqPathCd != command.tstReqPathCd ||
+                existingPatient.tstReqDivCd != command.tstReqDivCd ||
+                existingPatient.tstReqStatCd != command.tstReqStatCd ||
+                existingPatient.patNm != command.patNm ||
+                existingPatient.patRrn1 != command.patRrn1 ||
+                existingPatient.patGenderCd != command.patGenderCd ||
+                existingPatient.patBday != command.patBday ||
+                existingPatient.patAge != command.patAge ||
+                existingPatient.patEmail != command.patEmail ||
+                existingPatient.directAcctCd != command.directAcctCd ||
+                existingPatient.directAcctBar != command.directAcctBar ||
+                existingPatient.custCd != command.custCd ||
+                existingPatient.hospChartNo != command.hospChartNo ||
+                existingPatient.memo != command.memo ||
+                existingPatient.reportLanCd != command.reportLanCd ||
+                existingPatient.remark != command.remark ||
+                existingPatient.reqRegYn != command.reqRegYn ||
+                existingPatient.agmtRegYn != command.agmtRegYn ||
+                existingPatient.mediSbjtNm != command.mediSbjtNm ||
+                existingPatient.drNm != command.drNm ||
+                existingPatient.sikRoom != command.sikRoom ||
+                existingPatient.spcmTakeDtime != command.spcmTakeDtime ||
+                existingPatient.spcmCnt != command.spcmCnt
 
             val updateCommand = PatientUpdateCommand(
                 tstReqPathCd = command.tstReqPathCd,
@@ -143,7 +168,6 @@ class TstRequestService(
                 tstReqStatCd = command.tstReqStatCd,
                 patNm = command.patNm,
                 patRrn1 = command.patRrn1,
-                patRrn2 = command.patRrn2,
                 patGenderCd = command.patGenderCd,
                 patBday = command.patBday,
                 patAge = command.patAge,
@@ -167,9 +191,9 @@ class TstRequestService(
             patientEntity.update(updateCommand, creator)
             val savedPatientEntity = patientRepository.save(patientEntity)
 
-            // Track: Patient was modified
+            // Track: Patient was modified ONLY if changes were detected
             changeTracker = TstRequestChangeTracker(
-                patientModified = true,
+                patientModified = hasChanges,
                 patientEntity = savedPatientEntity
             )
         }

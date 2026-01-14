@@ -9,7 +9,6 @@ data class PatientUpdateCommand(
     val tstReqStatCd: String?,
     val patNm: String?,
     val patRrn1: String?,
-    val patRrn2: String?,
     val patGenderCd: String?,
     val patBday: LocalDate?,
     val patAge: Int?,

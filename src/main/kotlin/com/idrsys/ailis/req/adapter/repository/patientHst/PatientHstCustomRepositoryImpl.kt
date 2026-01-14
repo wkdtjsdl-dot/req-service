@@ -73,7 +73,7 @@ class PatientHstCustomRepositoryImpl(
 
     private fun buildConditions(searchParam: PatientHstSearchParam): List<Condition> {
         val conds = mutableListOf<Condition>()
-        searchParam.useYn?.let { conds += RBS_PATIENT_HST.USE_YN.eq(it) } // 기본은 false
+        conds += RBS_PATIENT_HST.USE_YN.eq(searchParam.useYn ?: false)
         searchParam.startTstReqDt?.takeIf { it.isNotBlank() }?.let {
             val startDate = LocalDate.parse(it)
             conds += RBS_PATIENT_HST.TST_REQ_DT.ge(startDate)

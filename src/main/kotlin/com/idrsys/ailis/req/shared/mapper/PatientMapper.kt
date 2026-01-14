@@ -24,6 +24,7 @@ interface PatientMapper {
     @Mappings(
         Mapping(target = "patientId", ignore = true),
         Mapping(target = "tstReqStatCd", source = "command.tstReqStatCd"),
+        Mapping(target = "useYn", constant = "true"),
         Mapping(target = "creator", source = "creator"),
         Mapping(target = "createDtime", source = "now"),
         Mapping(target = "updater", source = "creator"),

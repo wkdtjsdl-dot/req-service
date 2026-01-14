@@ -182,7 +182,6 @@ class Patient(
         this.tstReqStatCd = command.tstReqStatCd
         this.patNm = command.patNm
         this.patRrn1 = command.patRrn1
-        this.patRrn2 = command.patRrn2
         this.patGenderCd = command.patGenderCd
         this.patBday = command.patBday
         this.patAge = command.patAge

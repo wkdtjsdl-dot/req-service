@@ -69,7 +69,7 @@ class TstItemCustomRepositoryImpl(
                     .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
             )
             .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
-            .leftOuterJoin(RBS_AMT_CHG).on(
+            .innerJoin(RBS_AMT_CHG).on(
                 RBS_TST_ITEM.TST_REQ_DT.eq(RBS_AMT_CHG.TST_REQ_DT)
                     .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_AMT_CHG.TST_REQ_NO))
                     .and(RBS_TST_ITEM.TST_CD.eq(RBS_AMT_CHG.TST_CD))

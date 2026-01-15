@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-@RequestMapping("/api/inner/rbs/tst-item")
+@RequestMapping("/api/inner/rbs/tst-items")
 @Tag(name = "TstItemInnerController", description = "검사항목 Inner API Controller (for sales-service)")
 class TstItemInnerController(
     private val tstItemUseCase: TstItemUseCase

@@ -2,17 +2,21 @@ package com.idrsys.ailis.req.adapter.repository.tstItem
 
 import com.idrsys.ailis.req.adapter.persistence.mapper.toStandardChargeInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemInfo
+import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemListInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toUnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.query.StandardChargeInfo
 import com.idrsys.ailis.req.application.dto.query.TstItemInfo
+import com.idrsys.ailis.req.application.dto.query.TstItemListInfo
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
+import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
 import com.idrsys.ailis.req.domain.model.TstItem
 import com.idrsys.ailis.req.generated.jooq.tables.BtsItem.BTS_ITEM
 import com.idrsys.ailis.req.generated.jooq.tables.RbsPatient.RBS_PATIENT
 import com.idrsys.ailis.req.generated.jooq.tables.BtsStndCharge.BTS_STND_CHARGE
 import com.idrsys.ailis.req.generated.jooq.tables.RbsTstItem.RBS_TST_ITEM
+import com.idrsys.ailis.req.generated.jooq.tables.RbsAmtChg.RBS_AMT_CHG
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
@@ -20,6 +24,10 @@ import kotlinx.coroutines.reactor.awaitSingle
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
+import org.jooq.Record
+import org.jooq.Query
+import org.jooq.SelectLimitStep
+import org.springframework.data.domain.Pageable
 import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
@@ -46,6 +54,91 @@ class TstItemCustomRepositoryImpl(
 
         return sql
             .map { row, _ -> row.toTstItemInfo() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
+    override suspend fun countTstItems(searchParam: TstItemSearchParam): Long {
+        val conditions = buildConditions(searchParam)
+
+        val query = dslContext.selectCount()
+            .from(RBS_TST_ITEM)
+            .innerJoin(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftOuterJoin(RBS_AMT_CHG).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_AMT_CHG.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_AMT_CHG.TST_REQ_NO))
+                    .and(RBS_TST_ITEM.TST_CD.eq(RBS_AMT_CHG.TST_CD))
+            )
+            .where(conditions)
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.get(0, java.lang.Long::class.java)!!.toLong() }
+            .one()
+            .awaitSingle()
+    }
+
+    override suspend fun findTstItems(
+        searchParam: TstItemSearchParam,
+        pageable: Pageable
+    ): List<TstItemListInfo> {
+        val conditions = buildConditions(searchParam)
+
+        val query = dslContext.select(
+            RBS_TST_ITEM.TST_ITEM_ID,
+            RBS_TST_ITEM.TST_REQ_DIV_CD.`as`("req_div_cd"),
+            RBS_TST_ITEM.TST_REQ_STAT_CD.`as`("req_stat_cd"),
+            RBS_TST_ITEM.TST_REQ_DT,
+            RBS_TST_ITEM.TST_REQ_NO,
+            RBS_PATIENT.CUST_CD,
+            RBS_PATIENT.DIRECT_ACCT_CD,
+            RBS_PATIENT.PAT_NM,
+            RBS_TST_ITEM.TST_CD,
+            BTS_ITEM.TST_NM,
+            RBS_TST_ITEM.STND_PRICE,
+            RBS_TST_ITEM.DEMAND_CHARGE,
+            RBS_TST_ITEM.SUPVAL,
+            RBS_TST_ITEM.ADDTAX,
+            RBS_AMT_CHG.AFTER_CHANGE_PRICE.`as`("changed_price"),
+            RBS_TST_ITEM.CHARGE_CHANGE_CD,
+            RBS_PATIENT.MEMO,
+            RBS_AMT_CHG.APPR_LVL_CD.`as`("appr_step"),
+            RBS_AMT_CHG.APPR_SUBMS_DTIME.`as`("appr_dtime"),
+            RBS_AMT_CHG.LAST_APPR_STAT_CD.`as`("appr_stat_cd"),
+            RBS_AMT_CHG.CREATOR,
+            RBS_AMT_CHG.CREATE_DTIME
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .innerJoin(RBS_AMT_CHG).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_AMT_CHG.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_AMT_CHG.TST_REQ_NO))
+                    .and(RBS_TST_ITEM.TST_CD.eq(RBS_AMT_CHG.TST_CD))
+            )
+            .where(conditions)
+            .orderBy(
+                RBS_TST_ITEM.TST_REQ_DT.desc(),
+                RBS_TST_ITEM.TST_REQ_NO.desc(),
+                RBS_TST_ITEM.TST_CD.asc()
+            )
+            .let { applyPaging(it, pageable) }
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemListInfo() }
             .all()
             .asFlow()
             .toList()
@@ -97,6 +190,95 @@ class TstItemCustomRepositoryImpl(
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
 
         return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
+    private fun buildConditions(searchParam: TstItemSearchParam): List<Condition> {
+        val conds = mutableListOf<Condition>()
+
+        // 1. 의뢰일자 범위
+        searchParam.startTstReqDt?.takeIf { it.isNotBlank() }?.let {
+            val startDate = LocalDate.parse(it)
+            conds += RBS_TST_ITEM.TST_REQ_DT.ge(startDate)
+        }
+        searchParam.endTstReqDt?.takeIf { it.isNotBlank() }?.let {
+            val endDate = LocalDate.parse(it)
+            conds += RBS_TST_ITEM.TST_REQ_DT.le(endDate)
+        }
+
+        // 2. 등록일자 범위 (RBS_AMT_CHG.CREATE_DTIME)
+        searchParam.startCreateDt?.takeIf { it.isNotBlank() }?.let {
+            val startDateTime = LocalDate.parse(it).atStartOfDay()
+            conds += RBS_AMT_CHG.CREATE_DTIME.ge(startDateTime)
+        }
+        searchParam.endCreateDt?.takeIf { it.isNotBlank() }?.let {
+            val endDateTime = LocalDate.parse(it).atTime(23, 59, 59, 999999999)
+            conds += RBS_AMT_CHG.CREATE_DTIME.lessOrEqual(endDateTime)
+        }
+
+        // 3. 의뢰번호 범위
+        searchParam.startTstReqNo?.let {
+            conds += RBS_TST_ITEM.TST_REQ_NO.ge(it)
+        }
+        searchParam.endTstReqNo?.let {
+            conds += RBS_TST_ITEM.TST_REQ_NO.le(it)
+        }
+
+        // 4. 고객코드 (재위탁거래처)
+        searchParam.custCd?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_PATIENT.CUST_CD.eq(it)
+        }
+        if (searchParam.custCds.isNotEmpty()) {
+            conds += RBS_PATIENT.CUST_CD.`in`(searchParam.custCds)
+        }
+
+        // 5. 직접거래처코드
+        searchParam.directAcctCd?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_PATIENT.DIRECT_ACCT_CD.eq(it)
+        }
+        if (searchParam.directAcctCds.isNotEmpty()) {
+            conds += RBS_PATIENT.DIRECT_ACCT_CD.`in`(searchParam.directAcctCds)
+        }
+
+        // 6. 등록자
+        searchParam.creator?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_AMT_CHG.CREATOR.eq(it)
+        }
+        if (searchParam.creators.isNotEmpty()) {
+            conds += RBS_AMT_CHG.CREATOR.`in`(searchParam.creators)
+        }
+
+        // 7. 수진자명 (like)
+        searchParam.patNm?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_PATIENT.PAT_NM.likeIgnoreCase("%$it%")
+        }
+
+        // 8. 구분 (의뢰구분코드)
+        searchParam.reqDivCd?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_TST_ITEM.TST_REQ_DIV_CD.eq(it)
+        }
+
+        // 9. 변경사유코드
+        searchParam.chargeChangeCd?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_TST_ITEM.CHARGE_CHANGE_CD.eq(it)
+        }
+
+        // 10. 승인단계
+        searchParam.apprStep?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_AMT_CHG.APPR_LVL_CD.eq(it)
+        }
+
+        return conds
+    }
+
+    private fun applyPaging(
+        q: SelectLimitStep<out Record>,
+        pageable: Pageable
+    ): Query {
+        return if (pageable.isUnpaged) {
+            q
+        } else {
+            q.limit(pageable.pageSize).offset(pageable.offset)
+        }
     }
 
     override suspend fun findTstItemsByTstReqDtAndTstReqNoPairs(tstReqDtAndTstReqNoPairs: List<Pair<LocalDate, Long>>): List<TstItemInfo> {

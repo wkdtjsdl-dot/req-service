@@ -1,7 +1,9 @@
 package com.idrsys.ailis.req.shared.mapper
 
 import com.idrsys.ailis.req.application.dto.query.TstItemInfo
+import com.idrsys.ailis.req.application.dto.query.TstItemListInfo
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstItemSaveCommand
+import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemResponse
 import com.idrsys.ailis.req.domain.model.TstItem
 import org.mapstruct.Mapper
@@ -17,6 +19,8 @@ import java.time.LocalDateTime
 )
 interface TstItemMapper {
     fun toResponse(tstItemInfo: TstItemInfo): TstItemResponse
+
+    fun toListResponse(tstItemListInfo: TstItemListInfo): TstItemListResponse
 
     @Mappings(
         Mapping(target = "tstItemId", ignore = true),

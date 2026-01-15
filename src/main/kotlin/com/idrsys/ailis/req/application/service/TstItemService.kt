@@ -1,5 +1,8 @@
 package com.idrsys.ailis.req.application.service
 
+import com.idrsys.ailis.req.adapter.external.BaseServiceClient
+import com.idrsys.ailis.req.adapter.external.SalesServiceClient
+import com.idrsys.ailis.req.application.dto.query.TstItemListInfo
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
@@ -24,12 +27,120 @@ import java.time.LocalDate
 class TstItemService(
     private val tstItemCustomRepository: TstItemCustomRepository,
     private val spcmCustomRepository: SpcmCustomRepository,
-    private val tstItemMapper: TstItemMapper
+    private val tstItemMapper: TstItemMapper,
+    private val salesServiceClient: SalesServiceClient,
+    private val baseServiceClient: BaseServiceClient,
 ) : TstItemUseCase {
-    override suspend fun getTstItemPage(searchParam: TstItemSearchParam, pageable: Pageable): Page<TstItemListResponse> {
-        return PageImpl(emptyList(), pageable, 0)
+
+    // 검사의뢰등록, 검사의뢰조회 공통 inner 조회조건
+    private suspend fun enrichSearchParamWithCustCds(
+        searchParam: TstItemSearchParam,
+    ): TstItemSearchParam {
+        var custCdsFromCust = emptyList<String>()
+        var directAcctCdsFromCust = emptyList<String>()
+        var directAcctCdsFromAutoComplete = emptyList<String>()
+        var creators = emptyList<String>()
+
+        // 1. directAcct autocomplete (directAcctCdNm) - 직접거래처 자동완성
+        if (!searchParam.directAcctCdNm.isNullOrBlank()) {
+            directAcctCdsFromAutoComplete = (salesServiceClient.getDirectAcctAutoCompleteList(
+                directAcctCdNm = searchParam.directAcctCdNm
+            ) ?: emptyList()).mapNotNull { it.directAcctCd }.distinct()
+        }
+
+        // 2. sales custmst inner (custCdNm) - 재위탁거래처 자동완성
+        if (!searchParam.custCdNm.isNullOrBlank()) {
+            val custIdResponses = salesServiceClient.getCustList(
+                custCdNm = searchParam.custCdNm,
+            ) ?: emptyList()
+            custCdsFromCust = custIdResponses.mapNotNull { it.custCd }
+            directAcctCdsFromCust = custIdResponses.mapNotNull { it.directAcctCd }
+        }
+
+        // 3. custMst 조건조회로 모은 custCds 취합, directAcct autocomplete + custMst 조건조회로 가져온 directAcctCds 취합
+        val allCustCds = custCdsFromCust.distinct()
+        val allDirectAcctCds = (directAcctCdsFromAutoComplete + directAcctCdsFromCust).distinct()
+
+        // 4. 등록자 자동완성 미선택 like 검색시 userAutoCompleteList 통해 creators 만듬
+        if (!searchParam.creatorNm.isNullOrBlank()) {
+            val userAutoCompleteResponses = baseServiceClient.getUserAutoCompleteList(
+                creatorNm = searchParam.creatorNm
+            ) ?: emptyList()
+            creators = userAutoCompleteResponses.mapNotNull { it.userId }.distinct()
+        }
+
+        // 5. 조건이 하나라도 있으면 searchParam에 반영
+        return if (allCustCds.isEmpty() && allDirectAcctCds.isEmpty() && creators.isEmpty()) {
+            searchParam
+        } else {
+            searchParam.copy(
+                custCds = allCustCds,
+                directAcctCds = allDirectAcctCds,
+                creators = creators
+            )
+        }
     }
 
+    // 환자 목록에 고객/영업소 정보 치환
+    private suspend fun enrichPatientsWithCustomerInfo(tstItems: List<TstItemListInfo>): List<TstItemListInfo> {
+        if (tstItems.isEmpty()) return emptyList()
+
+        // 환자 테이블 directAcctCd,custCd unique list
+        val allCustCds = (tstItems.map { it.directAcctCd } + tstItems.map { it.custCd }).distinct()
+
+        // 조회된 unique 값들의 nm 치환용으로 재호출
+        val custResponses = if (allCustCds.isNotEmpty()) {
+            salesServiceClient.getCustList(custCds = allCustCds) ?: emptyList()
+        } else {
+            emptyList()
+        }
+
+        // sals-service cust_mst custCd-custNm 맵핑
+        val custMap = custResponses.associate { it.custCd to it.custNm }
+
+        // sals-service cust_mst bzoffiCd list 추출
+        val bzoffiCds = custResponses.mapNotNull { it.bzoffiCd }.distinct()
+
+        // base-service deptCd-deptNm 맵핑
+        val bzoffiMap = if (bzoffiCds.isNotEmpty()) {
+            baseServiceClient.getDepartmentsByIds(bzoffiCds)
+                ?.associate { it.deptCd to it.deptNm }  // Map: bzoffiCd -> bzoffiNm (deptNm)
+                ?: emptyMap()
+        } else {
+            emptyMap()
+        }
+
+        // directAcctCd -> directAcctNm, custCd -> custNm 치환
+        return tstItems.map { tstItem ->
+
+            tstItem.copy(
+                directAcctNm = custMap[tstItem.directAcctCd],
+                custNm = custMap[tstItem.custCd],
+            )
+        }
+    }
+
+    @Transactional(readOnly = true)
+    override suspend fun getTstItemPage(searchParam: TstItemSearchParam, pageable: Pageable): Page<TstItemListResponse> {
+        val finalSearchParam = enrichSearchParamWithCustCds(searchParam)
+
+        // 전체 건수 조회
+        val total = tstItemCustomRepository.countTstItems(finalSearchParam)
+        if (total == 0L) return PageImpl(emptyList(), pageable, 0)
+
+        // 페이징된 데이터 조회
+        val tstItems = tstItemCustomRepository.findTstItems(finalSearchParam, pageable)
+        val enrichedTstItems = enrichPatientsWithCustomerInfo(tstItems)
+
+        // PageImpl 생성 후 반환
+        return PageImpl(
+            enrichedTstItems.map(tstItemMapper::toListResponse),
+            pageable,
+            total
+        )
+    }
+
+    @Transactional(readOnly = true)
     override suspend fun getTstItemsByPatient(tstReqDt: LocalDate, tstReqNo: Long): List<TstItemResponse> {
         val items = tstItemCustomRepository.findTstItemsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
         return items.map { tstItemMapper.toResponse(it) }

@@ -17,3 +17,10 @@ data class SalesDirectAcctAutoCompleteResponse(
     val directAcctNm: String?
 )
 
+// 고객코드/명 자동완성 (내부 서비스용)
+data class SalesCustCdNmAutoCompleteResponse(
+    val custMstId: String,
+    val custCd: String,
+    val custNm: String
+)
+

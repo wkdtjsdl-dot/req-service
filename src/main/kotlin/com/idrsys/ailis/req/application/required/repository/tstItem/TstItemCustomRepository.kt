@@ -2,6 +2,8 @@ package com.idrsys.ailis.req.application.required.repository.tstItem
 
 import com.idrsys.ailis.req.application.dto.query.TstItemInfo
 import com.idrsys.ailis.req.application.dto.query.TstItemListInfo
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
@@ -38,4 +40,18 @@ interface TstItemCustomRepository {
     fun findUnbilledDemandSummary(
         searchParam: UnbilledDemandSearchParam
     ): Flow<UnbilledDemandSummary>
+
+    // --- Billing Request (Inner API) ---
+    /**
+     * Find billing request details (non-aggregated)
+     *
+     * Business Rules:
+     * - Returns individual test item records (no GROUP BY)
+     * - Joins rbs_tst_item, rbs_patient, bts_item tables
+     * - Filters by directAcctCd and date range
+     * - Optionally filters by closingCd
+     */
+    fun findBillingRequests(
+        searchParam: BillingRequestSearchParam
+    ): Flow<BillingRequestDetail>
 }

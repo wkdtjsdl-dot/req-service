@@ -3,6 +3,8 @@ package com.idrsys.ailis.req.application.service
 import com.idrsys.ailis.req.adapter.external.BaseServiceClient
 import com.idrsys.ailis.req.adapter.external.SalesServiceClient
 import com.idrsys.ailis.req.application.dto.query.TstItemListInfo
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
@@ -199,5 +201,12 @@ class TstItemService(
         searchParam: UnbilledDemandSearchParam
     ): Flow<UnbilledDemandSummary> {
         return tstItemCustomRepository.findUnbilledDemandSummary(searchParam)
+    }
+
+    // --- Billing Request (Inner API) ---
+    override fun getBillingRequests(
+        searchParam: BillingRequestSearchParam
+    ): Flow<BillingRequestDetail> {
+        return tstItemCustomRepository.findBillingRequests(searchParam)
     }
 }

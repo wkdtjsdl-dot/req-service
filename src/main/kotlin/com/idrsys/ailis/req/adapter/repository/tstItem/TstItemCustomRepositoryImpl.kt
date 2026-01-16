@@ -1,5 +1,6 @@
 package com.idrsys.ailis.req.adapter.repository.tstItem
 
+import com.idrsys.ailis.req.adapter.persistence.mapper.toBillingRequestDetail
 import com.idrsys.ailis.req.adapter.persistence.mapper.toStandardChargeInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemListInfo
@@ -7,6 +8,8 @@ import com.idrsys.ailis.req.adapter.persistence.mapper.toUnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.query.StandardChargeInfo
 import com.idrsys.ailis.req.application.dto.query.TstItemInfo
 import com.idrsys.ailis.req.application.dto.query.TstItemListInfo
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
@@ -429,5 +432,70 @@ class TstItemCustomRepositoryImpl(
                 addtax = chargeInfo.addtax
             )
         }
+    }
+
+    // --- Billing Request (Inner API) ---
+    override fun findBillingRequests(
+        searchParam: BillingRequestSearchParam
+    ): Flow<BillingRequestDetail> {
+        val conditions = buildBillingRequestConditions(searchParam)
+
+        val query = dslContext.select(
+            RBS_TST_ITEM.TST_REQ_DT,
+            RBS_TST_ITEM.TST_REQ_NO,
+            RBS_PATIENT.CUST_CD,
+            RBS_PATIENT.PAT_NM,
+            RBS_PATIENT.HOSP_CHART_NO,
+            BTS_ITEM.TST_MEDIUM_CATE_CD,
+            RBS_TST_ITEM.TST_CD,
+            BTS_ITEM.TST_NM,
+            RBS_TST_ITEM.STND_PRICE,
+            RBS_TST_ITEM.CLOSING_SUPVAL,
+            RBS_TST_ITEM.CLOSING_ADDTAX,
+            RBS_TST_ITEM.CLOSING_DEMAND_CHARGE.`as`("closing_special_charge"),
+            RBS_TST_ITEM.CREATOR,
+            RBS_TST_ITEM.CREATE_DTIME,
+            RBS_TST_ITEM.CLOSING_MEMO
+        )
+            .from(RBS_TST_ITEM)
+            .join(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .join(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .where(conditions)
+            .orderBy(
+                RBS_TST_ITEM.TST_REQ_DT.desc(),
+                RBS_TST_ITEM.TST_REQ_NO.desc(),
+                RBS_TST_ITEM.TST_CD.asc()
+            )
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .fetch()
+            .all()
+            .map { row -> row.toBillingRequestDetail() }
+            .asFlow()
+    }
+
+    private fun buildBillingRequestConditions(
+        searchParam: BillingRequestSearchParam
+    ): List<Condition> {
+        val conditions = mutableListOf<Condition>()
+
+        // Direct account code filter (required)
+        conditions.add(RBS_PATIENT.DIRECT_ACCT_CD.eq(searchParam.directAcctCd))
+
+        // Date range filter
+        conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.startDt, searchParam.endDt))
+
+        // Closing code filter (optional)
+        searchParam.closingCd?.takeIf { it.isNotBlank() }?.let {
+            conditions.add(RBS_TST_ITEM.CLOSING_CD.eq(it))
+        }
+
+        return conditions
     }
 }

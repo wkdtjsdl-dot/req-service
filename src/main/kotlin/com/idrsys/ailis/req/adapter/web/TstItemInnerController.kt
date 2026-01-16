@@ -1,5 +1,7 @@
 package com.idrsys.ailis.req.adapter.web
 
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.usecase.TstItemUseCase
@@ -24,5 +26,13 @@ class TstItemInnerController(
         @ParameterObject searchParam: UnbilledDemandSearchParam
     ): Flow<UnbilledDemandSummary> {
         return tstItemUseCase.getUnbilledDemandSummary(searchParam)
+    }
+
+    @Operation(summary = "청구 대상 의뢰내역 조회 (Inner API for sales-service)")
+    @GetMapping("/billing-requests")
+    fun getBillingRequests(
+        @ParameterObject searchParam: BillingRequestSearchParam
+    ): Flow<BillingRequestDetail> {
+        return tstItemUseCase.getBillingRequests(searchParam)
     }
 }

@@ -1,5 +1,7 @@
 package com.idrsys.ailis.req.application.usecase
 
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
@@ -35,4 +37,17 @@ interface TstItemUseCase {
     fun getUnbilledDemandSummary(
         searchParam: UnbilledDemandSearchParam
     ): Flow<UnbilledDemandSummary>
+
+    // --- Billing Request (Inner API) ---
+    /**
+     * Get billing request details (Inner API for sales-service)
+     *
+     * Business Rules:
+     * - Returns individual test item records (non-aggregated)
+     * - Filters by directAcctCd and date range
+     * - Optionally filters by closingCd
+     */
+    fun getBillingRequests(
+        searchParam: BillingRequestSearchParam
+    ): Flow<BillingRequestDetail>
 }

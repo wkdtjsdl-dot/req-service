@@ -72,8 +72,8 @@ data class TstItemListInfo(
     val apprStep: String?,              // 승인단계 (rbs_amt_chg.appr_lvl_cd)
     val apprDtime: LocalDateTime?,      // 승인일자 (승인 테이블 필요)
     val apprStatCd: String?,            // 승인상태 (rbs_amt_chg.last_appr_stat_cd)
-    val creator: String,                // 등록자 (rbs_amt_chg.creator)
-    val createDtime: LocalDateTime      // 등록일시 (rbs_amt_chg.create_dtime)
+    val creator: String?,               // 등록자 (rbs_amt_chg.creator) - nullable for LEFT OUTER JOIN
+    val createDtime: LocalDateTime?     // 등록일시 (rbs_amt_chg.create_dtime) - nullable for LEFT OUTER JOIN
 )
 
 /**

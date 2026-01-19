@@ -1,26 +1,84 @@
 package com.idrsys.ailis.req.adapter.external
 
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustBasicResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesCustCdNmAutoCompleteResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesCustTstCdResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesDirectAcctAutoCompleteResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesPicResponse
 import com.idrsys.ailis.req.application.dto.response.inner.BaseUserAutoCompleteResponse
 import com.idrsys.ailis.req.infrastructure.config.AppConfig
+import com.idrsys.web.jwt.JwtProvider
+import org.springframework.http.HttpHeaders
 import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.WebClient
 import org.springframework.web.reactive.function.client.awaitBody
+import org.springframework.web.reactive.function.client.bodyToFlux
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.reactive.asFlow
 
 @Component
 class SalesServiceClient(
     webClientBuilder: WebClient.Builder,
     appConfig: AppConfig
 ) {
-    final private val client: WebClient
+    private val client: WebClient
 
     init {
         val serviceEndpoint = appConfig.services.find { it.name == "sales-service" }?.endPoint
             ?: throw IllegalStateException("sales-service endpoint not found in configuration")
         client = webClientBuilder.baseUrl(serviceEndpoint).build()
     }
+
+    /**
+     * 내 고객 목록 조회 (권한 기반 필터링)
+     * @param accessToken JWT 토큰 (Cookie 헤더로 전달)
+     */
+    suspend fun getMyCustList(
+        accessToken: String,
+        custCdNm: String? = null,
+        bzoffiCd: String? = null,
+        custCds: List<String>? = null
+    ): List<SalesCustBasicResponse>? {
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    val builder = uriBuilder.path("/api/inner/custs")
+                    custCdNm?.let { builder.queryParam("custCdNm", it) }
+                    bzoffiCd?.let { builder.queryParam("bzoffiCd", it) }
+                    custCds?.takeIf { it.isNotEmpty() }?.forEach { custCd ->
+                        builder.queryParam("custCds", custCd)
+                    }
+                    builder.build()
+                }
+                .header(HttpHeaders.COOKIE, "${JwtProvider.accessTokenKey}=$accessToken")
+                .retrieve()
+                .awaitBody<List<SalesCustBasicResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    /**
+     * 내 고객코드/명 자동완성 조회 (권한 기반 필터링)
+     * @param accessToken JWT 토큰 (Cookie 헤더로 전달)
+     */
+    fun getMyCustCdNmAutoCompleteList(
+        accessToken: String,
+        custCdNm: String? = null
+    ): Flow<SalesCustCdNmAutoCompleteResponse> {
+        return client.get()
+            .uri { uriBuilder ->
+                val builder = uriBuilder.path("/api/inner/custs/autoComplete/custCdNm")
+                custCdNm?.let { builder.queryParam("custCdNm", it) }
+                builder.build()
+            }
+            .header(HttpHeaders.COOKIE, "${JwtProvider.accessTokenKey}=$accessToken")
+            .retrieve()
+            .bodyToFlux<SalesCustCdNmAutoCompleteResponse>()
+            .asFlow()
+    }
+
+    // ========== 기존 메서드 (JWT 없이 호출) ==========
 
     suspend fun getCustList(
         custCdNm: String? = null,
@@ -105,6 +163,33 @@ class SalesServiceClient(
                 }
                 .retrieve()
                 .awaitBody<List<SalesDirectAcctAutoCompleteResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    /**
+     * 고객코드 + 고객검사코드로 내부 검사코드 조회
+     * 엑셀 업로드 시 고객검사코드 → 내부검사코드 변환에 사용
+     *
+     * @param custCd 고객코드
+     * @param custTstCd 고객검사코드
+     * @return SalesCustTstCdResponse (tstCd는 nullable)
+     */
+    suspend fun getTstCdByCustTstCd(
+        custCd: String,
+        custTstCd: String
+    ): SalesCustTstCdResponse? {
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    uriBuilder.path("/api/inner/cust-tst-cds")
+                        .queryParam("custCd", custCd)
+                        .queryParam("custTstCd", custTstCd)
+                        .build()
+                }
+                .retrieve()
+                .awaitBody<SalesCustTstCdResponse>()
         } catch (ex: Exception) {
             null
         }

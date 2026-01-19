@@ -5,9 +5,12 @@ import com.idrsys.ailis.req.adapter.persistence.mapper.toStandardChargeInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemListInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toUnbilledDemandSummary
+import com.idrsys.ailis.req.adapter.persistence.mapper.toUnbilledTstItemWithStndCharge
 import com.idrsys.ailis.req.application.dto.query.StandardChargeInfo
+import com.idrsys.ailis.req.application.dto.query.TstItemChargeUpdate
 import com.idrsys.ailis.req.application.dto.query.TstItemInfo
 import com.idrsys.ailis.req.application.dto.query.TstItemListInfo
+import com.idrsys.ailis.req.application.dto.query.UnbilledTstItemWithStndCharge
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
@@ -34,6 +37,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 @Repository
 class TstItemCustomRepositoryImpl(
@@ -497,5 +501,100 @@ class TstItemCustomRepositoryImpl(
         }
 
         return conditions
+    }
+
+    // --- Billing Recalculation ---
+    override suspend fun findUnbilledTstItemsWithStndCharge(
+        custCd: String?,
+        directAcctCd: String?,
+        startDt: LocalDate,
+        endDt: LocalDate
+    ): List<UnbilledTstItemWithStndCharge> {
+        val conditions = mutableListOf<Condition>()
+
+        // 미청구 조건
+        conditions.add(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_N"))
+
+        // 날짜 범위
+        conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
+
+        // 거래처코드 (선택)
+        custCd?.takeIf { it.isNotBlank() }?.let {
+            conditions.add(RBS_PATIENT.CUST_CD.eq(it))
+        }
+
+        // 직접거래처코드 (선택)
+        directAcctCd?.takeIf { it.isNotBlank() }?.let {
+            conditions.add(RBS_PATIENT.DIRECT_ACCT_CD.eq(it))
+        }
+
+        val query = dslContext.select(
+            RBS_TST_ITEM.TST_ITEM_ID,
+            RBS_TST_ITEM.TST_REQ_DT,
+            RBS_TST_ITEM.TST_REQ_NO,
+            RBS_TST_ITEM.TST_CD,
+            RBS_PATIENT.CUST_CD,
+            RBS_PATIENT.DIRECT_ACCT_CD,
+            RBS_TST_ITEM.STND_PRICE.`as`("current_stnd_price"),
+            RBS_TST_ITEM.SUPVAL.`as`("current_supval"),
+            RBS_TST_ITEM.ADDTAX.`as`("current_addtax"),
+            RBS_TST_ITEM.DEMAND_CHARGE.`as`("current_demand_charge"),
+            BTS_STND_CHARGE.STND_PRICE.`as`("stnd_charge_stnd_price"),
+            BTS_STND_CHARGE.SUPVAL.`as`("stnd_charge_supval"),
+            BTS_STND_CHARGE.ADDTAX.`as`("stnd_charge_addtax")
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .leftOuterJoin(BTS_STND_CHARGE).on(
+                RBS_TST_ITEM.TST_CD.eq(BTS_STND_CHARGE.TST_CD)
+                    .and(RBS_TST_ITEM.TST_REQ_DT.between(
+                        BTS_STND_CHARGE.APPLY_START_DT,
+                        BTS_STND_CHARGE.APPLY_END_DT
+                    ))
+            )
+            .where(conditions)
+            .orderBy(RBS_TST_ITEM.TST_REQ_DT.asc(), RBS_TST_ITEM.TST_REQ_NO.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toUnbilledTstItemWithStndCharge() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
+    override suspend fun bulkUpdateCharges(
+        updates: List<TstItemChargeUpdate>,
+        updater: String
+    ): Int {
+        if (updates.isEmpty()) return 0
+
+        var totalUpdated = 0
+        val now = LocalDateTime.now()
+
+        for (update in updates) {
+            val query = dslContext.update(RBS_TST_ITEM)
+                .set(RBS_TST_ITEM.STND_PRICE, update.stndPrice)
+                .set(RBS_TST_ITEM.SUPVAL, update.supval)
+                .set(RBS_TST_ITEM.ADDTAX, update.addtax)
+                .set(RBS_TST_ITEM.DEMAND_CHARGE, update.demandCharge)
+                .set(RBS_TST_ITEM.DEMAND_PRICE_UPDATE_YN, true)
+                .set(RBS_TST_ITEM.DEMAND_PRICE_UPDATE_DTIME, now)
+                .set(RBS_TST_ITEM.UPDATER, updater)
+                .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+                .where(RBS_TST_ITEM.TST_ITEM_ID.eq(update.tstItemId))
+
+            var sql = databaseClient.sql(query.sql)
+            query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+            totalUpdated += sql.fetch().rowsUpdated().awaitSingle().toInt()
+        }
+
+        return totalUpdated
     }
 }

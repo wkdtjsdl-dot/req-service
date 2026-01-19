@@ -1,7 +1,9 @@
 package com.idrsys.ailis.req.application.required.repository.tstItem
 
+import com.idrsys.ailis.req.application.dto.query.TstItemChargeUpdate
 import com.idrsys.ailis.req.application.dto.query.TstItemInfo
 import com.idrsys.ailis.req.application.dto.query.TstItemListInfo
+import com.idrsys.ailis.req.application.dto.query.UnbilledTstItemWithStndCharge
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
@@ -54,4 +56,33 @@ interface TstItemCustomRepository {
     fun findBillingRequests(
         searchParam: BillingRequestSearchParam
     ): Flow<BillingRequestDetail>
+
+    // --- Billing Recalculation ---
+    /**
+     * Find unbilled test items with standard charge information
+     *
+     * Business Rules:
+     * - Only includes test items with closingCd = "CLCD_N" (unbilled)
+     * - LEFT OUTER JOIN with bts_stnd_charge for standard charge info
+     * - Filters by date range and optionally by custCd/directAcctCd
+     */
+    suspend fun findUnbilledTstItemsWithStndCharge(
+        custCd: String?,
+        directAcctCd: String?,
+        startDt: LocalDate,
+        endDt: LocalDate
+    ): List<UnbilledTstItemWithStndCharge>
+
+    /**
+     * Bulk update test item charges
+     *
+     * Business Rules:
+     * - Updates stnd_price, supval, addtax, demand_charge
+     * - Sets demand_price_update_yn = true
+     * - Updates demand_price_update_dtime, updater, update_dtime
+     */
+    suspend fun bulkUpdateCharges(
+        updates: List<TstItemChargeUpdate>,
+        updater: String
+    ): Int
 }

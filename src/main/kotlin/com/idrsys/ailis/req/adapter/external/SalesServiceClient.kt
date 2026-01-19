@@ -1,10 +1,12 @@
 package com.idrsys.ailis.req.adapter.external
 
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustBasicResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesCustChargeResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesDirectAcctAutoCompleteResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesPicResponse
 import com.idrsys.ailis.req.application.dto.response.inner.BaseUserAutoCompleteResponse
 import com.idrsys.ailis.req.infrastructure.config.AppConfig
+import java.time.LocalDate
 import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.WebClient
 import org.springframework.web.reactive.function.client.awaitBody
@@ -105,6 +107,31 @@ class SalesServiceClient(
                 }
                 .retrieve()
                 .awaitBody<List<SalesDirectAcctAutoCompleteResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    suspend fun getCustCharges(
+        custCds: List<String>,
+        tstCds: List<String>,
+        startDt: LocalDate,
+        endDt: LocalDate
+    ): List<SalesCustChargeResponse>? {
+        if (custCds.isEmpty() || tstCds.isEmpty()) return emptyList()
+
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    val builder = uriBuilder.path("/api/inner/custs/charges")
+                    custCds.forEach { builder.queryParam("custCds", it) }
+                    tstCds.forEach { builder.queryParam("tstCds", it) }
+                    builder.queryParam("startDt", startDt)
+                    builder.queryParam("endDt", endDt)
+                    builder.build()
+                }
+                .retrieve()
+                .awaitBody<List<SalesCustChargeResponse>>()
         } catch (ex: Exception) {
             null
         }

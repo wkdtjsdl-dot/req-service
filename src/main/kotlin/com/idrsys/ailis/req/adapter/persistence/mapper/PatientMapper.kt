@@ -21,7 +21,7 @@ internal fun Row.toPatientDetail(): PatientDetail {
         patRrn2 = this.get("pat_rrn2", String::class.java),
         patGenderCd = this.get("pat_gender_cd", String::class.java),
         patBday = this.get("pat_bday", LocalDate::class.java),
-        patAge = this.get("pat_age", Int::class.java),
+        patAge = this.get("pat_age", Int::class.javaObjectType),
         patEmail = this.get("pat_email", String::class.java),
         directAcctCd = this.get("direct_acct_cd", String::class.java)!!,
         directAcctBar = this.get("direct_acct_bar", String::class.java),

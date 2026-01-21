@@ -3,7 +3,6 @@ package com.idrsys.ailis.req.application.dto.request.excelInfo
 import java.time.LocalDateTime
 
 data class ExcelInfoUpdateCommand(
-    val ifId: String,
     val custCd: String,
     val reqCreateYn: Boolean,
     val reqCreateDtime: LocalDateTime?,

@@ -5,7 +5,6 @@ import java.time.LocalDateTime
 
 data class ExcelReqInfoUpdateCommand(
     val uploadFileInfoId: String,
-    val ifId: String,
     val reqCreateYn: Boolean,
     val reqCreateDtime: LocalDateTime?,
     val reqCreatorId: String?,

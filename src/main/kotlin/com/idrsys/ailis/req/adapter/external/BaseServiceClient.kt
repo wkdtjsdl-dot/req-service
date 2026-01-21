@@ -2,17 +2,20 @@ package com.idrsys.ailis.req.adapter.external
 
 import com.idrsys.ailis.req.infrastructure.config.AppConfig
 import com.idrsys.ailis.req.application.dto.response.inner.*
+import kotlinx.coroutines.reactor.awaitSingle
+import org.springframework.core.io.buffer.DataBufferUtils
 import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.WebClient
 import org.springframework.web.reactive.function.client.awaitBody
 import org.springframework.web.reactive.function.client.WebClientResponseException
+import org.springframework.web.reactive.function.client.bodyToFlux
 
 @Component
 class BaseServiceClient(
     webClientBuilder: WebClient.Builder,
     appConfig: AppConfig
 ) {
-    final private val client: WebClient
+    private val client: WebClient
 
     init {
         val serviceEndpoint = appConfig.services.find { it.name == "base-service" }?.endPoint
@@ -158,7 +161,7 @@ class BaseServiceClient(
     suspend fun getAttachedFile(attachedFileId: String): BaseAttachedFileResponse? {
         return try {
             client.get()
-                .uri("/api/inner/attachments/{id}", attachedFileId)
+                .uri("/api/inner/attachements/{id}", attachedFileId)
                 .retrieve()
                 .awaitBody<BaseAttachedFileResponse>()
         } catch (ex: Exception) {
@@ -174,7 +177,7 @@ class BaseServiceClient(
             client.get()
                 .uri { uriBuilder ->
                     uriBuilder
-                        .path("/api/inner/attachments/byids")
+                        .path("/api/inner/attachements/byids")
                         .queryParam("ids", ids.joinToString(","))
                         .build()
                 }
@@ -183,5 +186,37 @@ class BaseServiceClient(
         } catch (ex: Exception) {
             null
         }
+    }
+
+    /**
+     * 첨부파일 그룹 ID로 파일 목록 조회
+     */
+    suspend fun getAttachedFilesByGroupId(groupId: String): List<BaseAttachedFileResponse>? {
+        return try {
+            client.get()
+                .uri("/api/inner/attachements/by-groupid/{groupId}", groupId)
+                .retrieve()
+                .awaitBody<List<BaseAttachedFileResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    /**
+     * 첨부파일 다운로드 (바이트 배열로 반환)
+     */
+    suspend fun downloadFile(attachedFileId: String): ByteArray {
+        return client.get()
+            .uri("/api/inner/attachements/download/{id}", attachedFileId)
+            .retrieve()
+            .bodyToFlux<org.springframework.core.io.buffer.DataBuffer>()
+            .let { DataBufferUtils.join(it) }
+            .awaitSingle()
+            .let { buffer ->
+                val bytes = ByteArray(buffer.readableByteCount())
+                buffer.read(bytes)
+                DataBufferUtils.release(buffer)
+                bytes
+            }
     }
 }

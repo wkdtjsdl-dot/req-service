@@ -8,13 +8,13 @@ import org.springframework.data.relational.core.mapping.Table
 import java.time.LocalDateTime
 
 @Table("tst_scm.rup_excel_info")
+
 class ExcelInfo(
     excelInfoId: String? = null,
-    ifId: String,
     custCd: String,
     reqCreateYn: Boolean,
-    reqCreateDtime: LocalDateTime?,
-    reqCreatorId: String?,
+    reqCreateDtime: LocalDateTime? = null,
+    reqCreatorId: String? = null,
     uploadFileNm: String,
     uploadFilePath: String,
     saveFileNm: String,
@@ -22,20 +22,16 @@ class ExcelInfo(
     uploadUserId: String,
     fileExt: String,
     fileSize: Int,
+    atchFileGrupId: String? = null,
     creator: String,
     createDtime: LocalDateTime,
     updater: String,
     updateDtime: LocalDateTime
 ) {
-
     @Id
     @UuidGeneratedId(idFieldName = "excelInfoId")
     @Column("excel_info_id")
     val excelInfoId: String? = excelInfoId
-
-    @Column("if_id")
-    var ifId: String = ifId
-        private set
 
     @Column("cust_cd")
     var custCd: String = custCd
@@ -81,6 +77,10 @@ class ExcelInfo(
     var fileSize: Int = fileSize
         private set
 
+    @Column("atch_file_grup_id")
+    var atchFileGrupId: String? = atchFileGrupId
+        private set
+
     @Column("creator")
     var creator: String = creator
         private set
@@ -98,7 +98,6 @@ class ExcelInfo(
         private set
 
     fun update(command: ExcelInfoUpdateCommand, updater: String) {
-        this.ifId = command.ifId
         this.custCd = command.custCd
         this.reqCreateYn = command.reqCreateYn
         this.reqCreateDtime = command.reqCreateDtime

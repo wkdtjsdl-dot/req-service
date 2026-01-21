@@ -1,6 +1,9 @@
 package com.idrsys.ailis.req.adapter.web
 
 import com.idrsys.ailis.req.adapter.external.SalesServiceClient
+import com.idrsys.ailis.req.adapter.external.SalesServiceClientImpl
+import com.idrsys.ailis.req.application.dto.response.external.SalesExcelConfigResponse
+import com.idrsys.ailis.req.application.dto.response.external.SalesIfFieldInfoResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustBasicResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustCdNmAutoCompleteResponse
 import com.idrsys.web.jwt.JwtProvider
@@ -9,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
@@ -18,7 +22,8 @@ import org.springframework.web.server.ServerWebExchange
 @RequestMapping("/api/rbs/custs")
 @Tag(name = "CustController", description = "고객 Controller (권한 기반 필터링)")
 class CustController(
-    private val salesServiceClient: SalesServiceClient
+    private val salesServiceClient: SalesServiceClient,
+    private val salesServiceClientImpl: SalesServiceClientImpl
 ) {
 
     @GetMapping
@@ -41,6 +46,22 @@ class CustController(
     ): Flow<SalesCustCdNmAutoCompleteResponse> {
         val accessToken = extractAccessToken(exchange) ?: return emptyFlow()
         return salesServiceClient.getMyCustCdNmAutoCompleteList(accessToken, custCdNm)
+    }
+
+    @GetMapping("/by-cust-cd/{custCd}/interface-config")
+    @Operation(summary = "getInterfaceConfigByCustCd", description = "고객별 엑셀 연동 설정 조회 (headerInclYn, skipRowCnt)")
+    suspend fun getInterfaceConfigByCustCd(
+        @PathVariable custCd: String
+    ): SalesExcelConfigResponse? {
+        return salesServiceClientImpl.getInterfaceConfig(custCd)
+    }
+
+    @GetMapping("/by-cust-cd/{custCd}/excel-fields")
+    @Operation(summary = "getExcelFieldsByCustCd", description = "고객별 엑셀 필드 정보 조회 (colIdx, colType, targetPath 등)")
+    fun getExcelFieldsByCustCd(
+        @PathVariable custCd: String
+    ): Flow<SalesIfFieldInfoResponse> {
+        return salesServiceClientImpl.getExcelFields(custCd)
     }
 
     private fun extractAccessToken(exchange: ServerWebExchange): String? {

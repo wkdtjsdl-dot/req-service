@@ -4,7 +4,6 @@ import java.time.LocalDateTime
 
 data class ExcelInfoInfo(
     val excelInfoId: String,
-    val ifId: String,
     val custCd: String,
     val reqCreateYn: Boolean,
     val reqCreateDtime: LocalDateTime?,

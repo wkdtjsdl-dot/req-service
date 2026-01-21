@@ -1,7 +1,7 @@
 package com.idrsys.ailis.req.domain.model
 
-import com.idrsys.ailis.req.application.dto.request.excelReqInfo.ExcelReqInfoUpdateCommand
 import com.idrsys.common.kor2dbc.generator.UuidGeneratedId
+import io.r2dbc.postgresql.codec.Json
 import org.springframework.data.annotation.Id
 import org.springframework.data.relational.core.mapping.Column
 import org.springframework.data.relational.core.mapping.Table
@@ -11,42 +11,13 @@ import java.time.LocalDateTime
 @Table("tst_scm.rup_excel_req_info")
 class ExcelReqInfo(
     excelReqInfoId: String? = null,
-    uploadFileInfoId: String,
-    ifId: String,
-    reqCreateYn: Boolean,
-    reqCreateDtime: LocalDateTime?,
-    reqCreatorId: String?,
+    excelInfoId: String,
     tstReqDt: LocalDate,
-    tstReqNo: String,
-    custCd: String,
-    directAcctCd: String,
-    mediSbjtCd: String,
-    mediSbjtNm: String,
-    patNm: String,
-    patAge: Int,
-    patGenderCd: String,
-    patRrn1: String,
-    patRrn2: String?,
-    patRrn3: String?,
-    patRrn4: String,
-    patRrn5: String,
-    hospChartNo: String,
-    sikRoom: String,
-    drNm: String,
-    memo: String,
-    spcmTakeDtime: LocalDateTime?,
-    tstCd: String?,
-    spcmCd: String,
-    custTstCd: String,
-    custTstNm: String,
-    etcData1: String,
-    etcData2: String,
-    etcData3: String,
-    etcData4: String,
-    etcData5: String,
-    regDivCd: String,
-    hospBarcodeNo: String,
-    ifSeq: Long?,
+    rowNo: Int,
+    procStatCd: String,
+    errMsg: String? = null,
+    tstReqNo: String? = null,
+    payload: Json,
     creator: String,
     createDtime: LocalDateTime,
     updater: String,
@@ -58,148 +29,32 @@ class ExcelReqInfo(
     @Column("excel_req_info_id")
     val excelReqInfoId: String? = excelReqInfoId
 
-    @Column("upload_file_info_id")
-    var uploadFileInfoId: String = uploadFileInfoId
-        private set
-
-    @Column("if_id")
-    var ifId: String = ifId
-        private set
-
-    @Column("req_create_yn")
-    var reqCreateYn: Boolean = reqCreateYn
-        private set
-
-    @Column("req_create_dtime")
-    var reqCreateDtime: LocalDateTime? = reqCreateDtime
-        private set
-
-    @Column("req_creator_id")
-    var reqCreatorId: String? = reqCreatorId
+    @Column("excel_info_id")
+    var excelInfoId: String = excelInfoId
         private set
 
     @Column("tst_req_dt")
     var tstReqDt: LocalDate = tstReqDt
         private set
 
+    @Column("row_no")
+    var rowNo: Int = rowNo
+        private set
+
+    @Column("proc_stat_cd")
+    var procStatCd: String = procStatCd
+        private set
+
+    @Column("err_msg")
+    var errMsg: String? = errMsg
+        private set
+
     @Column("tst_req_no")
-    var tstReqNo: String = tstReqNo
+    var tstReqNo: String? = tstReqNo
         private set
 
-    @Column("cust_cd")
-    var custCd: String = custCd
-        private set
-
-    @Column("direct_acct_cd")
-    var directAcctCd: String = directAcctCd
-        private set
-
-    @Column("medi_sbjt_cd")
-    var mediSbjtCd: String = mediSbjtCd
-        private set
-
-    @Column("medi_sbjt_nm")
-    var mediSbjtNm: String = mediSbjtNm
-        private set
-
-    @Column("pat_nm")
-    var patNm: String = patNm
-        private set
-
-    @Column("pat_age")
-    var patAge: Int = patAge
-        private set
-
-    @Column("pat_gender_cd")
-    var patGenderCd: String = patGenderCd
-        private set
-
-    @Column("pat_rrn1")
-    var patRrn1: String = patRrn1
-        private set
-
-    @Column("pat_rrn2")
-    var patRrn2: String? = patRrn2
-        private set
-
-    @Column("pat_rrn3")
-    var patRrn3: String? = patRrn3
-        private set
-
-    @Column("pat_rrn4")
-    var patRrn4: String = patRrn4
-        private set
-
-    @Column("pat_rrn5")
-    var patRrn5: String = patRrn5
-        private set
-
-    @Column("hosp_chart_no")
-    var hospChartNo: String = hospChartNo
-        private set
-
-    @Column("sik_room")
-    var sikRoom: String = sikRoom
-        private set
-
-    @Column("dr_nm")
-    var drNm: String = drNm
-        private set
-
-    @Column("memo")
-    var memo: String = memo
-        private set
-
-    @Column("spcm_take_dtime")
-    var spcmTakeDtime: LocalDateTime? = spcmTakeDtime
-        private set
-
-    @Column("tst_cd")
-    var tstCd: String? = tstCd
-        private set
-
-    @Column("spcm_cd")
-    var spcmCd: String = spcmCd
-        private set
-
-    @Column("cust_tst_cd")
-    var custTstCd: String = custTstCd
-        private set
-
-    @Column("cust_tst_nm")
-    var custTstNm: String = custTstNm
-        private set
-
-    @Column("etc_data1")
-    var etcData1: String = etcData1
-        private set
-
-    @Column("etc_data2")
-    var etcData2: String = etcData2
-        private set
-
-    @Column("etc_data3")
-    var etcData3: String = etcData3
-        private set
-
-    @Column("etc_data4")
-    var etcData4: String = etcData4
-        private set
-
-    @Column("etc_data5")
-    var etcData5: String = etcData5
-        private set
-
-    @Column("reg_div_cd")
-    var regDivCd: String = regDivCd
-        private set
-
-    @Column("hosp_barcode_no")
-    var hospBarcodeNo: String = hospBarcodeNo
-        private set
-
-    @Column("if_seq")
-    var ifSeq: Long? = ifSeq
+    @Column("payload")
+    var payload: Json = payload
         private set
 
     @Column("creator")
@@ -218,44 +73,23 @@ class ExcelReqInfo(
     var updateDtime: LocalDateTime = updateDtime
         private set
 
-    fun update(command: ExcelReqInfoUpdateCommand, updater: String) {
-        this.uploadFileInfoId = command.uploadFileInfoId
-        this.ifId = command.ifId
-        this.reqCreateYn = command.reqCreateYn
-        this.reqCreateDtime = command.reqCreateDtime
-        this.reqCreatorId = command.reqCreatorId
-        this.tstReqDt = command.tstReqDt
-        this.tstReqNo = command.tstReqNo
-        this.custCd = command.custCd
-        this.directAcctCd = command.directAcctCd
-        this.mediSbjtCd = command.mediSbjtCd
-        this.mediSbjtNm = command.mediSbjtNm
-        this.patNm = command.patNm
-        this.patAge = command.patAge
-        this.patGenderCd = command.patGenderCd
-        this.patRrn1 = command.patRrn1
-        this.patRrn2 = command.patRrn2
-        this.patRrn3 = command.patRrn3
-        this.patRrn4 = command.patRrn4
-        this.patRrn5 = command.patRrn5
-        this.hospChartNo = command.hospChartNo
-        this.sikRoom = command.sikRoom
-        this.drNm = command.drNm
-        this.memo = command.memo
-        this.spcmTakeDtime = command.spcmTakeDtime
-        this.tstCd = command.tstCd
-        this.spcmCd = command.spcmCd
-        this.custTstCd = command.custTstCd
-        this.custTstNm = command.custTstNm
-        this.etcData1 = command.etcData1
-        this.etcData2 = command.etcData2
-        this.etcData3 = command.etcData3
-        this.etcData4 = command.etcData4
-        this.etcData5 = command.etcData5
-        this.regDivCd = command.regDivCd
-        this.hospBarcodeNo = command.hospBarcodeNo
-        this.ifSeq = command.ifSeq
+    fun updateProcStat(procStatCd: String, errMsg: String?, tstReqNo: String?, updater: String) {
+        this.procStatCd = procStatCd
+        this.errMsg = errMsg
+        this.tstReqNo = tstReqNo
         this.updater = updater
         this.updateDtime = LocalDateTime.now()
+    }
+
+    /**
+     * payload를 JSON 문자열로 반환
+     */
+    fun getPayloadAsString(): String = payload.asString() ?: "{}"
+
+    companion object {
+        /**
+         * JSON 문자열로부터 Json 객체 생성
+         */
+        fun createPayload(jsonString: String): Json = Json.of(jsonString)
     }
 }

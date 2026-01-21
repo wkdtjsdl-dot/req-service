@@ -1,5 +1,13 @@
 package com.idrsys.ailis.req.adapter.external
 
+import com.idrsys.ailis.req.application.dto.response.external.SalesExcelConfigResponse
+import com.idrsys.ailis.req.application.dto.response.external.SalesIfFieldInfoResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesCustBasicResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesCustCdNmAutoCompleteResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesCustTstCdResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesDirectAcctAutoCompleteResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesPicResponse
+import com.idrsys.ailis.req.application.dto.response.inner.BaseUserAutoCompleteResponse
 import com.idrsys.ailis.req.application.dto.response.inner.*
 import com.idrsys.ailis.req.infrastructure.config.AppConfig
 import com.idrsys.web.jwt.JwtProvider
@@ -214,5 +222,40 @@ class SalesServiceClient(
         } catch (ex: Exception) {
             null
         }
+    }
+
+    // ========== 엑셀 연동 설정 조회 ==========
+
+    /**
+     * 고객별 엑셀 연동 설정 조회 (정식)
+     * headerInclYn: 헤더 포함 여부, skipRowCnt: 건너뛸 행 수
+     *
+     * @param custCd 고객코드
+     * @return SalesExcelConfigResponse (non-null)
+     */
+    suspend fun getInterfaceConfig(
+        custCd: String
+    ): SalesExcelConfigResponse {
+        return client.get()
+            .uri("/api/inner/custs/by-cust-cd/{custCd}/interface-config", custCd)
+            .retrieve()
+            .awaitBody()
+    }
+
+    /**
+     * 고객별 엑셀 필드 정보 조회 (정식)
+     * colIdx, colType, targetPath, statDtlCd, ifFieldExps 포함
+     *
+     * @param custCd 고객코드
+     * @return Flow<SalesIfFieldInfoResponse>
+     */
+    fun getExcelFields(
+        custCd: String
+    ): Flow<SalesIfFieldInfoResponse> {
+        return client.get()
+            .uri("/api/inner/custs/by-cust-cd/{custCd}/excel-fields", custCd)
+            .retrieve()
+            .bodyToFlux<SalesIfFieldInfoResponse>()
+            .asFlow()
     }
 }

@@ -8,5 +8,9 @@ data class SalesIfFieldInfoResponse(
     val ifFieldNm: String,
     val ifFieldColNm: String?,
     val ifFieldDesc: String?,
-    val colIdx: Int?
+    val colType: String?,           // CT_DIRECT, CT_REF, CT_TST
+    val targetPath: String?,        // patNm, refItems[].refCd:refCont 등
+    val statDtlCd: String?,         // TA0001 등 (CT_REF용)
+    val ifFieldExps: String?,       // M→GD_M,F→GD_FM 등 (값 변환식)
+    val colIdx: Int?                // 엑셀 컬럼 인덱스 (1=A)
 )

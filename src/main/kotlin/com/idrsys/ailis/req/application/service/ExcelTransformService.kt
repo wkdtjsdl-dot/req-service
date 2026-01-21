@@ -1,158 +1,128 @@
 package com.idrsys.ailis.req.application.service
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.idrsys.ailis.req.adapter.external.SalesServiceClient
-import com.idrsys.ailis.req.application.required.repository.spcm.SpcmCustomRepository
-import com.idrsys.web.exception.UserDefinedException
+import com.idrsys.ailis.req.application.dto.response.external.SalesIfFieldInfoResponse
 import org.springframework.stereotype.Service
 
+/**
+ * 엑셀 데이터 변환 서비스
+ * col_idx 매핑을 통해 엑셀 행 데이터를 payload JSON으로 변환합니다.
+ */
 @Service
 class ExcelTransformService(
-    private val salesServiceClient: SalesServiceClient, // 고객검사코드 → 내부검사코드 조회
-    private val spcmCustomRepository: SpcmCustomRepository, // 대표검체 조회
     private val objectMapper: ObjectMapper
 ) {
+
+    companion object {
+        val REQUIRED_FIELDS = setOf("patNm", "custCd")
+    }
+
     /**
-     * 엑셀 row를 의뢰 payload(JSON)로 변환
+     * 엑셀 행 데이터를 payload JSON으로 변환합니다.
+     *
+     * @param rowData 엑셀 행 데이터
+     * @param fieldInfos 필드 정보 목록
+     * @return 변환 결과 (payload JSON, 처리상태, 에러메시지)
      */
-    suspend fun transformRowToPayload(
-        row: Map<String, Any>,
-        fieldInfos: List<IfFieldInfoDto>,
-        custCd: String
-    ): TstRequestPayload {
-        val payload = TstRequestPayload(custCd = custCd)
-        val refItems = mutableListOf<RefItemPayload>()
-        val tstItems = mutableListOf<TstItemPayload>()
+    fun transform(
+        rowData: ExcelRowData,
+        fieldInfos: List<SalesIfFieldInfoResponse>
+    ): TransformResult {
+        val payload = mutableMapOf<String, Any?>()
+        val tstItems = mutableListOf<Map<String, String>>()
+        val refItems = mutableListOf<Map<String, String>>()
+        val errors = mutableListOf<String>()
 
         for (fieldInfo in fieldInfos) {
-            val excelValue = row[fieldInfo.ifFieldColNm] ?: continue
+            val colIdx = fieldInfo.colIdx
 
+            // col_idx 유효성 검사
+            if (colIdx == null || colIdx < 1) {
+                continue  // col_idx 미설정 필드는 스킵
+            }
+
+            // 셀 값 조회
+            val cellValue = rowData.cells[colIdx]
+            if (cellValue.isNullOrBlank()) {
+                // 필수 필드인 경우만 에러 처리
+                if (fieldInfo.targetPath in REQUIRED_FIELDS) {
+                    errors.add("필드 '${fieldInfo.ifFieldNm}': ${colIdx}열 값 없음")
+                }
+                continue
+            }
+
+            // if_field_exps 변환 적용 (M→GD_M,F→GD_FM)
+            val transformedValue = applyExpression(cellValue, fieldInfo.ifFieldExps)
+
+            // col_type 분기
             when (fieldInfo.colType) {
                 "CT_DIRECT" -> {
-                    setDirectField(payload, fieldInfo.targetPath, excelValue, fieldInfo.ifFieldExps)
+                    fieldInfo.targetPath?.let { path ->
+                        setNestedValue(payload, path, transformedValue)
+                    }
                 }
                 "CT_REF" -> {
-                    val (keyField, valueField) = parseRefTargetPath(fieldInfo.targetPath)
-                    refItems.add(RefItemPayload(
-                        refCd = fieldInfo.statDtlCd
-                            ?: throw UserDefinedException("REF_CD_MISSING", "stat_dtl_cd 필수"),
-                        refCont = excelValue.toString()
-                    ))
+                    fieldInfo.statDtlCd?.let { refCd ->
+                        refItems.add(mapOf("refCd" to refCd, "refCont" to transformedValue))
+                    }
                 }
                 "CT_TST" -> {
-                    // 1. 고객검사코드 → 내부 검사코드 조회 (sales-service Inner API)
-                    val custTstCdResponse = salesServiceClient.getTstCdByCustTstCd(
-                        custCd = custCd,
-                        custTstCd = excelValue.toString()
-                    )
-
-                    val tstCd = custTstCdResponse?.tstCd
-                        ?: throw UserDefinedException(
-                            "TST_CD_MAPPING_NOT_FOUND",
-                            "고객검사코드 매핑 없음: ${excelValue}"
-                        )
-
-                    // 2. 내부 검사코드 → 대표검체 조회 (req-service 내부 조회)
-                    val spcmCd = spcmCustomRepository.findRepresentativeSpcmCdByTstCd(tstCd)
-
-                    tstItems.add(TstItemPayload(
-                        tstCd = tstCd,
-                        spcmCd = spcmCd // 대표검체 자동 세팅 (nullable)
-                    ))
+                    tstItems.add(mapOf("tstCd" to transformedValue, "spcmCd" to ""))
                 }
             }
         }
 
-        payload.refItems = refItems
-        payload.tstItems = tstItems
-        return payload
+        if (tstItems.isNotEmpty()) payload["tstItems"] = tstItems
+        if (refItems.isNotEmpty()) payload["refItems"] = refItems
+
+        val payloadJson = objectMapper.writeValueAsString(payload)
+        val procStatCd = if (errors.isEmpty()) "VALID_OK" else "VALID_FAIL"
+        val errMsg = if (errors.isEmpty()) null else errors.joinToString("; ")
+
+        return TransformResult(payloadJson, procStatCd, errMsg)
     }
 
-    private fun parseRefTargetPath(targetPath: String): Pair<String, String> {
-        // "refItems[].refCd:refCont" → ("refCd", "refCont")
-        val parts = targetPath.split(".")
-        if (parts.size < 2) return Pair("refCd", "refCont")
-        val keyValue = parts[1].split(":")
-        return Pair(keyValue[0], keyValue.getOrElse(1) { "refCont" })
+    /**
+     * 값 변환식을 적용합니다.
+     * 예: "M→GD_M,F→GD_FM" 형식의 매핑을 파싱하여 변환
+     */
+    private fun applyExpression(value: String, exps: String?): String {
+        if (exps.isNullOrBlank()) return value
+
+        val mappings = exps.split(",").mapNotNull {
+            val parts = it.split("→")
+            if (parts.size == 2) parts[0].trim() to parts[1].trim() else null
+        }.toMap()
+
+        return mappings[value] ?: value
     }
 
-    private fun setDirectField(
-        payload: TstRequestPayload,
-        targetPath: String,
-        value: Any,
-        ifFieldExps: String?
-    ) {
-        val transformedValue = if (ifFieldExps != null) {
-            applyFieldExpression(value.toString(), ifFieldExps)
-        } else {
-            value.toString()
+    /**
+     * 중첩 경로에 값을 설정합니다.
+     * 예: "patient.name" → payload["patient"]["name"] = value
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun setNestedValue(map: MutableMap<String, Any?>, path: String, value: Any?) {
+        val parts = path.split(".")
+        var current: MutableMap<String, Any?> = map
+
+        for (i in 0 until parts.size - 1) {
+            val part = parts[i]
+            current = current.getOrPut(part) { mutableMapOf<String, Any?>() } as MutableMap<String, Any?>
         }
 
-        when (targetPath) {
-            "patNm" -> payload.patNm = transformedValue
-            "custCd" -> payload.custCd = transformedValue
-            "hospChartNo" -> payload.hospChartNo = transformedValue
-            "patGenderCd" -> payload.patGenderCd = transformedValue
-            "patRrn1" -> payload.patRrn1 = transformedValue
-            "patAge" -> payload.patAge = transformedValue.toIntOrNull()
-            "mediSbjtNm" -> payload.mediSbjtNm = transformedValue
-            "drNm" -> payload.drNm = transformedValue
-            "sikRoom" -> payload.sikRoom = transformedValue
-            "memo" -> payload.memo = transformedValue
-            "tstReqDt" -> payload.tstReqDt = transformedValue
-        }
+        current[parts.last()] = value
     }
-
-    private fun applyFieldExpression(value: String, exps: String): String {
-        val mapping: Map<String, String> = exps
-            .split(",")
-            .mapNotNull { token ->
-                val t = token.trim()
-                if (t.isEmpty()) return@mapNotNull null
-
-                val parts = t.split("→", limit = 2)
-                val from = parts[0].trim()
-                val to = parts.getOrNull(1)?.trim().takeUnless { it.isNullOrEmpty() } ?: from
-                from to to
-            }
-            .toMap()
-
-        return mapping[value] ?: value
-    }
-
 }
 
-// DTO 정의
-data class IfFieldInfoDto(
-    val ifFieldColNm: String,
-    val colType: String,
-    val targetPath: String,
-    val statDtlCd: String?,
-    val ifFieldExps: String?
-)
-
-data class TstRequestPayload(
-    var custCd: String? = null,
-    var patNm: String? = null,
-    var hospChartNo: String? = null,
-    var patGenderCd: String? = null,
-    var patRrn1: String? = null,
-    var patAge: Int? = null,
-    var mediSbjtNm: String? = null,
-    var drNm: String? = null,
-    var sikRoom: String? = null,
-    var memo: String? = null,
-    var tstReqDt: String? = null,
-    var refItems: List<RefItemPayload> = emptyList(),
-    var tstItems: List<TstItemPayload> = emptyList()
-)
-
-data class RefItemPayload(
-    val refCd: String,
-    val refCont: String
-)
-
-data class TstItemPayload(
-    val tstCd: String,
-    val spcmCd: String? = null
+/**
+ * 변환 결과
+ * @param payload JSON 문자열
+ * @param procStatCd 처리 상태 코드 (VALID_OK / VALID_FAIL)
+ * @param errMsg 에러 메시지 (null이면 에러 없음)
+ */
+data class TransformResult(
+    val payload: String,
+    val procStatCd: String,
+    val errMsg: String?
 )

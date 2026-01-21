@@ -1,17 +1,22 @@
 package com.idrsys.ailis.req.adapter.web
 
+import com.idrsys.ailis.req.application.dto.query.ExcelReqInfoRowInfo
 import com.idrsys.ailis.req.application.dto.request.excelReqInfo.ExcelReqInfoSearchParam
+import com.idrsys.ailis.req.application.dto.response.ExcelInfoResponse
 import com.idrsys.ailis.req.application.dto.response.ExcelReqInfoListResponse
 import com.idrsys.ailis.req.application.usecase.ExcelReqInfoUseCase
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag
+import kotlinx.coroutines.flow.Flow
 import org.springdoc.core.annotations.ParameterObject
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PageableDefault
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
@@ -27,5 +32,21 @@ class ExcelReqInfoController(
         @PageableDefault(page = 0, size = 15) pageable: Pageable
     ): Page<ExcelReqInfoListResponse> {
         return excelReqInfoUseCase.getExcelReqInfoPage(searchParam, pageable)
+    }
+
+    @GetMapping("/files")
+    @Operation(summary = "getFilesByCustCd", description = "고객코드로 파일 목록 조회")
+    fun getFilesByCustCd(
+        @RequestParam custCd: String
+    ): Flow<ExcelInfoResponse> {
+        return excelReqInfoUseCase.getFilesByCustCd(custCd)
+    }
+
+    @GetMapping("/file/{excelInfoId}")
+    @Operation(summary = "getRowsByExcelInfoId", description = "엑셀 파일 ID로 행 목록 조회")
+    suspend fun getRowsByExcelInfoId(
+        @PathVariable excelInfoId: String
+    ): List<ExcelReqInfoRowInfo> {
+        return excelReqInfoUseCase.getRowsByExcelInfoId(excelInfoId)
     }
 }

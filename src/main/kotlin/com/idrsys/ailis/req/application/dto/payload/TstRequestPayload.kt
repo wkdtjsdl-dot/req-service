@@ -1,6 +1,5 @@
 package com.idrsys.ailis.req.application.dto.payload
 
-// 임시 DTO, 실제 구조에 맞게 조정 필요
 data class TstRequestPayload(
     val custCd: String?,
     val patNm: String?,

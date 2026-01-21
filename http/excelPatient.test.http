@@ -109,3 +109,9 @@ GET {{api-service}}/api/req/rbs/patients?startTstReqDt=2026-01-13&endTstReqDt=20
 Content-Type: application/json
 Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
+
+### 고객의 엑셀 필드 정보 조회 (GET /api/inner/custs/by-cust-cd/{custCd}/excel-fields)
+GET {{api-service}}/api/inner/custs/by-cust-cd/A000000/excel-fields
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}

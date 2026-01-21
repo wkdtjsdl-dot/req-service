@@ -203,6 +203,15 @@ class TstItemCustomRepositoryImpl(
     private fun buildConditions(searchParam: TstItemSearchParam): List<Condition> {
         val conds = mutableListOf<Condition>()
 
+        // 0. 의뢰일자, 의뢰번호 정확히 일치 (우선 적용)
+        searchParam.tstReqDt?.takeIf { it.isNotBlank() }?.let {
+            val reqDt = LocalDate.parse(it)
+            conds += RBS_TST_ITEM.TST_REQ_DT.eq(reqDt)
+        }
+        searchParam.tstReqNo?.let {
+            conds += RBS_TST_ITEM.TST_REQ_NO.eq(it)
+        }
+
         // 1. 의뢰일자 범위
         searchParam.startTstReqDt?.takeIf { it.isNotBlank() }?.let {
             val startDate = LocalDate.parse(it)

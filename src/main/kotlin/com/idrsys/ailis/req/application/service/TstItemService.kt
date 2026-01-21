@@ -108,7 +108,7 @@ class TstItemService(
         val bzoffiCds = custResponses.mapNotNull { it.bzoffiCd }.distinct()
 
         // base-service deptCd-deptNm 맵핑
-        val bzoffiMap = if (bzoffiCds.isNotEmpty()) {
+        if (bzoffiCds.isNotEmpty()) {
             baseServiceClient.getDepartmentsByIds(bzoffiCds)
                 ?.associate { it.deptCd to it.deptNm }  // Map: bzoffiCd -> bzoffiNm (deptNm)
                 ?: emptyMap()

@@ -12,6 +12,7 @@ import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.domain.model.TstItem
 import kotlinx.coroutines.flow.Flow
 import org.springframework.data.domain.Pageable
+import java.math.BigDecimal
 import java.time.LocalDate
 
 interface TstItemCustomRepository {
@@ -83,6 +84,42 @@ interface TstItemCustomRepository {
      */
     suspend fun bulkUpdateCharges(
         updates: List<TstItemChargeUpdate>,
+        updater: String
+    ): Int
+
+    // --- TstItem Closing (Inner API) ---
+    /**
+     * Bulk update closing information for test items
+     *
+     * Business Rules:
+     * - Only updates test items with closingCd = "CLCD_N" (unbilled)
+     * - Sets closingCd = "CLCD_Y", closing_dtime, closing_supval, closing_addtax, etc.
+     * - Filters by directAcctCd (via RBS_PATIENT join) and date range
+     */
+    suspend fun bulkUpdateClosingInfo(
+        directAcctCd: String,
+        startDt: LocalDate,
+        endDt: LocalDate,
+        closingSupval: BigDecimal,
+        closingAddtax: BigDecimal,
+        closingDemandCharge: BigDecimal,
+        exrtId: Long?,
+        closingMemo: String?,
+        closingUser: String
+    ): Int
+
+    /**
+     * Bulk release closing information for test items
+     *
+     * Business Rules:
+     * - Only releases test items with closingCd = "CLCD_Y" (billed)
+     * - Sets closingCd = "CLCD_N", clears closing_dtime and closing fields
+     * - Filters by directAcctCd (via RBS_PATIENT join) and date range
+     */
+    suspend fun bulkReleaseClosingInfo(
+        directAcctCd: String,
+        startDt: LocalDate,
+        endDt: LocalDate,
         updater: String
     ): Int
 }

@@ -5,6 +5,10 @@ import com.idrsys.ailis.req.adapter.external.SalesServiceClient
 import com.idrsys.ailis.req.application.dto.query.TstItemListInfo
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
+import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingRequest
+import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingReleaseRequest
+import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingReleaseResponse
+import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingResponse
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
@@ -208,5 +212,47 @@ class TstItemService(
         searchParam: BillingRequestSearchParam
     ): Flow<BillingRequestDetail> {
         return tstItemCustomRepository.findBillingRequests(searchParam)
+    }
+
+    // --- TstItem Closing (Inner API) ---
+    @Transactional
+    override suspend fun updateClosingInfo(
+        request: TstItemClosingRequest,
+        closingUser: String
+    ): TstItemClosingResponse {
+        val updatedCount = tstItemCustomRepository.bulkUpdateClosingInfo(
+            directAcctCd = request.directAcctCd,
+            startDt = request.startDt,
+            endDt = request.endDt,
+            closingSupval = request.closingSupval,
+            closingAddtax = request.closingAddtax,
+            closingDemandCharge = request.closingDemandCharge,
+            exrtId = request.exrtId,
+            closingMemo = request.closingMemo,
+            closingUser = closingUser
+        )
+
+        return TstItemClosingResponse(
+            updatedCount = updatedCount,
+            directAcctCd = request.directAcctCd
+        )
+    }
+
+    @Transactional
+    override suspend fun releaseClosingInfo(
+        request: TstItemClosingReleaseRequest,
+        updater: String
+    ): TstItemClosingReleaseResponse {
+        val releasedCount = tstItemCustomRepository.bulkReleaseClosingInfo(
+            directAcctCd = request.directAcctCd,
+            startDt = request.startDt,
+            endDt = request.endDt,
+            updater = updater
+        )
+
+        return TstItemClosingReleaseResponse(
+            releasedCount = releasedCount,
+            directAcctCd = request.directAcctCd
+        )
     }
 }

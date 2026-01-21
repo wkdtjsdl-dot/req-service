@@ -36,6 +36,7 @@ import org.jooq.SelectLimitStep
 import org.springframework.data.domain.Pageable
 import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.stereotype.Repository
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -596,5 +597,97 @@ class TstItemCustomRepositoryImpl(
         }
 
         return totalUpdated
+    }
+
+    // --- TstItem Closing (Inner API) ---
+    override suspend fun bulkUpdateClosingInfo(
+        directAcctCd: String,
+        startDt: LocalDate,
+        endDt: LocalDate,
+        closingSupval: BigDecimal,
+        closingAddtax: BigDecimal,
+        closingDemandCharge: BigDecimal,
+        exrtId: Long?,
+        closingMemo: String?,
+        closingUser: String
+    ): Int {
+        val now = LocalDateTime.now()
+
+        // Subquery to get tst_item_ids that match the criteria
+        val subquery = dslContext.select(RBS_TST_ITEM.TST_ITEM_ID)
+            .from(RBS_TST_ITEM)
+            .innerJoin(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .where(RBS_PATIENT.DIRECT_ACCT_CD.eq(directAcctCd))
+            .and(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
+            .and(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_N"))
+
+        // Build the update query
+        var updateBuilder = dslContext.update(RBS_TST_ITEM)
+            .set(RBS_TST_ITEM.CLOSING_CD, "CLCD_Y")
+            .set(RBS_TST_ITEM.CLOSING_DTIME, now)
+            .set(RBS_TST_ITEM.CLOSING_SUPVAL, closingSupval)
+            .set(RBS_TST_ITEM.CLOSING_ADDTAX, closingAddtax)
+            .set(RBS_TST_ITEM.CLOSING_DEMAND_CHARGE, closingDemandCharge)
+            .set(RBS_TST_ITEM.CLOSING_USER, closingUser)
+            .set(RBS_TST_ITEM.UPDATER, closingUser)
+            .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+
+        // Set optional fields
+        if (exrtId != null) {
+            updateBuilder = updateBuilder.set(RBS_TST_ITEM.EXRT_ID, exrtId)
+        }
+        if (closingMemo != null) {
+            updateBuilder = updateBuilder.set(RBS_TST_ITEM.CLOSING_MEMO, closingMemo)
+        }
+
+        val query = updateBuilder
+            .where(RBS_TST_ITEM.TST_ITEM_ID.`in`(subquery))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
+    override suspend fun bulkReleaseClosingInfo(
+        directAcctCd: String,
+        startDt: LocalDate,
+        endDt: LocalDate,
+        updater: String
+    ): Int {
+        val now = LocalDateTime.now()
+
+        // Subquery to get tst_item_ids that match the criteria
+        val subquery = dslContext.select(RBS_TST_ITEM.TST_ITEM_ID)
+            .from(RBS_TST_ITEM)
+            .innerJoin(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .where(RBS_PATIENT.DIRECT_ACCT_CD.eq(directAcctCd))
+            .and(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
+            .and(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_Y"))
+
+        // Build the update query - reset closing fields
+        val query = dslContext.update(RBS_TST_ITEM)
+            .set(RBS_TST_ITEM.CLOSING_CD, "CLCD_N")
+            .setNull(RBS_TST_ITEM.CLOSING_DTIME)
+            .setNull(RBS_TST_ITEM.CLOSING_SUPVAL)
+            .setNull(RBS_TST_ITEM.CLOSING_ADDTAX)
+            .setNull(RBS_TST_ITEM.CLOSING_DEMAND_CHARGE)
+            .setNull(RBS_TST_ITEM.CLOSING_USER)
+            .setNull(RBS_TST_ITEM.EXRT_ID)
+            .setNull(RBS_TST_ITEM.CLOSING_MEMO)
+            .set(RBS_TST_ITEM.UPDATER, updater)
+            .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+            .where(RBS_TST_ITEM.TST_ITEM_ID.`in`(subquery))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
     }
 }

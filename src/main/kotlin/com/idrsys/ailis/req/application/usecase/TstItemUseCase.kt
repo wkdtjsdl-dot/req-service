@@ -2,6 +2,10 @@ package com.idrsys.ailis.req.application.usecase
 
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
+import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingRequest
+import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingReleaseRequest
+import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingReleaseResponse
+import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingResponse
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
@@ -50,4 +54,31 @@ interface TstItemUseCase {
     fun getBillingRequests(
         searchParam: BillingRequestSearchParam
     ): Flow<BillingRequestDetail>
+
+    // --- TstItem Closing (Inner API) ---
+    /**
+     * Update closing information for test items (Inner API for sales-service)
+     *
+     * Business Rules:
+     * - Only updates test items with closingCd = "CLCD_N" (unbilled)
+     * - Sets closingCd = "CLCD_Y" and closing-related fields
+     * - Called when demand is created
+     */
+    suspend fun updateClosingInfo(
+        request: TstItemClosingRequest,
+        closingUser: String
+    ): TstItemClosingResponse
+
+    /**
+     * Release closing information for test items (Inner API for sales-service)
+     *
+     * Business Rules:
+     * - Only releases test items with closingCd = "CLCD_Y" (billed)
+     * - Sets closingCd = "CLCD_N" and clears closing-related fields
+     * - Called when demand is cancelled
+     */
+    suspend fun releaseClosingInfo(
+        request: TstItemClosingReleaseRequest,
+        updater: String
+    ): TstItemClosingReleaseResponse
 }

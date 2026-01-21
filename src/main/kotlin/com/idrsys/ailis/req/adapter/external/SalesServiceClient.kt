@@ -9,10 +9,12 @@ import com.idrsys.ailis.req.application.dto.response.inner.SalesDirectAcctAutoCo
 import com.idrsys.ailis.req.application.dto.response.inner.SalesPicResponse
 import com.idrsys.ailis.req.application.dto.response.inner.BaseUserAutoCompleteResponse
 import com.idrsys.ailis.req.application.dto.response.inner.*
+import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.infrastructure.config.AppConfig
 import com.idrsys.web.jwt.JwtProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.reactive.asFlow
+import kotlinx.coroutines.reactor.awaitSingle
 import org.springframework.http.HttpHeaders
 import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.WebClient
@@ -24,7 +26,7 @@ import java.time.LocalDate
 class SalesServiceClient(
     webClientBuilder: WebClient.Builder,
     appConfig: AppConfig
-) {
+) : SalesServicePort {
     private val client: WebClient
 
     init {
@@ -37,11 +39,11 @@ class SalesServiceClient(
      * 내 고객 목록 조회 (권한 기반 필터링)
      * @param accessToken JWT 토큰 (Cookie 헤더로 전달)
      */
-    suspend fun getMyCustList(
+    override suspend fun getMyCustList(
         accessToken: String,
-        custCdNm: String? = null,
-        bzoffiCd: String? = null,
-        custCds: List<String>? = null
+        custCdNm: String?,
+        bzoffiCd: String?,
+        custCds: List<String>?
     ): List<SalesCustBasicResponse>? {
         return try {
             client.get()
@@ -66,9 +68,9 @@ class SalesServiceClient(
      * 내 고객코드/명 자동완성 조회 (권한 기반 필터링)
      * @param accessToken JWT 토큰 (Cookie 헤더로 전달)
      */
-    fun getMyCustCdNmAutoCompleteList(
+    override fun getMyCustCdNmAutoCompleteList(
         accessToken: String,
-        custCdNm: String? = null
+        custCdNm: String?
     ): Flow<SalesCustCdNmAutoCompleteResponse> {
         return client.get()
             .uri { uriBuilder ->
@@ -84,10 +86,10 @@ class SalesServiceClient(
 
     // ========== 기존 메서드 (JWT 없이 호출) ==========
 
-    suspend fun getCustList(
-        custCdNm: String? = null,
-        bzoffiCd: String? = null,
-        custCds: List<String>? = null
+    override suspend fun getCustList(
+        custCdNm: String?,
+        bzoffiCd: String?,
+        custCds: List<String>?
     ): List<SalesCustBasicResponse>? {
         if (custCdNm.isNullOrBlank() && bzoffiCd.isNullOrBlank() && custCds.isNullOrEmpty()) return emptyList()
 
@@ -109,11 +111,11 @@ class SalesServiceClient(
         }
     }
 
-    suspend fun getSalsPicList(
-        custCd: String? = null,
-        empUserId: String? = null,
-        empUserIds: List<String>? = null,
-        custCds: List<String>? = null
+    override suspend fun getSalsPicList(
+        custCd: String?,
+        empUserId: String?,
+        empUserIds: List<String>?,
+        custCds: List<String>?
     ): List<SalesPicResponse>? {
         return try {
             client.get()
@@ -136,8 +138,8 @@ class SalesServiceClient(
         }
     }
 
-    suspend fun getSalsPicAutoCompleteList(
-        empUserIdNm: String? = null,
+    override suspend fun getSalsPicAutoCompleteList(
+        empUserIdNm: String?,
     ): List<SalesPicResponse>? {
         return try {
             client.get()
@@ -153,8 +155,8 @@ class SalesServiceClient(
         }
     }
 
-    suspend fun getDirectAcctAutoCompleteList(
-        directAcctCdNm: String? = null
+    override suspend fun getDirectAcctAutoCompleteList(
+        directAcctCdNm: String?
     ): List<SalesDirectAcctAutoCompleteResponse>? {
         if (directAcctCdNm.isNullOrBlank()) return emptyList()
 
@@ -180,7 +182,7 @@ class SalesServiceClient(
      * @param custTstCd 고객검사코드
      * @return SalesCustTstCdResponse (tstCd는 nullable)
      */
-    suspend fun getTstCdByCustTstCd(
+    override suspend fun getTstCdByCustTstCd(
         custCd: String,
         custTstCd: String
     ): SalesCustTstCdResponse? {
@@ -199,7 +201,7 @@ class SalesServiceClient(
         }
     }
 
-    suspend fun getCustCharges(
+    override suspend fun getCustCharges(
         custCds: List<String>,
         tstCds: List<String>,
         startDt: LocalDate,
@@ -233,14 +235,14 @@ class SalesServiceClient(
      * @param custCd 고객코드
      * @return SalesExcelConfigResponse (non-null)
      */
-    suspend fun getInterfaceConfig(
-        custCd: String
-    ): SalesExcelConfigResponse {
+    override suspend fun getInterfaceConfig(custCd: String): SalesExcelConfigResponse {
         return client.get()
-            .uri("/api/inner/custs/by-cust-cd/{custCd}/interface-config", custCd)
+            .uri("/api/inner/custs/{custCd}/interface-config", custCd)
             .retrieve()
-            .awaitBody()
+            .bodyToMono(SalesExcelConfigResponse::class.java)
+            .awaitSingle()
     }
+
 
     /**
      * 고객별 엑셀 필드 정보 조회 (정식)
@@ -249,13 +251,11 @@ class SalesServiceClient(
      * @param custCd 고객코드
      * @return Flow<SalesIfFieldInfoResponse>
      */
-    fun getExcelFields(
-        custCd: String
-    ): Flow<SalesIfFieldInfoResponse> {
+    override fun getExcelFields(custCd: String): Flow<SalesIfFieldInfoResponse> {
         return client.get()
-            .uri("/api/inner/custs/by-cust-cd/{custCd}/excel-fields", custCd)
+            .uri("/api/inner/custs/{custCd}/excel-fields", custCd)
             .retrieve()
-            .bodyToFlux<SalesIfFieldInfoResponse>()
+            .bodyToFlux(SalesIfFieldInfoResponse::class.java)
             .asFlow()
     }
 }

@@ -2,6 +2,7 @@ package com.idrsys.ailis.req.adapter.external
 
 import com.idrsys.ailis.req.infrastructure.config.AppConfig
 import com.idrsys.ailis.req.application.dto.response.inner.*
+import com.idrsys.ailis.req.application.required.external.BaseServicePort
 import kotlinx.coroutines.reactor.awaitSingle
 import org.springframework.core.io.buffer.DataBufferUtils
 import org.springframework.stereotype.Component
@@ -14,7 +15,7 @@ import org.springframework.web.reactive.function.client.bodyToFlux
 class BaseServiceClient(
     webClientBuilder: WebClient.Builder,
     appConfig: AppConfig
-) {
+) : BaseServicePort {
     private val client: WebClient
 
     init {
@@ -23,7 +24,7 @@ class BaseServiceClient(
         client = webClientBuilder.baseUrl(serviceEndpoint).build()
     }
 
-    suspend fun getUser(userId: String?): BaseUserResponse? {
+    override suspend fun getUser(userId: String?): BaseUserResponse? {
         return try {
             client.get()
                 .uri("/api/inner/users/{userId}", userId)
@@ -35,7 +36,7 @@ class BaseServiceClient(
             null
         }
     }
-    suspend fun getUsers(): List<BaseUserResponse>? {
+    override suspend fun getUsers(): List<BaseUserResponse>? {
         return try {
             client.get()
                 .uri("/api/inner/users")
@@ -46,7 +47,7 @@ class BaseServiceClient(
         }
     }
 
-    suspend fun getUsersByIds(userIds: List<String>): List<BaseUserResponse>? {
+    override suspend fun getUsersByIds(userIds: List<String>): List<BaseUserResponse>? {
         if (userIds.isEmpty()) return emptyList()
         return try {
             client.get()
@@ -63,8 +64,8 @@ class BaseServiceClient(
         }
     }
 
-    suspend fun getUserAutoCompleteList(
-        creatorNm: String? = null
+    override suspend fun getUserAutoCompleteList(
+        creatorNm: String?
     ): List<BaseUserAutoCompleteResponse>? {
         if (creatorNm.isNullOrBlank()) return emptyList()
 
@@ -82,7 +83,7 @@ class BaseServiceClient(
         }
     }
 
-    suspend fun getDepartments(): List<BaseDepartmentResponse>? {
+    override suspend fun getDepartments(): List<BaseDepartmentResponse>? {
         return try {
             client.get()
                 .uri("/api/inner/departments")
@@ -93,7 +94,7 @@ class BaseServiceClient(
         }
     }
 
-    suspend fun findDepartmentById(departmentId: String?): BaseDepartmentResponse? {
+    override suspend fun findDepartmentById(departmentId: String?): BaseDepartmentResponse? {
         return try {
             client.get()
                 .uri("/api/inner/departments/{departmentId}", departmentId)
@@ -104,7 +105,7 @@ class BaseServiceClient(
         }
     }
 
-    suspend fun findDepartmentByDeptTypeCd(deptTypeCd: String?): BaseDepartmentResponse? {
+    override suspend fun findDepartmentByDeptTypeCd(deptTypeCd: String?): BaseDepartmentResponse? {
             return try {
                 client.get()
                     .uri("/api/inner/departments/by-deptType", deptTypeCd)
@@ -115,7 +116,7 @@ class BaseServiceClient(
             }
     }
 
-    suspend fun getDepartmentsByIds(deptCds: List<String>): List<BaseDepartmentResponse>? {
+    override suspend fun getDepartmentsByIds(deptCds: List<String>): List<BaseDepartmentResponse>? {
         if (deptCds.isEmpty()) return emptyList()
         return try {
             client.get()
@@ -137,7 +138,7 @@ class BaseServiceClient(
     /**
      * 상위 코드별 하위 시스템 코드 목록 조회
      */
-    suspend fun getChildrenSystemCodes(cateCds: List<String>): Map<String, List<BaseSysCodeResponse>>? {
+    override suspend fun getChildrenSystemCodes(cateCds: List<String>): Map<String, List<BaseSysCodeResponse>>? {
         return try {
             client.get()
                 .uri { uriBuilder ->
@@ -158,7 +159,7 @@ class BaseServiceClient(
     /**
      * 첨부파일 상세 조회
      */
-    suspend fun getAttachedFile(attachedFileId: String): BaseAttachedFileResponse? {
+    override suspend fun getAttachedFile(attachedFileId: String): BaseAttachedFileResponse? {
         return try {
             client.get()
                 .uri("/api/inner/attachements/{id}", attachedFileId)
@@ -172,7 +173,7 @@ class BaseServiceClient(
     /**
      * 여러 첨부파일 조회
      */
-    suspend fun getAttachedFilesByIds(ids: List<String>): List<BaseAttachedFileResponse>? {
+    override suspend fun getAttachedFilesByIds(ids: List<String>): List<BaseAttachedFileResponse>? {
         return try {
             client.get()
                 .uri { uriBuilder ->
@@ -191,7 +192,7 @@ class BaseServiceClient(
     /**
      * 첨부파일 그룹 ID로 파일 목록 조회
      */
-    suspend fun getAttachedFilesByGroupId(groupId: String): List<BaseAttachedFileResponse>? {
+    override suspend fun getAttachedFilesByGroupId(groupId: String): List<BaseAttachedFileResponse>? {
         return try {
             client.get()
                 .uri("/api/inner/attachements/by-groupid/{groupId}", groupId)
@@ -205,7 +206,7 @@ class BaseServiceClient(
     /**
      * 첨부파일 다운로드 (바이트 배열로 반환)
      */
-    suspend fun downloadFile(attachedFileId: String): ByteArray {
+    override suspend fun downloadFile(attachedFileId: String): ByteArray {
         return client.get()
             .uri("/api/inner/attachements/download/{id}", attachedFileId)
             .retrieve()

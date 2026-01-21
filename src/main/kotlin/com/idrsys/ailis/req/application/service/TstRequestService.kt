@@ -1,6 +1,5 @@
 package com.idrsys.ailis.req.application.service
 
-import com.idrsys.ailis.req.adapter.external.SalesServiceClient
 import com.idrsys.ailis.req.application.dto.query.PatientInfo
 import com.idrsys.ailis.req.application.dto.query.RefItemInfo
 import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
@@ -9,6 +8,7 @@ import com.idrsys.ailis.req.application.dto.request.tstRequest.*
 import com.idrsys.ailis.req.application.dto.response.RefItemResponse
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
 import com.idrsys.ailis.req.application.dto.response.TstRequestSaveResponse
+import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
 import com.idrsys.ailis.req.application.required.repository.patient.PatientRepository
 import com.idrsys.ailis.req.application.required.repository.patient.PatientHstCustomRepository
@@ -88,7 +88,7 @@ class TstRequestService(
     private val tstItemMapper: TstItemMapper,
     private val refItemMapper: RefItemMapper,
     private val tstRequestMapper: TstRequestMapper,
-    private val salesServiceClient: SalesServiceClient,
+    private val salesServiceClient: SalesServicePort,
     private val patientHstRepository: PatientHstRepository,
     private val tstItemHstRepository: TstItemHstRepository,
     private val spcmHstRepository: SpcmHstRepository,

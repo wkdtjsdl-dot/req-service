@@ -1,11 +1,10 @@
 package com.idrsys.ailis.req.adapter.web
 
-import com.idrsys.ailis.req.adapter.external.SalesServiceClient
-import com.idrsys.ailis.req.adapter.external.SalesServiceClientImpl
 import com.idrsys.ailis.req.application.dto.response.external.SalesExcelConfigResponse
 import com.idrsys.ailis.req.application.dto.response.external.SalesIfFieldInfoResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustBasicResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustCdNmAutoCompleteResponse
+import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.web.jwt.JwtProvider
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -22,8 +21,7 @@ import org.springframework.web.server.ServerWebExchange
 @RequestMapping("/api/rbs/custs")
 @Tag(name = "CustController", description = "고객 Controller (권한 기반 필터링)")
 class CustController(
-    private val salesServiceClient: SalesServiceClient,
-    private val salesServiceClientImpl: SalesServiceClientImpl
+    private val salesServiceClient: SalesServicePort
 ) {
 
     @GetMapping
@@ -53,7 +51,7 @@ class CustController(
     suspend fun getInterfaceConfigByCustCd(
         @PathVariable custCd: String
     ): SalesExcelConfigResponse? {
-        return salesServiceClientImpl.getInterfaceConfig(custCd)
+        return salesServiceClient.getInterfaceConfig(custCd)
     }
 
     @GetMapping("/by-cust-cd/{custCd}/excel-fields")
@@ -61,7 +59,7 @@ class CustController(
     fun getExcelFieldsByCustCd(
         @PathVariable custCd: String
     ): Flow<SalesIfFieldInfoResponse> {
-        return salesServiceClientImpl.getExcelFields(custCd)
+        return salesServiceClient.getExcelFields(custCd)
     }
 
     private fun extractAccessToken(exchange: ServerWebExchange): String? {

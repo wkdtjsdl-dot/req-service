@@ -1,9 +1,9 @@
 package com.idrsys.ailis.req.application.service
 
-import com.idrsys.ailis.req.adapter.external.SalesServiceClient
 import com.idrsys.ailis.req.application.dto.query.TstItemChargeUpdate
 import com.idrsys.ailis.req.application.dto.request.billing.BillingRecalcCommand
 import com.idrsys.ailis.req.application.dto.response.BillingRecalcResponse
+import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
 import com.idrsys.ailis.req.application.usecase.BillingRecalcUseCase
 import org.springframework.stereotype.Service
@@ -13,7 +13,7 @@ import java.math.BigDecimal
 @Service
 class BillingRecalcService(
     private val tstItemCustomRepository: TstItemCustomRepository,
-    private val salesServiceClient: SalesServiceClient
+    private val salesServiceClient: SalesServicePort
 ) : BillingRecalcUseCase {
 
     @Transactional

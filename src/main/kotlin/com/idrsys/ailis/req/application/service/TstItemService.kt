@@ -1,7 +1,5 @@
 package com.idrsys.ailis.req.application.service
 
-import com.idrsys.ailis.req.adapter.external.BaseServiceClient
-import com.idrsys.ailis.req.adapter.external.SalesServiceClient
 import com.idrsys.ailis.req.application.dto.query.TstItemListInfo
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
@@ -15,6 +13,8 @@ import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemResponse
+import com.idrsys.ailis.req.application.required.external.BaseServicePort
+import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.spcm.SpcmCustomRepository
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
 import com.idrsys.ailis.req.application.usecase.TstItemUseCase
@@ -34,8 +34,8 @@ class TstItemService(
     private val tstItemCustomRepository: TstItemCustomRepository,
     private val spcmCustomRepository: SpcmCustomRepository,
     private val tstItemMapper: TstItemMapper,
-    private val salesServiceClient: SalesServiceClient,
-    private val baseServiceClient: BaseServiceClient,
+    private val salesServiceClient: SalesServicePort,
+    private val baseServiceClient: BaseServicePort,
 ) : TstItemUseCase {
 
     // 검사의뢰등록, 검사의뢰조회 공통 inner 조회조건

@@ -1,13 +1,13 @@
 package com.idrsys.ailis.req.application.service
 
-import com.idrsys.ailis.req.adapter.external.BaseServiceClient
 import com.idrsys.ailis.req.application.dto.request.excelInfo.ExcelInfoSearchParam
 import com.idrsys.ailis.req.application.dto.request.excelInfo.ExcelProcessUploadCommand
 import com.idrsys.ailis.req.application.dto.response.ExcelInfoListResponse
 import com.idrsys.ailis.req.application.dto.response.ExcelProcessSummary
 import com.idrsys.ailis.req.application.dto.response.ExcelProcessUploadResponse
 import com.idrsys.ailis.req.application.dto.response.ExcelReqInfoRowResponse
-import com.idrsys.ailis.req.application.required.external.SalesServiceClient
+import com.idrsys.ailis.req.application.required.external.BaseServicePort
+import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.excelReqInfo.ExcelInfoRepository
 import com.idrsys.ailis.req.application.required.repository.excelReqInfo.ExcelReqInfoRepository
 import com.idrsys.ailis.req.application.usecase.ExcelInfoUseCase
@@ -29,8 +29,8 @@ import java.time.LocalDateTime
 class ExcelInfoService(
     private val excelInfoRepository: ExcelInfoRepository,
     private val excelReqInfoRepository: ExcelReqInfoRepository,
-    private val salesServiceClient: SalesServiceClient,
-    private val baseServiceClient: BaseServiceClient,
+    private val salesServiceClient: SalesServicePort,
+    private val baseServiceClient: BaseServicePort,
     private val excelParseService: ExcelParseService,
     private val excelTransformService: ExcelTransformService
 ) : ExcelInfoUseCase {

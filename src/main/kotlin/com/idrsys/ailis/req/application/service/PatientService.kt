@@ -1,7 +1,5 @@
 package com.idrsys.ailis.req.application.service
 
-import com.idrsys.ailis.req.adapter.external.BaseServiceClient
-import com.idrsys.ailis.req.adapter.external.SalesServiceClient
 import com.idrsys.ailis.req.application.dto.query.PatientHstListInfo
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
 import com.idrsys.ailis.req.application.dto.request.patient.PatientHstSearchParam
@@ -10,6 +8,8 @@ import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
 import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
 import com.idrsys.ailis.req.application.dto.response.PatientHstListResponse
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
+import com.idrsys.ailis.req.application.required.external.BaseServicePort
+import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
 import com.idrsys.ailis.req.application.required.repository.patient.PatientHstCustomRepository
 import com.idrsys.ailis.req.application.required.repository.patient.PatientRepository
@@ -28,8 +28,8 @@ class PatientService(
     private val patientCustomRepository: PatientCustomRepository,
     private val patientHstCustomRepository: PatientHstCustomRepository,
     private val patientRepository: PatientRepository,
-    private val baseServiceClient: BaseServiceClient,
-    private val salesServiceClient: SalesServiceClient,
+    private val baseServiceClient: BaseServicePort,
+    private val salesServiceClient: SalesServicePort,
     private val patientMapper: PatientMapper,
     private val patientHstMapper: PatientHstMapper
 ) : PatientUseCase {

@@ -619,6 +619,7 @@ class TstItemCustomRepositoryImpl(
         closingUser: String
     ): Int {
         val now = LocalDateTime.now()
+        val exchangeRate = stndExrt ?: BigDecimal.ONE
 
         // Subquery to get tst_item_ids that match the criteria
         val subquery = dslContext.select(RBS_TST_ITEM.TST_ITEM_ID)
@@ -635,11 +636,11 @@ class TstItemCustomRepositoryImpl(
         var updateBuilder = dslContext.update(RBS_TST_ITEM)
             .set(RBS_TST_ITEM.CLOSING_CD, "CLCD_Y")
             .set(RBS_TST_ITEM.CLOSING_DTIME, now)
-            .set(RBS_TST_ITEM.CLOSING_SUPVAL, RBS_TST_ITEM.SUPVAL )
-            .set(RBS_TST_ITEM.CLOSING_ADDTAX, RBS_TST_ITEM.ADDTAX)
-            .set(RBS_TST_ITEM.CLOSING_DEMAND_CHARGE, RBS_TST_ITEM.DEMAND_CHARGE)
+            .set(RBS_TST_ITEM.CLOSING_SUPVAL, RBS_TST_ITEM.SUPVAL.mul(exchangeRate))
+            .set(RBS_TST_ITEM.CLOSING_ADDTAX, RBS_TST_ITEM.ADDTAX.mul(exchangeRate))
+            .set(RBS_TST_ITEM.CLOSING_DEMAND_CHARGE, RBS_TST_ITEM.DEMAND_CHARGE.mul(exchangeRate))
             .set(RBS_TST_ITEM.EXRT_ID, exrtId)
-            .set(RBS_TST_ITEM.EXRT_PRICE, stndExrt)
+            .set(RBS_TST_ITEM.EXRT_PRICE, exchangeRate)
             .set(RBS_TST_ITEM.CLOSING_USER, closingUser)
             .set(RBS_TST_ITEM.UPDATER, closingUser)
             .set(RBS_TST_ITEM.UPDATE_DTIME, now)

@@ -697,7 +697,13 @@ class TstItemCustomRepositoryImpl(
             .where(RBS_TST_ITEM.TST_ITEM_ID.`in`(subquery))
 
         var sql = databaseClient.sql(query.sql)
-        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+        query.bindValues.forEachIndexed { i, v ->
+            sql = if (v == null) {
+                sql.bindNull(i, Any::class.java)
+            } else {
+                sql.bind(i, v)
+            }
+        }
 
         return sql.fetch().rowsUpdated().awaitSingle().toInt()
     }

@@ -100,10 +100,8 @@ interface TstItemCustomRepository {
         directAcctCd: String,
         startDt: LocalDate,
         endDt: LocalDate,
-        closingSupval: BigDecimal,
-        closingAddtax: BigDecimal,
-        closingDemandCharge: BigDecimal,
         exrtId: Long?,
+        stndExrt: BigDecimal?,
         closingMemo: String?,
         closingUser: String
     ): Int

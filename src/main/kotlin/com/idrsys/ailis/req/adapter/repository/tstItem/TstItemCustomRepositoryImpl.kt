@@ -613,10 +613,8 @@ class TstItemCustomRepositoryImpl(
         directAcctCd: String,
         startDt: LocalDate,
         endDt: LocalDate,
-        closingSupval: BigDecimal,
-        closingAddtax: BigDecimal,
-        closingDemandCharge: BigDecimal,
         exrtId: Long?,
+        stndExrt: BigDecimal?,
         closingMemo: String?,
         closingUser: String
     ): Int {
@@ -637,9 +635,11 @@ class TstItemCustomRepositoryImpl(
         var updateBuilder = dslContext.update(RBS_TST_ITEM)
             .set(RBS_TST_ITEM.CLOSING_CD, "CLCD_Y")
             .set(RBS_TST_ITEM.CLOSING_DTIME, now)
-            .set(RBS_TST_ITEM.CLOSING_SUPVAL, closingSupval)
-            .set(RBS_TST_ITEM.CLOSING_ADDTAX, closingAddtax)
-            .set(RBS_TST_ITEM.CLOSING_DEMAND_CHARGE, closingDemandCharge)
+            .set(RBS_TST_ITEM.CLOSING_SUPVAL, RBS_TST_ITEM.SUPVAL )
+            .set(RBS_TST_ITEM.CLOSING_ADDTAX, RBS_TST_ITEM.ADDTAX)
+            .set(RBS_TST_ITEM.CLOSING_DEMAND_CHARGE, RBS_TST_ITEM.DEMAND_CHARGE)
+            .set(RBS_TST_ITEM.EXRT_ID, exrtId)
+            .set(RBS_TST_ITEM.EXRT_PRICE, stndExrt)
             .set(RBS_TST_ITEM.CLOSING_USER, closingUser)
             .set(RBS_TST_ITEM.UPDATER, closingUser)
             .set(RBS_TST_ITEM.UPDATE_DTIME, now)
@@ -689,6 +689,7 @@ class TstItemCustomRepositoryImpl(
             .setNull(RBS_TST_ITEM.CLOSING_DEMAND_CHARGE)
             .setNull(RBS_TST_ITEM.CLOSING_USER)
             .setNull(RBS_TST_ITEM.EXRT_ID)
+            .setNull(RBS_TST_ITEM.EXRT_PRICE)
             .setNull(RBS_TST_ITEM.CLOSING_MEMO)
             .set(RBS_TST_ITEM.UPDATER, updater)
             .set(RBS_TST_ITEM.UPDATE_DTIME, now)

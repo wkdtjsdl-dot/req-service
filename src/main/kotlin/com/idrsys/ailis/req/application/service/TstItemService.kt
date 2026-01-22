@@ -224,10 +224,8 @@ class TstItemService(
             directAcctCd = request.directAcctCd,
             startDt = request.startDt,
             endDt = request.endDt,
-            closingSupval = request.closingSupval,
-            closingAddtax = request.closingAddtax,
-            closingDemandCharge = request.closingDemandCharge,
             exrtId = request.exrtId,
+            stndExrt = request.stndExrt,
             closingMemo = request.closingMemo,
             closingUser = closingUser
         )

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.WebClient
 import org.springframework.web.reactive.function.client.awaitBody
 import org.springframework.web.reactive.function.client.WebClientResponseException
+import org.springframework.web.reactive.function.client.awaitBodilessEntity
 import org.springframework.web.reactive.function.client.bodyToFlux
 
 @Component
@@ -195,29 +196,44 @@ class BaseServiceClient(
     override suspend fun getAttachedFilesByGroupId(groupId: String): List<BaseAttachedFileResponse>? {
         return try {
             client.get()
-                .uri("/api/inner/attachements/by-groupid/{groupId}", groupId)
+                .uri("/api/inner/attachments/by-groupid/{groupId}", groupId)
                 .retrieve()
                 .awaitBody<List<BaseAttachedFileResponse>>()
         } catch (ex: Exception) {
             null
         }
     }
-
-    /**
-     * 첨부파일 다운로드 (바이트 배열로 반환)
-     */
-    override suspend fun downloadFile(attachedFileId: String): ByteArray {
-        return client.get()
-            .uri("/api/inner/attachements/download/{id}", attachedFileId)
-            .retrieve()
-            .bodyToFlux<org.springframework.core.io.buffer.DataBuffer>()
-            .let { DataBufferUtils.join(it) }
-            .awaitSingle()
-            .let { buffer ->
-                val bytes = ByteArray(buffer.readableByteCount())
-                buffer.read(bytes)
-                DataBufferUtils.release(buffer)
-                bytes
+        /**
+         * 첨부파일 다운로드 (바이트 배열로 반환)
+         */
+        override suspend fun downloadFile(attachedFileId: String): ByteArray {
+            return client.get()
+                .uri("/api/inner/attachments/download/{id}", attachedFileId)
+                .retrieve()
+                .bodyToFlux<org.springframework.core.io.buffer.DataBuffer>()
+                .let { DataBufferUtils.join(it) }
+                .awaitSingle()
+                .let { buffer ->
+                    val bytes = ByteArray(buffer.readableByteCount())
+                    buffer.read(bytes)
+                    DataBufferUtils.release(buffer)
+                    bytes
+                }
+        }
+            /**
+             * 첨부파일 그룹 삭제 (논리적 삭제)
+             */
+            override suspend fun logicallyDeleteAttachedFileGroup(groupId: String) {
+                try {
+                    client.delete()
+                        .uri("/api/inner/attachments/groups/{groupId}", groupId) // Corrected 'attachements' to 'attachments'
+                        .retrieve()
+                        .awaitBodilessEntity()
+                } catch (ex: Exception) {
+                    println("Error logically deleting attached file group $groupId from base-service: ${ex.message}")
+                    throw ex
+                }
             }
-    }
-}
+        }
+        
+    

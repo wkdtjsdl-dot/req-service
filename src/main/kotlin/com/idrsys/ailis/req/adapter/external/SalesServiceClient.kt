@@ -48,7 +48,7 @@ class SalesServiceClient(
         return try {
             client.get()
                 .uri { uriBuilder ->
-                    val builder = uriBuilder.path("/api/inner/custs")
+                    val builder = uriBuilder.path("/api/inner/custs/my")
                     custCdNm?.let { builder.queryParam("custCdNm", it) }
                     bzoffiCd?.let { builder.queryParam("bzoffiCd", it) }
                     custCds?.takeIf { it.isNotEmpty() }?.forEach { custCd ->

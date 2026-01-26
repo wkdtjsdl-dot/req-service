@@ -7,7 +7,9 @@ import org.springframework.data.repository.kotlin.CoroutineCrudRepository
 import org.springframework.stereotype.Repository
 
 @Repository
-interface ExcelReqInfoDataRepository : CoroutineCrudRepository<ExcelReqInfo, String>
+interface ExcelReqInfoDataRepository : CoroutineCrudRepository<ExcelReqInfo, String> {
+    suspend fun deleteByExcelInfoId(excelInfoId: String): Int
+}
 
 @Repository
 class ExcelReqInfoRepositoryImpl(
@@ -28,5 +30,9 @@ class ExcelReqInfoRepositoryImpl(
 
     override suspend fun deleteById(id: String) {
         return excelReqInfoDataRepository.deleteById(id)
+    }
+
+    override suspend fun deleteByExcelInfoId(excelInfoId: String): Int {
+        return excelReqInfoDataRepository.deleteByExcelInfoId(excelInfoId)
     }
 }

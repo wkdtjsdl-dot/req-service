@@ -112,4 +112,15 @@ class ExcelInfo(
         this.updater = updater
         this.updateDtime = LocalDateTime.now()
     }
+
+    /**
+     * 의뢰 생성 완료 상태로 업데이트
+     */
+    fun markAsReqCreated(creatorId: String) {
+        this.reqCreateYn = true
+        this.reqCreateDtime = LocalDateTime.now()
+        this.reqCreatorId = creatorId
+        this.updater = creatorId
+        this.updateDtime = LocalDateTime.now()
+    }
 }

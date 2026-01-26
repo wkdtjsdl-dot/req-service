@@ -1,11 +1,14 @@
 package com.idrsys.ailis.req.application.service
 
+import com.idrsys.ailis.req.application.dto.request.excelInfo.ExcelInfoDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.excelInfo.ExcelInfoSearchParam
 import com.idrsys.ailis.req.application.dto.request.excelInfo.ExcelProcessUploadCommand
+import com.idrsys.ailis.req.application.dto.response.ExcelInfoDeleteResponse
 import com.idrsys.ailis.req.application.dto.response.ExcelInfoListResponse
 import com.idrsys.ailis.req.application.dto.response.ExcelProcessSummary
 import com.idrsys.ailis.req.application.dto.response.ExcelProcessUploadResponse
 import com.idrsys.ailis.req.application.dto.response.ExcelReqInfoRowResponse
+import com.idrsys.ailis.req.application.dto.response.SkippedItem
 import com.idrsys.ailis.req.application.required.external.BaseServicePort
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.excelReqInfo.ExcelInfoRepository
@@ -16,6 +19,7 @@ import com.idrsys.ailis.req.domain.model.ExcelReqInfo
 import com.idrsys.web.exception.UserDefinedException
 import io.r2dbc.postgresql.codec.Json
 import kotlinx.coroutines.flow.toList
+import org.slf4j.LoggerFactory
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
@@ -34,6 +38,8 @@ class ExcelInfoService(
     private val excelParseService: ExcelParseService,
     private val excelTransformService: ExcelTransformService
 ) : ExcelInfoUseCase {
+
+    private val log = LoggerFactory.getLogger(javaClass)
 
     override suspend fun getExcelInfoPage(searchParam: ExcelInfoSearchParam, pageable: Pageable): Page<ExcelInfoListResponse> {
         // TODO: Implement after creating ExcelInfoCustomRepository and ExcelInfoMapper
@@ -130,6 +136,48 @@ class ExcelInfoService(
                     payload = info.getPayloadAsString()
                 )
             }
+        )
+    }
+
+    @Transactional
+    override suspend fun deleteExcelInfos(command: ExcelInfoDeleteCommand): ExcelInfoDeleteResponse {
+        val deletedIds = mutableListOf<String>()
+        val skippedItems = mutableListOf<SkippedItem>()
+        val fileGroupIdsToDelete = mutableListOf<String>()
+
+        // 1. 삭제/스킵 대상 분류
+        for (excelInfoId in command.excelInfoIds) {
+            val excelInfo = excelInfoRepository.findById(excelInfoId) ?: continue
+
+            if (excelInfo.reqCreateYn) {
+                skippedItems.add(SkippedItem(excelInfoId, "이미 의뢰등록된 파일입니다."))
+            } else {
+                deletedIds.add(excelInfoId)
+                excelInfo.atchFileGrupId?.let { fileGroupIdsToDelete.add(it) }
+            }
+        }
+
+        // 2. DB 데이터 삭제 (A 트랜잭션)
+        for (excelInfoId in deletedIds) {
+            excelReqInfoRepository.deleteByExcelInfoId(excelInfoId)
+            excelInfoRepository.deleteById(excelInfoId)
+        }
+
+        // 3. 물리 파일 삭제 (B 트랜잭션 - 외부 호출)
+        // A 트랜잭션이 성공적으로 커밋된 후에 실행됨
+        // 여기서 에러 발생해도 롤백되지 않음 (계획대로)
+        for (groupId in fileGroupIdsToDelete) {
+            try {
+                baseServiceClient.logicallyDeleteAttachedFileGroup(groupId)
+            } catch (e: Exception) {
+                log.warn("첨부 파일 그룹($groupId) 논리적 삭제 실패: ${e.message}", e)
+            }
+        }
+
+        return ExcelInfoDeleteResponse(
+            deletedCount = deletedIds.size,
+            skippedCount = skippedItems.size,
+            skippedItems = skippedItems
         )
     }
 }

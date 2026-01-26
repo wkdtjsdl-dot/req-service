@@ -15,4 +15,11 @@ interface PatientCustomRepository {
     suspend fun findPatientsByTstReqDtAndTstReqNoPairs(pairs: List<Pair<LocalDate, Long>>): List<PatientInfo>
     suspend fun findPatientDetailById(id: String): PatientDetail?
     suspend fun findPatientEntityByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): Patient?
+    /**
+     * 특정 의뢰일자의 최대 의뢰번호를 조회
+     * @param tstReqDt 의뢰일자
+     * @return 최대 의뢰번호 (없으면 null)
+     * @deprecated ReqNoMstRepository.getNextTstReqNo()를 사용하세요. 영업소별 채번으로 변경되었습니다.
+     */
+    suspend fun findMaxTstReqNoByTstReqDt(tstReqDt: LocalDate): Long?
 }

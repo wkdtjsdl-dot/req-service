@@ -1,13 +1,18 @@
 package com.idrsys.ailis.req.adapter.web
 
 import com.idrsys.ailis.req.application.dto.query.ExcelReqInfoRowInfo
+import com.idrsys.ailis.req.application.dto.request.excelReqInfo.ExcelReqInfoRegisterCommand
 import com.idrsys.ailis.req.application.dto.request.excelReqInfo.ExcelReqInfoSearchParam
 import com.idrsys.ailis.req.application.dto.response.ExcelInfoResponse
 import com.idrsys.ailis.req.application.dto.response.ExcelReqInfoListResponse
+import com.idrsys.ailis.req.application.dto.response.TstRequestSaveResponse
 import com.idrsys.ailis.req.application.usecase.ExcelReqInfoUseCase
+import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
+import com.idrsys.web.annotation.JwtAuthorization
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag
+import jakarta.validation.Valid
 import kotlinx.coroutines.flow.Flow
 import org.springdoc.core.annotations.ParameterObject
 import org.springframework.data.domain.Page
@@ -15,6 +20,8 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PageableDefault
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
@@ -48,5 +55,14 @@ class ExcelReqInfoController(
         @PathVariable excelInfoId: String
     ): List<ExcelReqInfoRowInfo> {
         return excelReqInfoUseCase.getRowsByExcelInfoId(excelInfoId)
+    }
+
+    @PostMapping("/register")
+    @Operation(summary = "registerExcelRequest", description = "엑셀 의뢰 등록 (확정)")
+    suspend fun registerExcelRequest(
+        @Valid @RequestBody command: ExcelReqInfoRegisterCommand,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
+    ): TstRequestSaveResponse {
+        return excelReqInfoUseCase.registerExcelRequest(command, auth.adminId)
     }
 }

@@ -8,4 +8,5 @@ interface ExcelReqInfoRepository {
     suspend fun saveAll(excelReqInfos: List<ExcelReqInfo>): Flow<ExcelReqInfo>
     suspend fun findById(id: String): ExcelReqInfo?
     suspend fun deleteById(id: String)
+    suspend fun deleteByExcelInfoId(excelInfoId: String): Int
 }

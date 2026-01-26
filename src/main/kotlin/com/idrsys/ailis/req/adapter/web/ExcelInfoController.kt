@@ -1,7 +1,9 @@
 package com.idrsys.ailis.req.adapter.web
 
+import com.idrsys.ailis.req.application.dto.request.excelInfo.ExcelInfoDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.excelInfo.ExcelInfoSearchParam
 import com.idrsys.ailis.req.application.dto.request.excelInfo.ExcelProcessUploadCommand
+import com.idrsys.ailis.req.application.dto.response.ExcelInfoDeleteResponse
 import com.idrsys.ailis.req.application.dto.response.ExcelInfoListResponse
 import com.idrsys.ailis.req.application.dto.response.ExcelProcessUploadResponse
 import com.idrsys.ailis.req.application.usecase.ExcelInfoUseCase
@@ -13,6 +15,7 @@ import org.springdoc.core.annotations.ParameterObject
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PageableDefault
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -42,5 +45,13 @@ class ExcelInfoController(
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ): ExcelProcessUploadResponse {
         return excelInfoUseCase.processUpload(command, auth.adminId)
+    }
+
+    @PostMapping("/delete")
+    @Operation(summary = "deleteExcelInfos", description = "엑셀 정보 및 파일 삭제")
+    suspend fun deleteExcelInfos(
+        @RequestBody command: ExcelInfoDeleteCommand
+    ): ExcelInfoDeleteResponse {
+        return excelInfoUseCase.deleteExcelInfos(command)
     }
 }

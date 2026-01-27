@@ -9,6 +9,7 @@ import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCom
 import com.idrsys.ailis.req.application.dto.response.ExcelInfoResponse
 import com.idrsys.ailis.req.application.dto.response.ExcelReqInfoListResponse
 import com.idrsys.ailis.req.application.dto.response.TstRequestSaveResponse
+import com.idrsys.ailis.req.application.required.external.BaseServicePort
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.excelReqInfo.ExcelInfoRepository
 import com.idrsys.ailis.req.application.required.repository.excelReqInfo.ExcelReqInfoCustomRepository
@@ -33,6 +34,7 @@ class ExcelReqInfoService(
     private val excelInfoMapper: ExcelInfoMapper,
     private val reqNoMstRepository: ReqNoMstRepository,
     private val salesServicePort: SalesServicePort,
+    private val baseServicePort: BaseServicePort,
     private val tstRequestUseCase: TstRequestUseCase,
     private val excelInfoRepository: ExcelInfoRepository
 ) : ExcelReqInfoUseCase {
@@ -60,11 +62,17 @@ class ExcelReqInfoService(
         val bzoffiCd = custInfo?.bzoffiCd
             ?: throw UserDefinedException("BZOFFI_CD_NOT_FOUND", "고객(${command.custCd})의 영업소코드를 찾을 수 없습니다.")
 
-        // 2. 의뢰번호 채번 (영업소별/일자별)
-        val tstReqDt = LocalDate.now()
-        val tstReqNo = reqNoMstRepository.getNextTstReqNo(tstReqDt, bzoffiCd)
+        // 2. 부서 정보에서 영업소 3자리 코드 조회
+        val dept = baseServicePort.findDepartmentById(bzoffiCd)
+            ?: throw UserDefinedException("DEPT_NOT_FOUND", "부서($bzoffiCd)를 찾을 수 없습니다.")
+        val branchBcd = dept.branchBcd
+            ?: throw UserDefinedException("BRANCH_BCD_NOT_FOUND", "부서($bzoffiCd)의 영업소 3자리 코드를 찾을 수 없습니다.")
 
-        // 3. TstRequestSaveCommand 생성 (하드코딩 값 포함)
+        // 3. 의뢰번호 채번 (영업소별/일자별)
+        val tstReqDt = LocalDate.now()
+        val tstReqNo = reqNoMstRepository.getNextTstReqNo(tstReqDt, branchBcd)
+
+        // 4. TstRequestSaveCommand 생성 (하드코딩 값 포함)
         val saveCommand = TstRequestSaveCommand(
             custCd = command.custCd,
             directAcctCd = command.directAcctCd,
@@ -102,10 +110,10 @@ class ExcelReqInfoService(
             hstMemo = "엑셀의뢰등록"
         )
 
-        // 4. 의뢰 서비스 호출
+        // 5. 의뢰 서비스 호출
         val result = tstRequestUseCase.saveTstRequest(saveCommand, creator)
 
-        // 5. 엑셀 파일 정보 업데이트
+        // 6. 엑셀 파일 정보 업데이트
         val excelInfo = excelInfoRepository.findById(command.excelInfoId)
             ?: throw IllegalArgumentException("ExcelInfo not found: ${command.excelInfoId}")
         excelInfo.markAsReqCreated(creator)

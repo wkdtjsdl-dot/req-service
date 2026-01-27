@@ -179,25 +179,4 @@ class PatientCustomRepositoryImpl(
             .one()
             .awaitSingleOrNull()
     }
-
-    override suspend fun findMaxTstReqNoByTstReqDt(tstReqDt: LocalDate): Long? {
-        val query =
-            dslContext.select(
-                DSL.`when`(DSL.max(RBS_PATIENT.TST_REQ_NO).isNull,
-                    DSL.inline(1_000_001L)
-                ).otherwise(
-                    DSL.max(RBS_PATIENT.TST_REQ_NO).plus(DSL.inline(1L))
-                )
-            )
-                .from(RBS_PATIENT)
-                .where(RBS_PATIENT.TST_REQ_DT.eq(tstReqDt))
-
-        var sql = databaseClient.sql(query.sql)
-        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
-
-        return sql
-            .map { row, _ -> row.get(0, java.lang.Long::class.java)?.toLong() }
-            .one()
-            .awaitSingleOrNull()
-    }
 }

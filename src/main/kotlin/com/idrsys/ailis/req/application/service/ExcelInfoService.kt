@@ -42,7 +42,6 @@ class ExcelInfoService(
     private val log = LoggerFactory.getLogger(javaClass)
 
     override suspend fun getExcelInfoPage(searchParam: ExcelInfoSearchParam, pageable: Pageable): Page<ExcelInfoListResponse> {
-        // TODO: Implement after creating ExcelInfoCustomRepository and ExcelInfoMapper
         return PageImpl(emptyList(), pageable, 0)
     }
 
@@ -150,7 +149,7 @@ class ExcelInfoService(
             val excelInfo = excelInfoRepository.findById(excelInfoId) ?: continue
 
             if (excelInfo.reqCreateYn) {
-                skippedItems.add(SkippedItem(excelInfoId, "이미 의뢰등록된 파일입니다."))
+                skippedItems.add(SkippedItem(excelInfo.uploadFileNm,  "이미 의뢰등록된 파일입니다."))
             } else {
                 deletedIds.add(excelInfoId)
                 excelInfo.atchFileGrupId?.let { fileGroupIdsToDelete.add(it) }

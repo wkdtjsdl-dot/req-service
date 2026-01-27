@@ -466,6 +466,7 @@ class TstItemCustomRepositoryImpl(
             RBS_TST_ITEM.STND_PRICE,
             RBS_TST_ITEM.SUPVAL,
             RBS_TST_ITEM.CRCY_CD,
+            RBS_TST_ITEM.EXRT_PRICE,
             RBS_TST_ITEM.CLOSING_SUPVAL,
             RBS_TST_ITEM.CLOSING_ADDTAX,
             RBS_TST_ITEM.CLOSING_DEMAND_CHARGE.`as`("closing_special_charge"),

@@ -35,6 +35,7 @@ internal fun Map<String, Any>.toBillingRequestDetail(): BillingRequestDetail {
         stndPrice = stndPrice,
         supval = (this["supval"] as Number).let { BigDecimal(it.toString()) },
         crcyCd = this["crcy_cd"] as? String,
+        exrtPrice = (this["exrt_price"] as? Number)?.let { BigDecimal(it.toString()) },
         closingSupval = (this["closing_supval"] as? Number)?.let { BigDecimal(it.toString()) },
         closingAddtax = (this["closing_addtax"] as? Number)?.let { BigDecimal(it.toString()) },
         closingSpecialCharge = closingSpecialCharge,

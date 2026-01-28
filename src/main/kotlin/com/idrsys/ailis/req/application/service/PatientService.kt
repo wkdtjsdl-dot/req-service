@@ -1,11 +1,15 @@
 package com.idrsys.ailis.req.application.service
 
+import com.idrsys.ailis.req.application.dto.query.PatientDocumentStatusInfo
 import com.idrsys.ailis.req.application.dto.query.PatientHstListInfo
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
+import com.idrsys.ailis.req.application.dto.request.patient.PatientDocumentSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientHstSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
 import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
+import com.idrsys.ailis.req.application.dto.response.PatientDocumentFileDto
+import com.idrsys.ailis.req.application.dto.response.PatientDocumentStatusResponse
 import com.idrsys.ailis.req.application.dto.response.PatientHstListResponse
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import com.idrsys.ailis.req.application.required.external.BaseServicePort
@@ -150,6 +154,51 @@ class PatientService(
         }
     }
 
+    private suspend fun enrichPatientDocumentStatusWithCustInfo(
+        patients: List<PatientDocumentStatusInfo>
+    ): List<PatientDocumentStatusInfo> {
+        if (patients.isEmpty()) return emptyList()
+
+        // 환자 테이블 directAcctCd,custCd unique list
+        val allCustCds = (patients.map { it.directAcctCd } + patients.map { it.custCd }).distinct()
+
+        // 조회된 unique 값들의 nm 치환용으로 재호출
+        val custResponses = if (allCustCds.isNotEmpty()) {
+            salesServiceClient.getCustList(custCds = allCustCds) ?: emptyList()
+        } else {
+            emptyList()
+        }
+
+        // sals-service cust_mst custCd-custNm 맵핑
+        val custMap = custResponses.associate { it.custCd to it.custNm }
+
+        // sals-service cust_mst bzoffiCd list 추출
+        val bzoffiCds = custResponses.mapNotNull { it.bzoffiCd }.distinct()
+
+        // base-service deptCd-deptNm 맵핑
+        val bzoffiMap = if (bzoffiCds.isNotEmpty()) {
+            baseServiceClient.getDepartmentsByIds(bzoffiCds)
+                ?.associate { it.deptCd to it.deptNm }  // Map: bzoffiCd -> bzoffiNm (deptNm)
+                ?: emptyMap()
+        } else {
+            emptyMap()
+        }
+
+        // sals-service cust_mst cust_cd - bzoffiCd 맵핑
+        val custBzoffiMap = custResponses.associate { it.custCd to it.bzoffiCd }
+
+        // directAcctCd -> directAcctNm, custCd -> custNm, and bzoffiCd -> bzoffiNm 치환
+        return patients.map { patient ->
+            val bzoffiCd = custBzoffiMap[patient.custCd]
+            patient.copy(
+                directAcctNm = custMap[patient.directAcctCd],
+                custNm = custMap[patient.custCd],
+                bzoffiCd = bzoffiCd,
+                bzoffiNm = bzoffiCd?.let { bzoffiMap[it] }
+            )
+        }
+    }
+
     @Transactional(readOnly = true)
     override suspend fun getPatientList(searchParam: PatientSearchParam): List<PatientListResponse> {
         val finalSearchParam = enrichSearchParamWithCustCds(searchParam)
@@ -210,6 +259,38 @@ class PatientService(
         patient.updateAtchFileGrupId(fileGroupId, updater)
         patientRepository.save(patient)
         return patientId
+    }
+
+    @Transactional(readOnly = true)
+    override suspend fun getPatientDocumentStatusPage(
+        searchParam: PatientDocumentSearchParam,
+        pageable: Pageable
+    ): Page<PatientDocumentStatusResponse> {
+        val total = patientCustomRepository.countPatientDocumentStatus(searchParam)
+        if (total == 0L) return PageImpl(emptyList(), pageable, 0)
+
+        val patients = patientCustomRepository.findPatientDocumentStatus(searchParam, pageable)
+        val enrichedPatients = enrichPatientDocumentStatusWithCustInfo(patients)
+
+        val fileGroupIds = enrichedPatients.mapNotNull { it.atchFileGrupId }
+        val fileGroups = if (fileGroupIds.isNotEmpty()) {
+            baseServiceClient.getAttachedFilesByGroupList(fileGroupIds) ?: emptyList()
+        } else {
+            emptyList()
+        }
+        val fileGroupMap = fileGroups.associate { it.atchFileGrupId to it.files }
+
+        val responses = enrichedPatients.map { patient ->
+            val response = patientMapper.toPatientDocumentStatusResponse(patient)
+            val files = fileGroupMap[patient.atchFileGrupId]
+            response.copy(files = files?.map { PatientDocumentFileDto(it.atchFileId, it.addInfoCd) } ?: emptyList())
+        }
+
+        return PageImpl(
+            responses,
+            pageable,
+            total
+        )
     }
 
     // Hst

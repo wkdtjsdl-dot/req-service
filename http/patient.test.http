@@ -90,3 +90,27 @@ Content-Type: application/json
 Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 
+
+### 수진자 별 동의서 의뢰서 조회
+GET {{api-service}}/api/req/rbs/patients/document-status?
+    startTstReqDt=2025-11-06
+    &endTstReqDt=2026-01-28
+    &startTstReqNo=
+    &endTstReqNo=
+    &reqRegYn=
+    &agmtRegYn=
+    &page=0
+    &size=15
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
+
+### 파일목록 그룹 리스트 inner 조회
+GET {{base-service}}/api/inner/attachments/group-list?
+    groupList=9f732a9b-4cd0-4c9d-8ceb-1d82414e8caf,
+    52c66a78-cfcd-4b7e-a4a7-0c49fc2979ba,
+    00b06fbb-42e1-43df-928d-98937a195146,
+    2cf41068-d048-403b-ae0c-c786962e0c64
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}

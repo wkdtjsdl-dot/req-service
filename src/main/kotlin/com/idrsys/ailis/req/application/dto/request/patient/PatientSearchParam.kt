@@ -42,3 +42,12 @@ data class PatientHstSearchParam(
     val startWorkDt: String? = null,    // 삭제일자 시작
     val endWorkDt: String? = null,      // 삭제일자 종료
 )
+
+data class PatientDocumentSearchParam (
+    val startTstReqDt: String? = null,          // 의뢰 일자 시작
+    val endTstReqDt: String? = null,            // 의뢰 일자 종료
+    val startTstReqNo: Long? = null,            // 의뢰 번호 시작
+    val endTstReqNo: Long? = null,              // 의뢰 번호 종료
+    val reqRegYn: Boolean? = null,              // 의뢰서 도착 여부
+    val agmtRegYn: Boolean? = null,             // 동의서 도착 여부
+)

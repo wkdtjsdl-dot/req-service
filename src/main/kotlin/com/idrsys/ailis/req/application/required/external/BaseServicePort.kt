@@ -1,10 +1,6 @@
 package com.idrsys.ailis.req.application.required.external
 
-import com.idrsys.ailis.req.application.dto.response.inner.BaseAttachedFileResponse
-import com.idrsys.ailis.req.application.dto.response.inner.BaseDepartmentResponse
-import com.idrsys.ailis.req.application.dto.response.inner.BaseSysCodeResponse
-import com.idrsys.ailis.req.application.dto.response.inner.BaseUserAutoCompleteResponse
-import com.idrsys.ailis.req.application.dto.response.inner.BaseUserResponse
+import com.idrsys.ailis.req.application.dto.response.inner.*
 
 interface BaseServicePort {
     suspend fun getUser(userId: String?): BaseUserResponse?
@@ -19,6 +15,7 @@ interface BaseServicePort {
     suspend fun getAttachedFile(attachedFileId: String): BaseAttachedFileResponse?
     suspend fun getAttachedFilesByIds(ids: List<String>): List<BaseAttachedFileResponse>?
     suspend fun getAttachedFilesByGroupId(groupId: String): List<BaseAttachedFileResponse>?
+    suspend fun getAttachedFilesByGroupList(groupList: List<String>): List<AttachedFileGroupResponse>?
     suspend fun downloadFile(attachedFileId: String): ByteArray
     suspend fun logicallyDeleteAttachedFileGroup(groupId: String)
 }

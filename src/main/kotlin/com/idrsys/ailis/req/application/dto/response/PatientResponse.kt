@@ -87,3 +87,27 @@ data class PatientHstListResponse(
     val workDtime: LocalDateTime // 생성일시
 )
 
+data class PatientDocumentStatusResponse(
+    val tstReqDivCd: String?,           // 의뢰 구분 코드 (RQDV)
+    val tstReqStatCd: String?,          // 의뢰 상태 코드 (RQST_S)
+    val tstReqDt: String?,              // 의뢰일자
+    val tstReqNo: String?,              // 의뢰번호
+    val patientId: String,              // 수진자 고유 id
+    val patNm: String?,                 // 수진자명
+    val custCd: String?,                // 고객코드
+    val custNm: String?,                // 고객명
+    val directAcctCd: String?,          // 직접거래처 코드
+    val directAcctNm: String?,          // 직접거래처 명
+    val bzoffiCd: String?,              // 영업소 코드
+    val bzoffiNm: String?,              // 영업소명
+    val atchFileGrupId: String?,       // 첨부파일그룹아이디
+    val reqRegYn: Boolean?,          // 의뢰서 유무
+    val agmtRegYn: Boolean?,         // 동의서 유무
+    val files: List<PatientDocumentFileDto> = emptyList()
+)
+
+data class PatientDocumentFileDto(
+    val atchFileId: String,            // 첨부파일아이디
+    val addInfoCd: String             // 파일유형코드 (동의서, 의뢰서)
+)
+

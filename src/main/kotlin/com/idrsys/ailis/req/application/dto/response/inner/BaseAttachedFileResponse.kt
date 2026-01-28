@@ -22,3 +22,13 @@ data class BaseAttachedFileResponse(
     val updater: String,
     val updateDtime: LocalDateTime
 )
+
+data class AttachedFileGroupResponse(
+    val atchFileGrupId: String,
+    val files: List<PatientAttachedFileResponse>
+)
+
+data class PatientAttachedFileResponse(
+    val atchFileId: String,
+    val addInfoCd: String
+)

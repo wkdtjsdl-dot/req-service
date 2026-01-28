@@ -112,3 +112,27 @@ data class PatientHstListInfo(
     val hstMemo: String?,       // 이력메모
     val workDtime: LocalDateTime    // 삭제일자
 )
+
+data class PatientDocumentStatusInfo(
+    val tstReqDivCd: String?,
+    val tstReqStatCd: String?,
+    val tstReqDt: String?,
+    val tstReqNo: String?,
+    val patientId: String,
+    val patNm: String?,
+    val custCd: String,
+    val custNm: String?,
+    val directAcctCd: String,
+    val directAcctNm: String?,
+    val bzoffiCd: String?,
+    val bzoffiNm: String?,
+    val atchFileGrupId: String?,
+    val reqRegYn: Boolean?,
+    val agmtRegYn: Boolean?,
+    val files: List<PatientDocumentFileInfo>? = emptyList()
+)
+
+data class PatientDocumentFileInfo(
+    val atchFileId: String?,
+    val fileType: String?
+)

@@ -191,6 +191,26 @@ class BaseServiceClient(
     }
 
     /**
+     * 첨부파일 그룹 리스트로 파일 목록 조회
+     */
+    override suspend fun getAttachedFilesByGroupList(groupList: List<String>): List<AttachedFileGroupResponse>? {
+        if (groupList.isEmpty()) return emptyList()
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    uriBuilder
+                        .path("/api/inner/attachments/group-list")
+                        .queryParam("groupList", groupList.joinToString(","))
+                        .build()
+                }
+                .retrieve()
+                .awaitBody<List<AttachedFileGroupResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    /**
      * 첨부파일 그룹 ID로 파일 목록 조회
      */
     override suspend fun getAttachedFilesByGroupId(groupId: String): List<BaseAttachedFileResponse>? {

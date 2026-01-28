@@ -1,12 +1,15 @@
 package com.idrsys.ailis.req.adapter.repository.patient
 
-import com.idrsys.ailis.req.adapter.persistence.mapper.toPatientDetail
+import com.idrsys.ailis.req.adapter.persistence.mapper.*
 import com.idrsys.ailis.req.adapter.persistence.mapper.toPatient
+import com.idrsys.ailis.req.adapter.persistence.mapper.toPatientDetail
 import com.idrsys.ailis.req.adapter.persistence.mapper.toPatientInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toPatientListInfo
 import com.idrsys.ailis.req.application.dto.query.PatientDetail
+import com.idrsys.ailis.req.application.dto.query.PatientDocumentStatusInfo
 import com.idrsys.ailis.req.application.dto.query.PatientInfo
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
+import com.idrsys.ailis.req.application.dto.request.patient.PatientDocumentSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
 import com.idrsys.ailis.req.domain.model.Patient
@@ -47,6 +50,22 @@ class PatientCustomRepositoryImpl(
             .awaitSingle()
     }
 
+    override suspend fun countPatientDocumentStatus(searchParam: PatientDocumentSearchParam): Long {
+        val conditions = buildPatientDocumentStatusConditions(searchParam)
+
+        val query = dslContext.selectCount()
+            .from(RBS_PATIENT)
+            .where(conditions)
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.get(0, java.lang.Long::class.java)!!.toLong() }
+            .one()
+            .awaitSingle()
+    }
+
     override suspend fun findPatients(
         searchParam: PatientSearchParam,
         pageable: Pageable
@@ -63,6 +82,27 @@ class PatientCustomRepositoryImpl(
 
         return sql
             .map { row, _ -> row.toPatientListInfo() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
+    override suspend fun findPatientDocumentStatus(
+        searchParam: PatientDocumentSearchParam,
+        pageable: Pageable
+    ): List<PatientDocumentStatusInfo> {
+        val conditions = buildPatientDocumentStatusConditions(searchParam)
+
+        val query = dslContext.selectFrom(RBS_PATIENT)
+            .where(conditions)
+            .orderBy(RBS_PATIENT.TST_REQ_DT.desc(), RBS_PATIENT.TST_REQ_NO.desc())
+            .let { applyPaging(it, pageable) }
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toPatientDocumentStatus() }
             .all()
             .asFlow()
             .toList()
@@ -164,6 +204,33 @@ class PatientCustomRepositoryImpl(
         searchParam.creator?.takeIf { it.isNotBlank() }?.let { conds += RBS_PATIENT.CREATOR.eq(it) }
         searchParam.creators.takeIf { it.isNotEmpty() }?.let { conds += RBS_PATIENT.CREATOR.`in`(it) }
         searchParam.hospChartNo?.takeIf { it.isNotBlank() }?.let { keyword -> conds += RBS_PATIENT.HOSP_CHART_NO.likeIgnoreCase("%$keyword%") }
+        return conds
+    }
+
+    private fun buildPatientDocumentStatusConditions(searchParam: PatientDocumentSearchParam): List<Condition> {
+        val conds = mutableListOf<Condition>()
+        // 동의서 의뢰서 조회 조건
+        searchParam.startTstReqDt?.takeIf { it.isNotBlank() }?.let {
+            val startDate = LocalDate.parse(it)
+            conds += RBS_PATIENT.TST_REQ_DT.ge(startDate)
+        }
+        searchParam.endTstReqDt?.takeIf { it.isNotBlank() }?.let {
+            val endDate = LocalDate.parse(it)
+            conds += RBS_PATIENT.TST_REQ_DT.le(endDate)
+        }
+        searchParam.startTstReqNo?.let {
+            conds += RBS_PATIENT.TST_REQ_NO.ge(it)
+        }
+        searchParam.endTstReqNo?.let {
+            conds += RBS_PATIENT.TST_REQ_NO.le(it)
+        }
+        searchParam.reqRegYn?.let {
+            conds += RBS_PATIENT.REQ_REG_YN.eq(it)
+        }
+        searchParam.agmtRegYn?.let {
+            conds += RBS_PATIENT.AGMT_REG_YN.eq(it)
+        }
+
         return conds
     }
 

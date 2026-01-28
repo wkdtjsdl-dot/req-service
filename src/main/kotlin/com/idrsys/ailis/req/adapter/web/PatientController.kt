@@ -1,9 +1,11 @@
 package com.idrsys.ailis.req.adapter.web
 
+import com.idrsys.ailis.req.application.dto.request.patient.PatientDocumentSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientFileGroupUpdateCommand
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
 import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
+import com.idrsys.ailis.req.application.dto.response.PatientDocumentStatusResponse
 import com.idrsys.ailis.req.application.dto.response.PatientFileGroupUpdateResponse
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
 import com.idrsys.ailis.req.application.usecase.PatientUseCase
@@ -74,5 +76,14 @@ class PatientController(
     ): PatientFileGroupUpdateResponse {
         val updatedPatientId = patientUseCase.updatePatientFileGroup(patientId, command.fileGroupId, auth.adminId)
         return PatientFileGroupUpdateResponse(updatedPatientId)
+    }
+
+    @GetMapping("/document-status")
+    @Operation(summary = "getPatientDocumentStatusPage", description = "수진자 동의서/의뢰서 목록 조회")
+    suspend fun getPatientDocumentStatusPage(
+        @ParameterObject @Parameter(hidden = true) searchParam: PatientDocumentSearchParam,
+        @PageableDefault(page = 0, size = 15) pageable: Pageable
+    ): Page<PatientDocumentStatusResponse> {
+        return patientUseCase.getPatientDocumentStatusPage(searchParam, pageable)
     }
 }

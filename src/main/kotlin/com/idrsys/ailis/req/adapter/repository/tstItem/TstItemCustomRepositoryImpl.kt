@@ -366,8 +366,8 @@ class TstItemCustomRepositoryImpl(
         conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.startDt, searchParam.endDt))
 
         // Customer code filter (optional)
-        searchParam.directAcctCd?.takeIf { it.isNotBlank() }?.let {
-            conditions.add(RBS_PATIENT.DIRECT_ACCT_CD.eq(it))
+        searchParam.directAcctCds?.takeIf { it.isNotEmpty() }?.let {
+            conditions.add(RBS_PATIENT.DIRECT_ACCT_CD.`in`(it))
         }
 
         return conditions

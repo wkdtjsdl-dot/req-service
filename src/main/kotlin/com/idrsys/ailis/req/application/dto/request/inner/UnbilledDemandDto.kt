@@ -11,7 +11,7 @@ import java.time.LocalDate
 data class UnbilledDemandSearchParam(
     val startDt: LocalDate,
     val endDt: LocalDate,
-    val directAcctCd: String? = null
+    val directAcctCds: List<String>? = null
 )
 
 /**

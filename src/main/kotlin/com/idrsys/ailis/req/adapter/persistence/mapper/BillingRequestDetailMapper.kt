@@ -10,18 +10,37 @@ import java.time.LocalDateTime
  * Mapper for converting R2DBC Row to BillingRequestDetail
  */
 internal fun Map<String, Any>.toBillingRequestDetail(): BillingRequestDetail {
+    val closingCd = (this["closing_cd"] as String)
     val stndPrice = (this["stnd_price"] as Number).let { BigDecimal(it.toString()) }
-    val closingSpecialCharge = (this["closing_special_charge"] as? Number)?.let { BigDecimal(it.toString()) }
+    val closingSpecialCharge = (this["closing_special_charge"] as? Number)?.let { BigDecimal(it.toString()) } ?: BigDecimal.ZERO
+    val demamdCharge = (this["demand_charge"] as? Number)?.let { BigDecimal(it.toString()) } ?: BigDecimal.ZERO
 
-    // 할인율 계산: (기준수가 - 청구수가) / 기준수가 * 100
-    val discountRate = if (stndPrice > BigDecimal.ZERO && closingSpecialCharge != null) {
-        stndPrice.subtract(closingSpecialCharge)
-            .divide(stndPrice, 4, RoundingMode.HALF_UP)
-            .multiply(BigDecimal(100))
-            .setScale(2, RoundingMode.HALF_UP)
+    // 할인율 계산:
+    //      마감 전에는 (기준수가 - 청구수가) / 기준수가 * 100
+    //      마감 후에는 (기준수가 - 마감청구수가) / 기준수가 * 100
+    val discountRate = if (stndPrice > BigDecimal.ZERO) {
+        when (closingCd) {
+            "CLCD_Y" -> {
+                stndPrice.subtract(closingSpecialCharge)
+                    .divide(stndPrice, 4, RoundingMode.HALF_UP)
+                    .multiply(BigDecimal(100))
+                    .setScale(2, RoundingMode.HALF_UP)
+            }
+            "CLCD_N" -> {
+                stndPrice.subtract(demamdCharge)
+                    .divide(stndPrice, 4, RoundingMode.HALF_UP)
+                    .multiply(BigDecimal(100))
+                    .setScale(2, RoundingMode.HALF_UP)
+
+            }
+            else -> {
+                throw IllegalStateException("마감여부가 null입니다.")
+            }
+        }
     } else {
         null
     }
+
 
     return BillingRequestDetail(
         tstReqDt = this["tst_req_dt"] as LocalDate,
@@ -34,8 +53,11 @@ internal fun Map<String, Any>.toBillingRequestDetail(): BillingRequestDetail {
         tstNm = this["tst_nm"] as? String,
         stndPrice = stndPrice,
         supval = (this["supval"] as Number).let { BigDecimal(it.toString()) },
+        addTax = (this["addtax"] as Number).let { BigDecimal(it.toString()) },
+        demandCharge = demamdCharge,
         crcyCd = this["crcy_cd"] as? String,
         exrtPrice = (this["exrt_price"] as? Number)?.let { BigDecimal(it.toString()) },
+        closingCd = closingCd,
         closingSupval = (this["closing_supval"] as? Number)?.let { BigDecimal(it.toString()) },
         closingAddtax = (this["closing_addtax"] as? Number)?.let { BigDecimal(it.toString()) },
         closingSpecialCharge = closingSpecialCharge,

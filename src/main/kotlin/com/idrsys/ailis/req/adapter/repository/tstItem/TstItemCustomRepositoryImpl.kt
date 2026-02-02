@@ -6,6 +6,7 @@ import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemListInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toUnbilledDemandSummary
 import com.idrsys.ailis.req.adapter.persistence.mapper.toUnbilledTstItemWithStndCharge
+import com.idrsys.ailis.req.application.dto.query.CustomerChargeInfo
 import com.idrsys.ailis.req.application.dto.query.StandardChargeInfo
 import com.idrsys.ailis.req.application.dto.query.TstItemChargeUpdate
 import com.idrsys.ailis.req.application.dto.query.TstItemInfo
@@ -16,6 +17,7 @@ import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchPa
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
+import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
 import com.idrsys.ailis.req.domain.model.TstItem
 import com.idrsys.ailis.req.generated.jooq.tables.BtsItem.BTS_ITEM
@@ -43,7 +45,8 @@ import java.time.LocalDateTime
 @Repository
 class TstItemCustomRepositoryImpl(
     private val dslContext: DSLContext,
-    private val databaseClient: DatabaseClient
+    private val databaseClient: DatabaseClient,
+    private val salesServicePort: SalesServicePort
 ) : TstItemCustomRepository {
 
     override suspend fun findTstItemsByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): List<TstItemInfo> {
@@ -374,19 +377,34 @@ class TstItemCustomRepositoryImpl(
     }
 
 
-    // tstItem + 수가 조회
-    override suspend fun fetchAndApplyCharges(tstItems: List<TstItem>) {
+    // tstItem + 수가 조회 (기준수가 + 고객수가 적용)
+    override suspend fun fetchAndApplyCharges(tstItems: List<TstItem>, custCd: String, tstReqDt: LocalDate) {
         if (tstItems.isEmpty()) return
 
         // Step 1: tstCds distinct
         val tstCds = tstItems.map { it.tstCd }.distinct()
 
-        // Step 2: 검사코드별 유효한 수가
-        val chargeMap = fetchActiveCharges(tstCds)
+        // Step 2: ALWAYS fetch standard charges (for stnd_price and insure_price)
+        val standardChargeMap = fetchActiveCharges(tstCds)
 
-        // Step 3: 각각의 검사코드에 수가 적용 (in-memory mutation)
+        // Step 3: Conditionally fetch customer charges (for override)
+        val customerChargeMap = fetchCustomerCharges(custCd, tstCds, tstReqDt)
+
+        // Step 4: Apply charges in two steps
         tstItems.forEach { tstItem ->
-            applyCharges(tstItem, chargeMap)
+            val standardCharge = standardChargeMap[tstItem.tstCd]
+
+            // First: Apply standard charge (base values)
+            if (standardCharge != null) {
+                applyStandardCharge(tstItem, standardCharge)
+
+                // Second: Override with customer charge if exists
+                val customerCharge = customerChargeMap[tstItem.tstCd]
+                if (customerCharge != null) {
+                    applyCustomerChargeOverride(tstItem, customerCharge)
+                }
+            }
+            // If no standard charge found, skip (retain initial values)
         }
     }
 
@@ -433,19 +451,63 @@ class TstItemCustomRepositoryImpl(
     }
 
     /**
-     * 검사항목 internal applyCharges() 으로 수가적용.
-     * tstCd로 수가 못찾으면 , 현재값.
+     * Query customer charges via sales-service
      */
-    private fun applyCharges(tstItem: TstItem, chargeMap: Map<String, StandardChargeInfo>) {
-        val chargeInfo = chargeMap[tstItem.tstCd]
-        if (chargeInfo != null) {
-            tstItem.applyCharges(
-                stndPrice = chargeInfo.stndPrice,
-                insurePrice = chargeInfo.insurePrice,
-                supval = chargeInfo.supval,
-                addtax = chargeInfo.addtax
+    private suspend fun fetchCustomerCharges(
+        custCd: String,
+        tstCds: List<String>,
+        tstReqDt: LocalDate
+    ): Map<String, CustomerChargeInfo> {
+        if (tstCds.isEmpty()) return emptyMap()
+
+        val custCharges = try {
+            salesServicePort.getCustCharges(
+                custCds = listOf(custCd),
+                tstCds = tstCds,
+                startDt = tstReqDt,
+                endDt = tstReqDt
+            ) ?: emptyList()
+        } catch (e: Exception) {
+            // If sales-service is unavailable, continue with standard charges only
+            emptyList()
+        }
+
+        return custCharges.associate { charge ->
+            charge.tstCd to CustomerChargeInfo(
+                custCd = charge.custCd,
+                tstCd = charge.tstCd,
+                crcyCd = charge.crcyCd,
+                specialCharge = charge.specialCharge.toBigDecimal(),
+                supval = charge.supval?.toBigDecimal() ?: java.math.BigDecimal.ZERO,
+                addtax = charge.addtax?.toBigDecimal() ?: java.math.BigDecimal.ZERO
             )
         }
+    }
+
+    /**
+     * Apply standard charge to TstItem (base values)
+     */
+    private fun applyStandardCharge(tstItem: TstItem, charge: StandardChargeInfo) {
+        tstItem.applyCharges(
+            stndPrice = charge.stndPrice,
+            insurePrice = charge.insurePrice,
+            crcyCd = "CRCY_KRW", // Standard charge is always KRW
+            demandCharge = charge.stndPrice, // demand_charge = stnd_price for standard
+            supval = charge.supval,
+            addtax = charge.addtax
+        )
+    }
+
+    /**
+     * Override specific fields with customer charge
+     */
+    private fun applyCustomerChargeOverride(tstItem: TstItem, charge: CustomerChargeInfo) {
+        tstItem.applyCustomerChargeOverride(
+            crcyCd = charge.crcyCd,
+            demandCharge = charge.specialCharge,
+            supval = charge.supval,
+            addtax = charge.addtax
+        )
     }
 
     // --- Billing Request (Inner API) ---

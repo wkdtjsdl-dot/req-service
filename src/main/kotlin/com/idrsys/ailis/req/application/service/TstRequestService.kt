@@ -205,8 +205,8 @@ class TstRequestService(
                 tstItemMapper.toDomain(cmd, tstReqDt, tstReqNo, command.tstReqPathCd, tstReqDivCd, tstReqStatCd, creator, now)
             }
 
-            // 2-1: 수가적용
-            tstItemCustomRepository.fetchAndApplyCharges(tstItems) // jooq customRepository
+            // 2-1: 수가적용 (기준수가 + 고객수가)
+            tstItemCustomRepository.fetchAndApplyCharges(tstItems, command.custCd, tstReqDt) // jooq customRepository
 
             // 2-2: Command 정보와 합쳐서 insert
             val savedTstItems = tstItemRepository.saveAll(tstItems) // Coroutine Repository

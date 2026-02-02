@@ -213,20 +213,45 @@ class TstItem(
     }
 
     /**
-     * 검사항목 insert 시 BTS_STND_CHARGE 수가정보 조회
-     * @param stndPrice
-     * @param insurePrice
-     * @param supval
-     * @param addtax
+     * 검사항목 insert 시 BTS_STND_CHARGE 기준수가 정보 적용
+     * @param stndPrice 기준가격
+     * @param insurePrice 보험가격
+     * @param crcyCd 통화코드
+     * @param demandCharge 청구금액
+     * @param supval 공급가액
+     * @param addtax 부가세
      */
     internal fun applyCharges(
         stndPrice: BigDecimal,
         insurePrice: BigDecimal,
+        crcyCd: String,
+        demandCharge: BigDecimal,
         supval: BigDecimal,
         addtax: BigDecimal
     ) {
         this.stndPrice = stndPrice
         this.insurePrice = insurePrice
+        this.crcyCd = crcyCd
+        this.demandCharge = demandCharge
+        this.supval = supval
+        this.addtax = addtax
+    }
+
+    /**
+     * 고객 수가 정보로 특정 필드 재정의 (stndPrice, insurePrice는 유지)
+     * @param crcyCd 통화코드
+     * @param demandCharge 청구금액
+     * @param supval 공급가액
+     * @param addtax 부가세
+     */
+    internal fun applyCustomerChargeOverride(
+        crcyCd: String,
+        demandCharge: BigDecimal,
+        supval: BigDecimal,
+        addtax: BigDecimal
+    ) {
+        this.crcyCd = crcyCd
+        this.demandCharge = demandCharge
         this.supval = supval
         this.addtax = addtax
     }

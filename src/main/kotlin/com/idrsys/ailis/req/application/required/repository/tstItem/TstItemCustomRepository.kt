@@ -29,7 +29,7 @@ interface TstItemCustomRepository {
     suspend fun deleteByTstReqDtAndTstReqNoAndTstCds(tstReqDt: LocalDate, tstReqNo: Long, tstCds: List<String>): Int
 
     // Charge enrichment
-    suspend fun fetchAndApplyCharges(tstItems: List<TstItem>)
+    suspend fun fetchAndApplyCharges(tstItems: List<TstItem>, custCd: String, tstReqDt: LocalDate)
 
     // --- Unbilled Demand (Inner API) ---
     /**

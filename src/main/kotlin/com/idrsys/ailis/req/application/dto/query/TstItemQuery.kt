@@ -87,3 +87,16 @@ internal data class StandardChargeInfo(
     val supval: BigDecimal,
     val addtax: BigDecimal
 )
+
+/**
+ * Internal DTO for CustomerCharge data from SCS_CUST_CHARGE (via sales-service).
+ * TstItemCustomRepositoryImpl에서 고객 수가 정보 조회 시 사용.
+ */
+internal data class CustomerChargeInfo(
+    val custCd: String,
+    val tstCd: String,
+    val crcyCd: String,
+    val specialCharge: BigDecimal,
+    val supval: BigDecimal,
+    val addtax: BigDecimal
+)

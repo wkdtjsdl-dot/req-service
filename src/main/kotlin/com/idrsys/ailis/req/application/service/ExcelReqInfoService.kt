@@ -92,7 +92,7 @@ class ExcelReqInfoService(
             mediSbjtNm = command.mediSbjtNm,
             drNm = command.drNm,
             sikRoom = command.sikRoom,
-            spcmTakeDtime = command.spcmTakeDtime,
+            spcmTakeDt = command.spcmTakeDt,
             spcmStatCd = "SPCM_ST_S00",        // 검체상태: 정상
             tstItems = command.tstItems.map { item ->
                 TstItemSaveCommand(

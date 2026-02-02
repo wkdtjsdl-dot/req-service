@@ -1,5 +1,6 @@
 package com.idrsys.ailis.req.application.dto.request.spcm
 
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 data class SpcmUpdateCommand(
@@ -7,7 +8,7 @@ data class SpcmUpdateCommand(
     val spcmCd: String,
     val spcmStatCd: String,
     val spcmMemo: String? = null,
-    val spcmTakeDtime: LocalDateTime?,
+    val spcmTakeDt: LocalDate?,
     val spcmStrgDtime: LocalDateTime?,
     val rackCd: String? = null,
     val rackPositRow: Int? = null,

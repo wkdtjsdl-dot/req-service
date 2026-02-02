@@ -35,7 +35,7 @@ internal fun Row.toPatient(): Patient {
         mediSbjtNm = this.get("medi_sbjt_nm", String::class.java),
         drNm = this.get("dr_nm", String::class.java),
         sikRoom = this.get("sik_room", String::class.java),
-        spcmTakeDtime = this.get("spcm_take_dtime", LocalDateTime::class.java),
+        spcmTakeDt = this.get("spcm_take_dt", LocalDate::class.java),
         spcmCnt = this.get("spcm_cnt", Int::class.javaObjectType),
         atchFileGrupId = this.get("atch_file_grup_id", String::class.java),
         creator = this.get("creator", String::class.java)!!,

@@ -40,7 +40,7 @@ class PatientHst(
     mediSbjtNm: String?,
     drNm: String?,
     sikRoom: String?,
-    spcmTakeDtime: LocalDateTime?,
+    spcmTakeDt: LocalDate?,
     spcmCnt: Int?,
     useYn: Boolean,
     creator: String,
@@ -144,8 +144,8 @@ class PatientHst(
     @Column("sik_room")
     val sikRoom: String? = sikRoom
 
-    @Column("spcm_take_dtime")
-    val spcmTakeDtime: LocalDateTime? = spcmTakeDtime
+    @Column("spcm_take_dt")
+    val spcmTakeDt: LocalDate? = spcmTakeDt
 
     @Column("spcm_cnt")
     val spcmCnt: Int? = spcmCnt

@@ -23,7 +23,7 @@ interface SpcmMapper {
         Mapping(target = "spcmCd", source = "command.spcmCd"),
         Mapping(target = "spcmStatCd", source = "command.spcmStatCd"),
         Mapping(target = "spcmMemo", source = "command.spcmMemo"),
-        Mapping(target = "spcmTakeDtime", source = "command.spcmTakeDtime"),
+        Mapping(target = "spcmTakeDt", source = "command.spcmTakeDt"),
         Mapping(target = "spcmStrgDtime", source = "command.spcmStrgDtime"),
         Mapping(target = "removeYn", source = "command.removeYn"),
         Mapping(target = "rackCd", ignore = true),

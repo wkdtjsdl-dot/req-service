@@ -25,7 +25,7 @@ data class PatientUpdateCommand(
     val mediSbjtNm: String?,
     val drNm: String?,
     val sikRoom: String?,
-    val spcmTakeDtime: LocalDateTime?,
+    val spcmTakeDt: LocalDate?,
     val spcmCnt: Int?
     // atchFileGrupId는 전용 PATCH 엔드포인트로만 수정 가능
 )

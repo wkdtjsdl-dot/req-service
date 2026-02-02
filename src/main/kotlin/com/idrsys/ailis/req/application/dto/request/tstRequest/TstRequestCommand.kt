@@ -42,7 +42,7 @@ data class TstRequestSaveCommand(
     val mediSbjtNm: String? = null,
     val drNm: String? = null,
     val sikRoom: String? = null,
-    val spcmTakeDtime: LocalDateTime? = null, // 검체 delete insert 중인데 계속 LocalDateTime으로 받는건지 확인
+    val spcmTakeDt: LocalDate? = null,
     val spcmCnt: Int? = null,
     val spcmStatCd: String= "SPCM_ST_S00", // 검체 상태 코드 (기본값: SPCM_ST_S00)
     @field:Valid
@@ -74,7 +74,7 @@ data class SpcmSaveCommand(
     @field:NotBlank
     val spcmStatCd: String,
     val spcmMemo: String? = null,
-    val spcmTakeDtime: LocalDateTime? = null,
+    val spcmTakeDt: LocalDate? = null,
     val spcmStrgDtime: LocalDateTime? = null,
     val removeYn: Boolean = false
 )

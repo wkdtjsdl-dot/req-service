@@ -27,7 +27,7 @@ data class ExcelReqInfoInfo(
     val sikRoom: String,
     val drNm: String,
     val memo: String,
-    val spcmTakeDtime: LocalDateTime?,
+    val spcmTakeDt: LocalDate?,
     val tstCd: String?,
     val spcmCd: String,
     val custTstCd: String,

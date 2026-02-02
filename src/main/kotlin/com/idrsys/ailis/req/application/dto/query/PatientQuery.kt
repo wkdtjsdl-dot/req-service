@@ -28,7 +28,7 @@ data class PatientInfo(
     val mediSbjtNm: String?,
     val drNm: String?,
     val sikRoom: String?,
-    val spcmTakeDtime: LocalDateTime?,
+    val spcmTakeDt: LocalDate?,
     val spcmCnt: Int?,
     val atchFileGrupId: String?,
     // 테이블공통
@@ -88,7 +88,7 @@ data class PatientDetail(
     val mediSbjtNm: String?,
     val drNm: String?,
     val sikRoom: String?,
-    val spcmTakeDtime: LocalDateTime?,
+    val spcmTakeDt: LocalDate?,
     val spcmCnt: Int?,
     val atchFileGrupId: String?,
     // 테이블공통

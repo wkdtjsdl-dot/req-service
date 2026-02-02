@@ -19,7 +19,7 @@ data class TstRequestDetailResponse(
     val mediSbjtNm: String?,            // 진료과목: req_scm.rbs_patient.medi_sbjt_nm
     val sikRoom: String?,               // 병동: req_scm.rbs_patient.sik_room
     val drNm: String?,                  // 담당의사: req_scm.rbs_patient.dr_nm
-    val spcmTakeDtime: LocalDateTime?,  // 검체채취일시: req_scm.rbs_patient.spcm_take_dtime
+    val spcmTakeDt: LocalDate?,         // 검체채취일시: req_scm.rbs_patient.spcm_take_dt
     val spcmCnt: Int?,                  // 검체수: req_scm.rbs_patient.spcm_cnt
     val memo: String?,                  // 접수메모: req_scm.rbs_patient.memo
     val tstReqDivCd: String?,           // 의뢰구분: req_scm.rbs_patient.tst_req_div_cd(RQDV)

@@ -160,7 +160,7 @@ class TstRequestService(
                 existingPatient.mediSbjtNm != command.mediSbjtNm ||
                 existingPatient.drNm != command.drNm ||
                 existingPatient.sikRoom != command.sikRoom ||
-                existingPatient.spcmTakeDtime != command.spcmTakeDtime ||
+                existingPatient.spcmTakeDt != command.spcmTakeDt ||
                 existingPatient.spcmCnt != command.spcmCnt
 
             val updateCommand = PatientUpdateCommand(
@@ -185,7 +185,7 @@ class TstRequestService(
                 mediSbjtNm = command.mediSbjtNm,
                 drNm = command.drNm,
                 sikRoom = command.sikRoom,
-                spcmTakeDtime = command.spcmTakeDtime,
+                spcmTakeDt = command.spcmTakeDt,
                 spcmCnt = command.spcmCnt
             )
 
@@ -234,7 +234,7 @@ class TstRequestService(
                         spcmCd = spcmCd,
                         spcmStatCd = command.spcmStatCd,
                         spcmMemo = null,
-                        spcmTakeDtime = command.spcmTakeDtime,
+                        spcmTakeDt = command.spcmTakeDt,
                         spcmStrgDtime = null,
                         removeYn = false,
                         rackCd = null,

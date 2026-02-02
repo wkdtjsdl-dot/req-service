@@ -12,7 +12,7 @@ data class SpcmInfo(
     val spcmCd: String,
     val spcmStatCd: String,
     val spcmMemo: String?,
-    val spcmTakeDtime: LocalDateTime?,
+    val spcmTakeDt: LocalDate?,
     val spcmStrgDtime: LocalDateTime,
     val removeYn: Boolean,
     val rackCd: String?,

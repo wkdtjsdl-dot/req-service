@@ -28,7 +28,7 @@ data class ExcelReqInfoRegisterCommand(
     val drNm: String? = null,
     val sikRoom: String? = null,
     val memo: String? = null,
-    val spcmTakeDtime: LocalDateTime? = null,
+    val spcmTakeDt: LocalDate? = null,
     @field:NotBlank
     val tstReqDivCd: String = "RQDV_NR",  // 의뢰구분 (기본값: 일반의뢰)
     @field:NotBlank
@@ -82,7 +82,7 @@ data class ExcelReqInfoUpdateCommand(
     val sikRoom: String,
     val drNm: String,
     val memo: String,
-    val spcmTakeDtime: LocalDateTime?,
+    val spcmTakeDt: LocalDate?,
     val tstCd: String?,
     val spcmCd: String,
     val custTstCd: String,

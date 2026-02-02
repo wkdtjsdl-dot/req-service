@@ -18,7 +18,7 @@ class Spcm(
     spcmCd: String,
     spcmStatCd: String,
     spcmMemo: String?,
-    spcmTakeDtime: LocalDateTime?,
+    spcmTakeDt: LocalDate?,
     spcmStrgDtime: LocalDateTime?,
     removeYn: Boolean,
     rackCd: String? = null,
@@ -60,8 +60,8 @@ class Spcm(
     var spcmMemo: String? = spcmMemo
         private set
 
-    @Column("spcm_take_dtime")
-    var spcmTakeDtime: LocalDateTime? = spcmTakeDtime
+    @Column("spcm_take_dt")
+    var spcmTakeDt: LocalDate? = spcmTakeDt
         private set
 
     @Column("spcm_strg_dtime")
@@ -105,7 +105,7 @@ class Spcm(
         this.spcmCd = command.spcmCd
         this.spcmStatCd = command.spcmStatCd
         this.spcmMemo = command.spcmMemo
-        this.spcmTakeDtime = command.spcmTakeDtime
+        this.spcmTakeDt = command.spcmTakeDt
         this.spcmStrgDtime = command.spcmStrgDtime
         this.removeYn = command.removeYn
         this.rackCd = command.rackCd

@@ -35,7 +35,7 @@ class Patient(
     mediSbjtNm: String?,
     drNm: String?,
     sikRoom: String?,
-    spcmTakeDtime: LocalDateTime?,
+    spcmTakeDt: LocalDate?,
     spcmCnt: Int?,
     atchFileGrupId: String?,
     useYn: Boolean = true,
@@ -144,8 +144,8 @@ class Patient(
     var sikRoom: String? = sikRoom
         private set
 
-    @Column("spcm_take_dtime")
-    var spcmTakeDtime: LocalDateTime? = spcmTakeDtime
+    @Column("spcm_take_dt")
+    var spcmTakeDt: LocalDate? = spcmTakeDt
         private set
 
     @Column("spcm_cnt")
@@ -198,7 +198,7 @@ class Patient(
         this.mediSbjtNm = command.mediSbjtNm
         this.drNm = command.drNm
         this.sikRoom = command.sikRoom
-        this.spcmTakeDtime = command.spcmTakeDtime
+        this.spcmTakeDt = command.spcmTakeDt
         this.spcmCnt = command.spcmCnt
         // atchFileGrupId는 updateAtchFileGrupId() 전용 메서드로만 수정 가능
         this.updater = updater

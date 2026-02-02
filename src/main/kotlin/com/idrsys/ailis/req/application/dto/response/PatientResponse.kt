@@ -57,7 +57,7 @@ data class PatientDetailResponse(
     val mediSbjtNm: String?,
     val drNm: String?,
     val sikRoom: String?,
-    val spcmTakeDtime: LocalDateTime?,
+    val spcmTakeDt: LocalDate?,
     val spcmCnt: Int?,
     val atchFileGrupId: String?,
     val creator: String,

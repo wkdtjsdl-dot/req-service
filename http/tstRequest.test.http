@@ -100,7 +100,7 @@ Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
   "reportLanCd": "LG_KO",
   "reqRegYn": false,
   "agmtRegYn": false,
-  "spcmTakeDtime": "2025-12-22T10:00:00",
+  "spcmTakeDt": "2025-12-22",
   "spcmCnt": 2,
   "tstItems": [
     {
@@ -145,7 +145,7 @@ Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
   "reportLanCd": "KO",
   "reqRegYn": false,
   "agmtRegYn": false,
-  "spcmTakeDtime": "2025-12-22T10:00:00",
+  "spcmTakeDt": "2025-12-22",
   "spcmCnt": 3,
   "tstItems": [
     {

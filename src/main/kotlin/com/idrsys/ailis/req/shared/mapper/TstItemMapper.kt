@@ -38,7 +38,7 @@ interface TstItemMapper {
         Mapping(target = "tstRstTypeId", constant = ""),
         Mapping(target = "insurePrice", expression = "java(BigDecimal.ZERO)"),
         Mapping(target = "stndPrice", expression = "java(BigDecimal.ZERO)"),
-        Mapping(target = "crcyCd", constant = "KRW"),
+        Mapping(target = "crcyCd", constant = "CRCY_KRW"),
         Mapping(target = "demandCharge", expression = "java(BigDecimal.ZERO)"),
         Mapping(target = "supval", expression = "java(BigDecimal.ZERO)"),
         Mapping(target = "addtax", expression = "java(BigDecimal.ZERO)"),

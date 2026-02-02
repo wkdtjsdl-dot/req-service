@@ -4,27 +4,28 @@ import com.idrsys.ailis.req.application.dto.query.PatientInfo
 import com.idrsys.ailis.req.application.dto.query.RefItemInfo
 import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
 import com.idrsys.ailis.req.application.dto.request.tstRequest.RefItemAddCommand
-import com.idrsys.ailis.req.application.dto.request.tstRequest.*
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSearchParam
 import com.idrsys.ailis.req.application.dto.response.RefItemResponse
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
 import com.idrsys.ailis.req.application.dto.response.TstRequestSaveResponse
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
-import com.idrsys.ailis.req.application.required.repository.patient.PatientRepository
 import com.idrsys.ailis.req.application.required.repository.patient.PatientHstCustomRepository
 import com.idrsys.ailis.req.application.required.repository.patient.PatientHstRepository
+import com.idrsys.ailis.req.application.required.repository.patient.PatientRepository
 import com.idrsys.ailis.req.application.required.repository.refItem.RefItemCustomRepository
-import com.idrsys.ailis.req.application.required.repository.refItem.RefItemRepository
 import com.idrsys.ailis.req.application.required.repository.refItem.RefItemHstCustomRepository
 import com.idrsys.ailis.req.application.required.repository.refItem.RefItemHstRepository
+import com.idrsys.ailis.req.application.required.repository.refItem.RefItemRepository
 import com.idrsys.ailis.req.application.required.repository.spcm.SpcmCustomRepository
-import com.idrsys.ailis.req.application.required.repository.spcm.SpcmRepository
 import com.idrsys.ailis.req.application.required.repository.spcm.SpcmHstCustomRepository
 import com.idrsys.ailis.req.application.required.repository.spcm.SpcmHstRepository
+import com.idrsys.ailis.req.application.required.repository.spcm.SpcmRepository
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
-import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemRepository
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemHstCustomRepository
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemHstRepository
+import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemRepository
 import com.idrsys.ailis.req.application.required.repository.tstTrn.TstTrnCustomRepository
 import com.idrsys.ailis.req.application.required.repository.tstTrn.TstTrnRepository
 import com.idrsys.ailis.req.application.usecase.TstRequestUseCase
@@ -381,6 +382,11 @@ class TstRequestService(
             )
             tstTrnRepository.save(tstTrn)
         }
+    }
+
+    @Transactional(readOnly = true)
+    override suspend fun isRequestCdExists(tstReqDt: LocalDate, tstReqNo: Long): Boolean {
+        return patientCustomRepository.existByRequestCd(tstReqDt, tstReqNo)
     }
 
     // 접수 검사의뢰 , 의뢰일자.의뢰번호 단 건 조회

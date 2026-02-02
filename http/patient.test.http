@@ -90,6 +90,11 @@ Content-Type: application/json
 Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 
+### 의뢰 번호 중복 조회
+GET {{api-service}}/api/req/rbs/requests/validation/2026-02-02/9590003
+Content-Type: application/json
+Accept: application/json
+Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 
 ### 수진자 별 동의서 의뢰서 조회
 GET {{api-service}}/api/req/rbs/patients/document-status?

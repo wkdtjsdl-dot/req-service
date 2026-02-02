@@ -19,4 +19,5 @@ interface PatientCustomRepository {
     suspend fun findPatientsByTstReqDtAndTstReqNoPairs(pairs: List<Pair<LocalDate, Long>>): List<PatientInfo>
     suspend fun findPatientDetailById(id: String): PatientDetail?
     suspend fun findPatientEntityByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): Patient?
+    suspend fun existByRequestCd(reqDt: LocalDate, reqNo: Long): Boolean
 }

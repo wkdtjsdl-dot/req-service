@@ -14,6 +14,9 @@ interface TstRequestUseCase {
         creator: String
     ): TstRequestSaveResponse
 
+    // 의뢰일자 , 의뢰번호 중복 조회
+    suspend fun isRequestCdExists(tstReqDt: LocalDate, tstReqNo: Long): Boolean
+
     // 의뢰일자 , 의뢰번호 조회
     suspend fun findTstRequestByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): TstRequestDetailResponse
 

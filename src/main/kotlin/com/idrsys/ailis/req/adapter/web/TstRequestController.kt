@@ -37,6 +37,15 @@ class TstRequestController(
         return requestUseCase.saveTstRequest(command, auth.adminId)
     }
 
+    @GetMapping("/validation/{tstReqDt}/{tstReqNo}")
+    @Operation(summary = "checkDuplicateRequestCd", description = "의뢰 코드 중복 체크")
+    suspend fun checkDuplicateRequestCd(
+        @PathVariable tstReqDt: LocalDate,
+        @PathVariable tstReqNo: Long
+    ): Boolean {
+        return requestUseCase.isRequestCdExists(tstReqDt, tstReqNo)
+    }
+
     @GetMapping("/{tstReqDt}/{tstReqNo}")
     @Operation(summary = "getRequestDetail", description = "접수 검사의뢰 조회")
     suspend fun findTstRequestByTstReqDtAndTstReqNo(

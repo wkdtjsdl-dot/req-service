@@ -246,4 +246,20 @@ class PatientCustomRepositoryImpl(
             .one()
             .awaitSingleOrNull()
     }
+
+    override suspend fun existByRequestCd(reqDt: LocalDate, reqNo: Long): Boolean {
+        val query = dslContext.selectCount()
+            .from(RBS_PATIENT)
+            .where(RBS_PATIENT.TST_REQ_DT.eq(reqDt)).and(RBS_PATIENT.TST_REQ_NO.eq(reqNo))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        val count = sql
+            .map { row, _ -> row.get(0, java.lang.Long::class.java)!!.toLong() }
+            .one()
+            .awaitSingle()
+
+        return count > 0
+    }
 }

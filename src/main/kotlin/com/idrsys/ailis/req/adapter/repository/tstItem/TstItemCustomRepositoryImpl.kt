@@ -534,6 +534,9 @@ class TstItemCustomRepositoryImpl(
         // 날짜 범위
         conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
 
+        // 의뢰구분이 "정상" 인 의뢰내역이 대상
+        conditions.add(RBS_TST_ITEM.TST_REQ_DIV_CD.eq("RQDV_NR"))
+
         // 거래처코드 (선택)
         custCd?.takeIf { it.isNotBlank() }?.let {
             conditions.add(RBS_PATIENT.CUST_CD.eq(it))

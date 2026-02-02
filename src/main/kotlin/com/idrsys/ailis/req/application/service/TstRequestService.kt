@@ -202,7 +202,7 @@ class TstRequestService(
         // 2. 검사항목 (INSERT only : 신규등록)
         if (existingPatient == null && !command.tstItems.isNullOrEmpty()) {
             val tstItems = command.tstItems.map { cmd ->
-                tstItemMapper.toDomain(cmd, tstReqDt, tstReqNo, tstReqDivCd, tstReqStatCd, creator, now)
+                tstItemMapper.toDomain(cmd, tstReqDt, tstReqNo, command.tstReqPathCd, tstReqDivCd, tstReqStatCd, creator, now)
             }
 
             // 2-1: 수가적용

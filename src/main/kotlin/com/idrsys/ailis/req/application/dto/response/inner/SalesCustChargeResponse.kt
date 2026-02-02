@@ -11,6 +11,8 @@ data class SalesCustChargeResponse(
     val applyStartDt: LocalDate,
     val applyEndDt: LocalDate,
     val stndPrice: Long?,
+    val crcyCd: String,
+    val specialCharge: Long,
     val supval: Long?,
     val addtax: Long?
 )

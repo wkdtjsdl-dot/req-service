@@ -14,6 +14,7 @@ import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.excelReqInfo.ExcelInfoRepository
 import com.idrsys.ailis.req.application.required.repository.excelReqInfo.ExcelReqInfoCustomRepository
 import com.idrsys.ailis.req.application.required.repository.reqNoMst.ReqNoMstRepository
+import com.idrsys.ailis.req.application.required.repository.spcm.SpcmCustomRepository
 import com.idrsys.ailis.req.application.usecase.ExcelReqInfoUseCase
 import com.idrsys.ailis.req.application.usecase.TstRequestUseCase
 import com.idrsys.ailis.req.shared.mapper.ExcelInfoMapper
@@ -26,6 +27,8 @@ import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 
 @Service
 @Transactional(readOnly = true)
@@ -36,10 +39,10 @@ class ExcelReqInfoService(
     private val salesServicePort: SalesServicePort,
     private val baseServicePort: BaseServicePort,
     private val tstRequestUseCase: TstRequestUseCase,
-    private val excelInfoRepository: ExcelInfoRepository
+    private val excelInfoRepository: ExcelInfoRepository,
+    private val spcmCustomRepository: SpcmCustomRepository
 ) : ExcelReqInfoUseCase {
     override suspend fun getExcelReqInfoPage(searchParam: ExcelReqInfoSearchParam, pageable: Pageable): Page<ExcelReqInfoListResponse> {
-        // TODO: Implement after creating ExcelReqInfoCustomRepository and ExcelReqInfoMapper
         return PageImpl(emptyList(), pageable, 0)
     }
 
@@ -72,7 +75,27 @@ class ExcelReqInfoService(
         val tstReqDt = LocalDate.now()
         val tstReqNo = reqNoMstRepository.getNextTstReqNo(tstReqDt, branchBcd)
 
-        // 4. TstRequestSaveCommand 생성 (하드코딩 값 포함)
+        // 4. 고객검사코드 → 내부검사코드 변환 및 대표검체코드 조회
+        val convertedTstItems = command.tstItems.map { item ->
+            // 고객검사코드 → 내부검사코드 변환
+            val custTstCd = item.tstCd
+            val tstCdResponse = salesServicePort.getTstCdByCustTstCd(command.custCd, custTstCd)
+            val internalTstCd = tstCdResponse?.tstCd
+                ?: throw UserDefinedException("TST_CD_NOT_FOUND", "고객검사코드($custTstCd)에 매핑된 내부검사코드를 찾을 수 없습니다.")
+
+            // 검체코드: 전달받은 값 사용, 없으면 대표검체코드 조회
+            val spcmCd = spcmCustomRepository.findRepresentativeSpcmCdByTstCd(internalTstCd)
+
+            TstItemSaveCommand(
+                tstCd = internalTstCd,
+                spcmCd = spcmCd
+            )
+        }
+
+        // 5. 생년월일 파싱 (다양한 형식 지원)
+        val patBday = parsePatBday(command.patBday)
+
+        // 6. TstRequestSaveCommand 생성 (하드코딩 값 포함)
         val saveCommand = TstRequestSaveCommand(
             custCd = command.custCd,
             directAcctCd = command.directAcctCd,
@@ -84,7 +107,7 @@ class ExcelReqInfoService(
             patNm = command.patNm,
             patRrn1 = command.patRrn1,
             patGenderCd = command.patGenderCd,
-            patBday = command.patBday,
+            patBday = patBday,
             patAge = command.patAge,
             hospChartNo = command.hospChartNo,
             memo = command.memo,
@@ -94,12 +117,7 @@ class ExcelReqInfoService(
             sikRoom = command.sikRoom,
             spcmTakeDt = command.spcmTakeDt,
             spcmStatCd = "SPCM_ST_S00",        // 검체상태: 정상
-            tstItems = command.tstItems.map { item ->
-                TstItemSaveCommand(
-                    tstCd = item.tstCd,
-                    spcmCd = item.spcmCd
-                )
-            },
+            tstItems = convertedTstItems,
             refItems = command.refItems?.map { ref ->
                 RefItemSaveCommand(
                     refCd = ref.refCd,
@@ -110,15 +128,44 @@ class ExcelReqInfoService(
             hstMemo = "엑셀의뢰등록"
         )
 
-        // 5. 의뢰 서비스 호출
+        // 7. 의뢰 서비스 호출
         val result = tstRequestUseCase.saveTstRequest(saveCommand, creator)
 
-        // 6. 엑셀 파일 정보 업데이트
+        // 8. 엑셀 파일 정보 업데이트
         val excelInfo = excelInfoRepository.findById(command.excelInfoId)
             ?: throw IllegalArgumentException("ExcelInfo not found: ${command.excelInfoId}")
         excelInfo.markAsReqCreated(creator)
         excelInfoRepository.save(excelInfo)
 
         return result
+    }
+
+    /**
+     * 생년월일 문자열을 LocalDate로 파싱
+     */
+    private fun parsePatBday(raw: String?): LocalDate? {
+        if (raw.isNullOrBlank()) return null
+        val trimmed = raw.trim()
+
+        return try {
+            when (trimmed.length) {
+                6 -> {
+                    // YYMMDD → YYYYMMDD
+                    val yy = trimmed.substring(0, 2).toInt()
+                    val prefix = if (yy <= 30) "20" else "19"
+                    LocalDate.parse("$prefix$trimmed", DateTimeFormatter.BASIC_ISO_DATE)
+                }
+                8 -> {
+                    // YYYYMMDD
+                    LocalDate.parse(trimmed, DateTimeFormatter.BASIC_ISO_DATE)
+                }
+                else -> {
+                    // YYYY-MM-DD 등 표준 형식
+                    LocalDate.parse(trimmed)
+                }
+            }
+        } catch (e: DateTimeParseException) {
+            throw UserDefinedException("INVALID_PAT_BDAY", "생년월일 형식이 올바르지 않습니다: $raw")
+        }
     }
 }

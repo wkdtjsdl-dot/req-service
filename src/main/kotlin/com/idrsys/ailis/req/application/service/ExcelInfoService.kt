@@ -17,6 +17,8 @@ import com.idrsys.ailis.req.application.usecase.ExcelInfoUseCase
 import com.idrsys.ailis.req.domain.model.ExcelInfo
 import com.idrsys.ailis.req.domain.model.ExcelReqInfo
 import com.idrsys.web.exception.UserDefinedException
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.module.kotlin.readValue
 import io.r2dbc.postgresql.codec.Json
 import kotlinx.coroutines.flow.toList
 import org.slf4j.LoggerFactory
@@ -36,7 +38,8 @@ class ExcelInfoService(
     private val salesServiceClient: SalesServicePort,
     private val baseServiceClient: BaseServicePort,
     private val excelParseService: ExcelParseService,
-    private val excelTransformService: ExcelTransformService
+    private val excelTransformService: ExcelTransformService,
+    private val objectMapper: ObjectMapper
 ) : ExcelInfoUseCase {
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -92,21 +95,64 @@ class ExcelInfoService(
         val savedExcelInfo = excelInfoRepository.save(excelInfo)
         val excelInfoId = savedExcelInfo.excelInfoId!!
 
-        // 6. 행별 변환 → ExcelReqInfo 생성 (excelInfoId 사용)
+        // 6. 행별 변환 (생년월일 검증 포함)
+        val transformResults = excelRows.map { row ->
+            row to excelTransformService.transform(row, fieldInfos)
+        }
+
+        // 7. 검사코드 일괄 검증 (sales-service 호출)
+        val allTstCodes = mutableSetOf<String>()
+        val rowTstCodeMap = mutableMapOf<Int, List<String>>()  // rowNo -> tstCodes
+
+        for ((row, result) in transformResults) {
+            try {
+                val payloadMap: Map<String, Any?> = objectMapper.readValue(result.payload)
+                @Suppress("UNCHECKED_CAST")
+                val tstItems = payloadMap["tstItems"] as? List<Map<String, String>> ?: emptyList()
+                val tstCodes = tstItems.mapNotNull { it["tstCd"] }.filter { it.isNotBlank() }
+                if (tstCodes.isNotEmpty()) {
+                    rowTstCodeMap[row.rowNo] = tstCodes
+                    allTstCodes.addAll(tstCodes)
+                }
+            } catch (e: Exception) {
+                log.warn("Row ${row.rowNo} payload 파싱 실패: ${e.message}")
+            }
+        }
+
+        // 검사코드 검증 API 호출
+        val invalidCodes = if (allTstCodes.isNotEmpty()) {
+            salesServiceClient.validateCustTstMappings(command.custCd, allTstCodes.toList())
+                ?.invalidCodes?.filterNotNull()?.toSet() ?: emptySet()
+        } else {
+            emptySet()
+        }
+
+        // 8. ExcelReqInfo 생성 (검사코드 검증 결과 반영)
         var successCount = 0
         var failCount = 0
 
-        val reqInfos = excelRows.map { row ->
-            val result = excelTransformService.transform(row, fieldInfos)
+        val reqInfos = transformResults.map { (row, result) ->
+            var procStatCd = result.procStatCd
+            var errMsg = result.errMsg
 
-            if (result.procStatCd == "VALID_OK") successCount++ else failCount++
+            // 검사코드 검증 실패 확인
+            val rowTstCodes = rowTstCodeMap[row.rowNo] ?: emptyList()
+            val invalidRowCodes = rowTstCodes.filter { it in invalidCodes }
+
+            if (invalidRowCodes.isNotEmpty()) {
+                val tstCodeError = "검사코드 매핑 오류: ${invalidRowCodes.joinToString(", ")}"
+                procStatCd = "ERROR"
+                errMsg = if (errMsg.isNullOrBlank()) tstCodeError else "$errMsg; $tstCodeError"
+            }
+
+            if (procStatCd == "VALID_OK") successCount++ else failCount++
 
             ExcelReqInfo(
                 excelInfoId = excelInfoId,
                 tstReqDt = LocalDate.now(),
                 rowNo = row.rowNo,
-                procStatCd = result.procStatCd,
-                errMsg = result.errMsg,
+                procStatCd = procStatCd,
+                errMsg = errMsg,
                 tstReqNo = null,
                 payload = Json.of(result.payload),  // String → Json 변환
                 creator = userId,
@@ -116,10 +162,10 @@ class ExcelInfoService(
             )
         }
 
-        // 7. ExcelReqInfo 배치 저장
+        // 9. ExcelReqInfo 배치 저장
         val savedReqInfos = excelReqInfoRepository.saveAll(reqInfos).toList()
 
-        // 8. Response 반환
+        // 10. Response 반환
         return ExcelProcessUploadResponse(
             excelInfoId = excelInfoId,
             summary = ExcelProcessSummary(

@@ -23,7 +23,7 @@ data class ExcelReqInfoRegisterCommand(
     val patGenderCd: String? = null,
     val patRrn1: String? = null,
     val patAge: Int? = null,
-    val patBday: LocalDate? = null,
+    val patBday: String? = null,
     val mediSbjtNm: String? = null,
     val drNm: String? = null,
     val sikRoom: String? = null,

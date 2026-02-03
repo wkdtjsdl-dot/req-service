@@ -8,6 +8,7 @@ import com.idrsys.ailis.req.application.dto.response.inner.SalesCustChargeRespon
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustTstCdResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesDirectAcctAutoCompleteResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesPicResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesValidateTstMappingResponse
 import com.idrsys.web.jwt.JwtProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.reactive.asFlow
@@ -78,4 +79,17 @@ interface SalesServicePort {
 
     suspend fun getInterfaceConfig(custCd: String): SalesExcelConfigResponse
     fun getExcelFields(custCd: String): Flow<SalesIfFieldInfoResponse>
+
+    /**
+     * 고객검사코드 매핑 일괄 유효성 검사
+     * 엑셀 업로드 시 고객검사코드 목록의 유효성을 일괄 검증
+     *
+     * @param custCd 고객코드
+     * @param tstCds 검증할 검사코드 목록
+     * @return SalesValidateTstMappingResponse (invalidCodes: 유효하지 않은 코드 목록)
+     */
+    suspend fun validateCustTstMappings(
+        custCd: String,
+        tstCds: List<String>
+    ): SalesValidateTstMappingResponse?
 }

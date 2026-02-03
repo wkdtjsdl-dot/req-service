@@ -10,6 +10,7 @@ import com.idrsys.ailis.req.application.dto.response.inner.SalesPicResponse
 import com.idrsys.ailis.req.application.dto.response.inner.BaseUserAutoCompleteResponse
 import com.idrsys.ailis.req.application.dto.response.inner.*
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
+import org.springframework.web.reactive.function.BodyInserters
 import com.idrsys.ailis.req.infrastructure.config.AppConfig
 import com.idrsys.web.jwt.JwtProvider
 import kotlinx.coroutines.flow.Flow
@@ -257,5 +258,30 @@ class SalesServiceClient(
             .retrieve()
             .bodyToFlux(SalesIfFieldInfoResponse::class.java)
             .asFlow()
+    }
+
+    /**
+     * 고객검사코드 매핑 일괄 유효성 검사
+     * 엑셀 업로드 시 고객검사코드 목록의 유효성을 일괄 검증
+     *
+     * @param custCd 고객코드
+     * @param tstCds 검증할 검사코드 목록
+     * @return SalesValidateTstMappingResponse (invalidCodes: 유효하지 않은 코드 목록)
+     */
+    override suspend fun validateCustTstMappings(
+        custCd: String,
+        tstCds: List<String>
+    ): SalesValidateTstMappingResponse? {
+        if (tstCds.isEmpty()) return SalesValidateTstMappingResponse(invalidCodes = emptyList())
+
+        return try {
+            client.post()
+                .uri("/api/inner/cust-tst-cds/validate")
+                .body(BodyInserters.fromValue(mapOf("custCd" to custCd, "tstCds" to tstCds)))
+                .retrieve()
+                .awaitBody<SalesValidateTstMappingResponse>()
+        } catch (ex: Exception) {
+            null
+        }
     }
 }

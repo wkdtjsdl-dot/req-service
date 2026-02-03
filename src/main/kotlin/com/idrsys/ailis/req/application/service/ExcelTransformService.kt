@@ -3,6 +3,9 @@ package com.idrsys.ailis.req.application.service
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.idrsys.ailis.req.application.dto.response.external.SalesIfFieldInfoResponse
 import org.springframework.stereotype.Service
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 
 /**
  * 엑셀 데이터 변환 서비스
@@ -15,6 +18,17 @@ class ExcelTransformService(
 
     companion object {
         val REQUIRED_FIELDS = setOf("patNm", "custCd")
+
+        // 생년월일 허용 포맷 목록
+        val DATE_FORMATS = listOf(
+            DateTimeFormatter.ofPattern("yyyyMMdd"),      // 20240101
+            DateTimeFormatter.ofPattern("yyyy-MM-dd"),    // 2024-01-01
+            DateTimeFormatter.ofPattern("yyyy/MM/dd"),    // 2024/01/01
+            DateTimeFormatter.ofPattern("yyyy.MM.dd")     // 2024.01.01
+        )
+
+        // 생년월일 관련 필드 경로
+        val BIRTH_DATE_FIELDS = setOf("patBirthDt", "birthDt", "birthDate")
     }
 
     /**
@@ -58,7 +72,19 @@ class ExcelTransformService(
             when (fieldInfo.colType) {
                 "CT_DIRECT" -> {
                     fieldInfo.targetPath?.let { path ->
-                        setNestedValue(payload, path, transformedValue)
+                        // 생년월일 필드인 경우 날짜 변환
+                        val finalValue = if (path in BIRTH_DATE_FIELDS) {
+                            val parseResult = parseBirthDate(transformedValue)
+                            if (parseResult.second != null) {
+                                errors.add("필드 '${fieldInfo.ifFieldNm}': ${parseResult.second}")
+                                transformedValue  // 파싱 실패 시 원본 값 유지
+                            } else {
+                                parseResult.first?.format(DateTimeFormatter.ISO_LOCAL_DATE) ?: transformedValue
+                            }
+                        } else {
+                            transformedValue
+                        }
+                        setNestedValue(payload, path, finalValue)
                     }
                 }
                 "CT_REF" -> {
@@ -112,6 +138,46 @@ class ExcelTransformService(
         }
 
         current[parts.last()] = value
+    }
+
+    /**
+     * 생년월일 문자열을 파싱합니다.
+     * 다양한 포맷을 지원하며, 파싱 성공 시 LocalDate, 실패 시 에러 메시지를 반환합니다.
+     *
+     * @param value 생년월일 문자열
+     * @return Pair(파싱된 날짜 또는 null, 에러메시지 또는 null)
+     */
+    private fun parseBirthDate(value: String): Pair<LocalDate?, String?> {
+        val trimmedValue = value.trim()
+
+        // 빈 값 처리
+        if (trimmedValue.isEmpty()) {
+            return Pair(null, null)
+        }
+
+        // 숫자만 있는 경우 엑셀 날짜 시리얼 넘버일 수 있음 (예: 45292 = 2024-01-01)
+        if (trimmedValue.all { it.isDigit() } && trimmedValue.length == 5) {
+            return try {
+                val serialNumber = trimmedValue.toLong()
+                // 엑셀 날짜 시리얼 넘버 변환 (1900-01-01 기준, 엑셀 버그로 +2 보정)
+                val date = LocalDate.of(1899, 12, 30).plusDays(serialNumber)
+                Pair(date, null)
+            } catch (e: Exception) {
+                Pair(null, "날짜 형식 오류 (허용: YYYYMMDD, YYYY-MM-DD, YYYY/MM/DD, YYYY.MM.DD)")
+            }
+        }
+
+        // 다양한 포맷 시도
+        for (formatter in DATE_FORMATS) {
+            try {
+                val date = LocalDate.parse(trimmedValue, formatter)
+                return Pair(date, null)
+            } catch (e: DateTimeParseException) {
+                // 다음 포맷 시도
+            }
+        }
+
+        return Pair(null, "날짜 형식 오류 (허용: YYYYMMDD, YYYY-MM-DD, YYYY/MM/DD, YYYY.MM.DD)")
     }
 }
 

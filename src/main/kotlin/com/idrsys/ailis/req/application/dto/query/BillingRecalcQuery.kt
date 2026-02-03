@@ -13,6 +13,7 @@ data class UnbilledTstItemWithStndCharge(
     val tstCd: String,
     val custCd: String,
     val directAcctCd: String,
+    val crcyCd: String,
     // 현재 수가
     val currentStndPrice: BigDecimal,
     val currentSupval: BigDecimal,
@@ -32,5 +33,6 @@ data class TstItemChargeUpdate(
     val stndPrice: BigDecimal,
     val supval: BigDecimal,
     val addtax: BigDecimal,
+    val crcyCd: String,
     val demandCharge: BigDecimal
 )

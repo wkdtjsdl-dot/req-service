@@ -65,21 +65,33 @@ class BillingRecalcService(
                 !item.tstReqDt.isAfter(charge.applyEndDt)
             }
 
-            val (stndPrice, supval, addtax) = when {
+            data class ChargeResult(
+                val stndPrice: BigDecimal,
+                val supval: BigDecimal,
+                val addtax: BigDecimal,
+                val crcyCd: String,
+                val demandCharge: BigDecimal
+            )
+
+            val (stndPrice, supval, addtax, crcyCd, demandCharge) = when {
                 custCharge != null -> {
                     custChargeApplied++
-                    Triple(
-                        custCharge.stndPrice?.toBigDecimal() ?: BigDecimal.ZERO,
-                        custCharge.supval?.toBigDecimal() ?: BigDecimal.ZERO,
-                        custCharge.addtax?.toBigDecimal() ?: BigDecimal.ZERO
+                    ChargeResult(
+                        stndPrice = custCharge.stndPrice?.toBigDecimal() ?: BigDecimal.ZERO,
+                        supval = custCharge.supval?.toBigDecimal() ?: BigDecimal.ZERO,
+                        addtax = custCharge.addtax?.toBigDecimal() ?: BigDecimal.ZERO,
+                        crcyCd = custCharge.crcyCd,
+                        demandCharge = custCharge.specialCharge.toBigDecimal()
                     )
                 }
                 item.stndChargeStndPrice != null -> {
                     stndChargeApplied++
-                    Triple(
-                        item.stndChargeStndPrice,
-                        item.stndChargeSupval ?: BigDecimal.ZERO,
-                        item.stndChargeAddtax ?: BigDecimal.ZERO
+                    ChargeResult(
+                        stndPrice = item.stndChargeStndPrice,
+                        supval = item.stndChargeSupval ?: BigDecimal.ZERO,
+                        addtax = item.stndChargeAddtax ?: BigDecimal.ZERO,
+                        crcyCd = item.crcyCd,
+                        demandCharge = item.stndChargeStndPrice
                     )
                 }
                 else -> {
@@ -94,7 +106,8 @@ class BillingRecalcService(
                     stndPrice = stndPrice,
                     supval = supval,
                     addtax = addtax,
-                    demandCharge = supval + addtax
+                    crcyCd = crcyCd,
+                    demandCharge = demandCharge
                 )
             )
         }

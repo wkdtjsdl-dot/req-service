@@ -616,6 +616,7 @@ class TstItemCustomRepositoryImpl(
             RBS_TST_ITEM.TST_CD,
             RBS_PATIENT.CUST_CD,
             RBS_PATIENT.DIRECT_ACCT_CD,
+            RBS_TST_ITEM.CRCY_CD,
             RBS_TST_ITEM.STND_PRICE.`as`("current_stnd_price"),
             RBS_TST_ITEM.SUPVAL.`as`("current_supval"),
             RBS_TST_ITEM.ADDTAX.`as`("current_addtax"),
@@ -663,6 +664,7 @@ class TstItemCustomRepositoryImpl(
                 .set(RBS_TST_ITEM.STND_PRICE, update.stndPrice)
                 .set(RBS_TST_ITEM.SUPVAL, update.supval)
                 .set(RBS_TST_ITEM.ADDTAX, update.addtax)
+                .set(RBS_TST_ITEM.CRCY_CD, update.crcyCd)
                 .set(RBS_TST_ITEM.DEMAND_CHARGE, update.demandCharge)
                 .set(RBS_TST_ITEM.DEMAND_PRICE_UPDATE_YN, true)
                 .set(RBS_TST_ITEM.DEMAND_PRICE_UPDATE_DTIME, now)

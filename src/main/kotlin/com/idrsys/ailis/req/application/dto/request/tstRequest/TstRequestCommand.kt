@@ -81,10 +81,9 @@ data class SpcmSaveCommand(
 /*
 * 참조항목
 */
+// field:Not blank 제거
 data class RefItemSaveCommand(
-    @field:NotBlank
     val refCd: String,
-    @field:NotBlank
     val refCont: String
 )
 /*
@@ -94,8 +93,8 @@ data class RefItemSaveCommand(
 /*
 * 참조항목 추가/수정 전용 command
 */
+// field:Valid 제거
 data class RefItemAddCommand(
-    @field:Valid
     val refItems: List<RefItemSaveCommand>,
     @field:NotBlank
     val hstCd: String,

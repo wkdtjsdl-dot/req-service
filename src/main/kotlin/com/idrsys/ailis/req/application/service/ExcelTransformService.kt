@@ -28,7 +28,7 @@ class ExcelTransformService(
         )
 
         // 생년월일 관련 필드 경로
-        val BIRTH_DATE_FIELDS = setOf("patBirthDt", "birthDt", "birthDate")
+        val BIRTH_DATE_FIELDS = setOf("patBday")
     }
 
     /**
@@ -155,29 +155,49 @@ class ExcelTransformService(
             return Pair(null, null)
         }
 
-        // 숫자만 있는 경우 엑셀 날짜 시리얼 넘버일 수 있음 (예: 45292 = 2024-01-01)
-        if (trimmedValue.all { it.isDigit() } && trimmedValue.length == 5) {
-            return try {
-                val serialNumber = trimmedValue.toLong()
-                // 엑셀 날짜 시리얼 넘버 변환 (1900-01-01 기준, 엑셀 버그로 +2 보정)
-                val date = LocalDate.of(1899, 12, 30).plusDays(serialNumber)
-                Pair(date, null)
-            } catch (e: Exception) {
-                Pair(null, "날짜 형식 오류 (허용: YYYYMMDD, YYYY-MM-DD, YYYY/MM/DD, YYYY.MM.DD)")
+        return try {
+            when (trimmedValue.length) {
+                6 -> {
+                    // YYMMDD → YYYYMMDD (세기 추정: 현재 연도 기준)
+                    val yy = trimmedValue.substring(0, 2).toInt()
+                    // 현재 연도의 마지막 두 자리 + 1을 기준으로 20xx 또는 19xx 결정
+                    val prefix = if (yy <= LocalDate.now().year % 100 + 1) "20" else "19"
+                    val date = LocalDate.parse("$prefix$trimmedValue", DateTimeFormatter.BASIC_ISO_DATE)
+                    Pair(date, null)
+                }
+                8 -> {
+                    // YYYYMMDD
+                    val date = LocalDate.parse(trimmedValue, DateTimeFormatter.BASIC_ISO_DATE)
+                    Pair(date, null)
+                }
+                else -> {
+                    // YYYY-MM-DD 등 표준 형식 및 엑셀 날짜 시리얼 넘버 시도
+                    // 엑셀 날짜 시리얼 넘버 (5자리 숫자)
+                    if (trimmedValue.all { it.isDigit() } && trimmedValue.length == 5) {
+                        val serialNumber = trimmedValue.toLong()
+                        // 엑셀 날짜 시리얼 넘버 변환 (1900-01-01 기준, 엑셀 버그로 +2 보정)
+                        val date = LocalDate.of(1899, 12, 30).plusDays(serialNumber)
+                        Pair(date, null)
+                    } else {
+                        // 다양한 포맷 시도 (yyyy-MM-dd, yyyy/MM/dd, yyyy.MM.dd)
+                        for (formatter in DATE_FORMATS) {
+                            try {
+                                val date = LocalDate.parse(trimmedValue, formatter)
+                                return Pair(date, null)
+                            } catch (e: DateTimeParseException) {
+                                // 다음 포맷 시도
+                            }
+                        }
+                        Pair(null, "생년월일 형식 오류")
+                    }
+                }
             }
+        } catch (e: DateTimeParseException) {
+            Pair(null, "생년월일 형식 오류")
+        } catch (e: Exception) {
+            // 기타 예외 처리 (예: toInt() 변환 오류 등)
+            Pair(null, "생년월일 파싱 중 알 수 없는 오류 발생: ${e.message}")
         }
-
-        // 다양한 포맷 시도
-        for (formatter in DATE_FORMATS) {
-            try {
-                val date = LocalDate.parse(trimmedValue, formatter)
-                return Pair(date, null)
-            } catch (e: DateTimeParseException) {
-                // 다음 포맷 시도
-            }
-        }
-
-        return Pair(null, "날짜 형식 오류 (허용: YYYYMMDD, YYYY-MM-DD, YYYY/MM/DD, YYYY.MM.DD)")
     }
 }
 

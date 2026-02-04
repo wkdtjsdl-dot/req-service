@@ -24,3 +24,15 @@ data class ExcelInfoResponse(
 data class ExcelInfoListResponse(
     val excelInfoId: String
 )
+
+/**
+ * 엑셀 변환 결과
+ * @param payload JSON 문자열
+ * @param procStatCd 처리 상태 코드 (VALID_OK / VALID_FAIL)
+ * @param errMsg 에러 메시지 (null이면 에러 없음)
+ */
+data class TransformResult(
+    val payload: String,
+    val procStatCd: String,
+    val errMsg: String?
+)

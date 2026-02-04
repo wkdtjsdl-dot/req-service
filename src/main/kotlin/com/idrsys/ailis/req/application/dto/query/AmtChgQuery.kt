@@ -13,7 +13,7 @@ data class AmtChgInfo(
     val afterChangePrice: BigDecimal?,
     val priceChangeCd: String?,
     val tstItemSetYn: Boolean?,
-    val apprInfoId: String?,
+    val apprInfoNo: Long?,
     val apprSubmsEmpNo: String?,
     val apprSubmsDtime: LocalDateTime?,
     val currApprSeq: Int?,
@@ -25,5 +25,23 @@ data class AmtChgInfo(
     val creator: String,
     val createDtime: LocalDateTime,
     val updater: String,
-    val updateDtime: LocalDateTime
+    val updateDtime: LocalDateTime,
+    // JOIN: rbs_patient
+    val custCd: String?,
+    val directAcctCd: String?,
+    val patientNm: String?,
+    // JOIN: bts_item
+    val tstNm: String?,
+    // JOIN: bts_stnd_charge
+    val stndPrice: BigDecimal?,
+    val supval: BigDecimal?,
+    val addtax: BigDecimal?,
+    // enrichment (set later by service)
+    val custNm: String? = null,
+    val directCustNm: String? = null,
+    val demandCharge: BigDecimal? = null,
+    val priceChangeNm: String? = null,
+    val lastApprStatNm: String? = null,
+    val apprLvlNm: String? = null,
+    val creatorNm: String? = null
 )

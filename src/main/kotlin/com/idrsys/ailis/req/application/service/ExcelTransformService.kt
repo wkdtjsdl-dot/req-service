@@ -1,5 +1,6 @@
 package com.idrsys.ailis.req.application.service
 
+import com.idrsys.ailis.req.application.dto.response.TransformResult
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.idrsys.ailis.req.application.dto.response.external.SalesIfFieldInfoResponse
 import org.springframework.stereotype.Service
@@ -19,12 +20,10 @@ class ExcelTransformService(
     companion object {
         val REQUIRED_FIELDS = setOf("patNm", "custCd")
 
-        // 생년월일 허용 포맷 목록
         val DATE_FORMATS = listOf(
             DateTimeFormatter.ofPattern("yyyyMMdd"),      // 20240101
             DateTimeFormatter.ofPattern("yyyy-MM-dd"),    // 2024-01-01
-            DateTimeFormatter.ofPattern("yyyy/MM/dd"),    // 2024/01/01
-            DateTimeFormatter.ofPattern("yyyy.MM.dd")     // 2024.01.01
+            DateTimeFormatter.ofPattern("M-d-yyyy"),   //  1-1-2024
         )
 
         // 생년월일 관련 필드 경로
@@ -148,67 +147,65 @@ class ExcelTransformService(
      * @return Pair(파싱된 날짜 또는 null, 에러메시지 또는 null)
      */
     private fun parseBirthDate(value: String): Pair<LocalDate?, String?> {
-        val trimmedValue = value.trim()
+        val trimmed = value.trim()
+        if (trimmed.isEmpty()) return null to null
 
-        // 빈 값 처리
-        if (trimmedValue.isEmpty()) {
-            return Pair(null, null)
-        }
+        val normalized = trimmed
+            .replace('\u00A0', ' ')
+            .trim()
+            .substringBefore(' ')
+            .substringBefore('T')
+            .replace('.', '-')
+            .replace('/', '-')
 
         return try {
-            when (trimmedValue.length) {
-                6 -> {
-                    // YYMMDD → YYYYMMDD (세기 추정: 현재 연도 기준)
-                    val yy = trimmedValue.substring(0, 2).toInt()
-                    // 현재 연도의 마지막 두 자리 + 1을 기준으로 20xx 또는 19xx 결정
-                    val prefix = if (yy <= LocalDate.now().year % 100 + 1) "20" else "19"
-                    val date = LocalDate.parse("$prefix$trimmedValue", DateTimeFormatter.BASIC_ISO_DATE)
-                    Pair(date, null)
-                }
-                8 -> {
-                    // YYYYMMDD
-                    val date = LocalDate.parse(trimmedValue, DateTimeFormatter.BASIC_ISO_DATE)
-                    Pair(date, null)
-                }
-                else -> {
-                    // YYYY-MM-DD 등 표준 형식 및 엑셀 날짜 시리얼 넘버 시도
-                    // 엑셀 날짜 시리얼 넘버 (5자리 숫자)
-                    if (trimmedValue.all { it.isDigit() } && trimmedValue.length == 5) {
-                        val serialNumber = trimmedValue.toLong()
-                        // 엑셀 날짜 시리얼 넘버 변환 (1900-01-01 기준, 엑셀 버그로 +2 보정)
-                        val date = LocalDate.of(1899, 12, 30).plusDays(serialNumber)
-                        Pair(date, null)
-                    } else {
-                        // 다양한 포맷 시도 (yyyy-MM-dd, yyyy/MM/dd, yyyy.MM.dd)
-                        for (formatter in DATE_FORMATS) {
-                            try {
-                                val date = LocalDate.parse(trimmedValue, formatter)
-                                return Pair(date, null)
-                            } catch (e: DateTimeParseException) {
-                                // 다음 포맷 시도
-                            }
-                        }
-                        Pair(null, "생년월일 형식 오류")
+            // 1) "M-d-yy" (2자리 연도) 직접 처리: "1-1-90"
+            val parts = normalized.split('-')
+            if (parts.size == 3 &&
+                parts[0].all { it.isDigit() } &&
+                parts[1].all { it.isDigit() } &&
+                parts[2].length == 2 &&
+                parts[2].all { it.isDigit() }
+            ) {
+                val m = parts[0].toInt()
+                val d = parts[1].toInt()
+                val yy = parts[2].toInt()
+
+                val pivot = LocalDate.now().year % 100 + 1
+                val year = (if (yy <= pivot) 2000 else 1900) + yy
+
+                return LocalDate.of(year, m, d) to null
+            }
+
+            // 2) 숫자형 케이스: "900101", "19900101", "32874", "32874.0"
+            val numericCandidate = normalized.replace(Regex("""\.0+$"""), "")
+            if (numericCandidate.isNotEmpty() && numericCandidate.all { it.isDigit() }) {
+                return when (numericCandidate.length) {
+                    6 -> {
+                        val yy = numericCandidate.substring(0, 2).toInt()
+                        val prefix = if (yy <= (LocalDate.now().year % 100 + 1)) "20" else "19"
+                        LocalDate.parse(prefix + numericCandidate, DateTimeFormatter.BASIC_ISO_DATE) to null
+                    }
+                    8 -> LocalDate.parse(numericCandidate, DateTimeFormatter.BASIC_ISO_DATE) to null
+                    else -> {
+                        val serial = numericCandidate.toLong()
+                        LocalDate.of(1899, 12, 30).plusDays(serial) to null
                     }
                 }
             }
-        } catch (e: DateTimeParseException) {
-            Pair(null, "생년월일 형식 오류")
+
+            // 3) 나머지 문자열 포맷 (4자리 연도 위주)
+            for (formatter in DATE_FORMATS) {
+                try {
+                    return LocalDate.parse(normalized, formatter) to null
+                } catch (_: DateTimeParseException) {}
+            }
+
+            null to "생년월일 형식 오류"
         } catch (e: Exception) {
-            // 기타 예외 처리 (예: toInt() 변환 오류 등)
-            Pair(null, "생년월일 파싱 중 알 수 없는 오류 발생: ${e.message}")
+            null to "생년월일 파싱 중 알 수 없는 오류 발생: ${e.message}"
         }
     }
-}
 
-/**
- * 변환 결과
- * @param payload JSON 문자열
- * @param procStatCd 처리 상태 코드 (VALID_OK / VALID_FAIL)
- * @param errMsg 에러 메시지 (null이면 에러 없음)
- */
-data class TransformResult(
-    val payload: String,
-    val procStatCd: String,
-    val errMsg: String?
-)
+
+}

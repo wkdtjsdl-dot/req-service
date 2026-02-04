@@ -7,4 +7,5 @@ import org.springframework.data.domain.Pageable
 
 interface AmtChgUseCase {
     suspend fun getAmtChgPage(searchParam: AmtChgSearchParam, pageable: Pageable): Page<AmtChgListResponse>
+    suspend fun approveAmtChg(amtChgId: String, apprMemo: String?, userId: String)
 }

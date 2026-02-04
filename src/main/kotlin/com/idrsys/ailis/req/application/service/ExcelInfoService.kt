@@ -9,6 +9,7 @@ import com.idrsys.ailis.req.application.dto.response.ExcelProcessSummary
 import com.idrsys.ailis.req.application.dto.response.ExcelProcessUploadResponse
 import com.idrsys.ailis.req.application.dto.response.ExcelReqInfoRowResponse
 import com.idrsys.ailis.req.application.dto.response.SkippedItem
+import com.idrsys.ailis.req.application.dto.response.TransformResult
 import com.idrsys.ailis.req.application.required.external.BaseServicePort
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.excelReqInfo.ExcelInfoRepository

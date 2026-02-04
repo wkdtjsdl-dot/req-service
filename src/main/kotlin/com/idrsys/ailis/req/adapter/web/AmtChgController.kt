@@ -3,6 +3,8 @@ package com.idrsys.ailis.req.adapter.web
 import com.idrsys.ailis.req.application.dto.request.amtChg.AmtChgSearchParam
 import com.idrsys.ailis.req.application.dto.response.AmtChgListResponse
 import com.idrsys.ailis.req.application.usecase.AmtChgUseCase
+import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
+import com.idrsys.web.annotation.JwtAuthorization
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -11,11 +13,13 @@ import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PageableDefault
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-@RequestMapping("/api/rbs/amt-chg")
+@RequestMapping("/api/rbs/amt-change")
 @Tag(name = "AmtChgController", description = "금액변경 Controller")
 class AmtChgController(
     private val amtChgUseCase: AmtChgUseCase
@@ -28,4 +32,18 @@ class AmtChgController(
     ): Page<AmtChgListResponse> {
         return amtChgUseCase.getAmtChgPage(searchParam, pageable)
     }
+
+    @PostMapping("/approve")
+    @Operation(summary = "approveAmtChg", description = "금액변경 승인")
+    suspend fun approveAmtChg(
+        @RequestBody request: AmtChgApproveRequest,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
+    ) {
+        amtChgUseCase.approveAmtChg(request.amtChgId, request.apprMemo, auth.adminId)
+    }
 }
+
+data class AmtChgApproveRequest(
+    val amtChgId: String,
+    val apprMemo: String? = null
+)

@@ -7,7 +7,7 @@ data class AmtChgSearchParam(
     val endCreateDt: String? = null,
     val startReqNo: Long? = null,
     val endReqNo: Long? = null,
-    val directCd: String? = null,
+    val directAcctCd: String? = null,
     val directCdNm: String? = null,
     val custCd: String? = null,
     val custCdNm: String? = null,

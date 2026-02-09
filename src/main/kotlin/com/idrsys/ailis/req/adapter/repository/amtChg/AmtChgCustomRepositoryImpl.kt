@@ -158,7 +158,7 @@ class AmtChgCustomRepositoryImpl(
         }
 
         // 직접거래처코드
-        searchParam.directCd?.takeIf { it.isNotBlank() }?.let {
+        searchParam.directAcctCd?.takeIf { it.isNotBlank() }?.let {
             conds += RBS_PATIENT.DIRECT_ACCT_CD.eq(it)
         }
         if (searchParam.directCds.isNotEmpty()) {

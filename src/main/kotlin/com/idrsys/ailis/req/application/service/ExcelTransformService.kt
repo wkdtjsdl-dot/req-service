@@ -101,44 +101,20 @@ class ExcelTransformService(
         ifFieldExps: String?,
         fieldName: String
     ): Pair<String, String?> {
-        log.info("=== validateAndNormalize 시작 ===")
-        log.info("필드명: $fieldName")
-        log.info("원본 값: [$value]")
-        log.info("원본 값 길이: ${value.length}")
-        log.info("원본 값 바이트: ${value.toByteArray().contentToString()}")
-        log.info("정규식 패턴: $ifFieldExps")
-        log.info("정규식 패턴 길이: ${ifFieldExps?.length}")
-        log.info("정규식 패턴 바이트: ${ifFieldExps?.toByteArray()?.contentToString()}")
-
         // 정규식이 없으면 원본 값 그대로 반환
         if (ifFieldExps.isNullOrBlank()) {
-            log.info("정규식 없음 → 원본 값 반환")
             return Pair(value, null)
         }
 
         return try {
             // 정규식 패턴에서 개행문자 등 제거
             val cleanedPattern = ifFieldExps.trim()
-
             val regex = Regex(cleanedPattern)
             val trimmedValue = value.trim()
-            log.info("trim 후 값: [$trimmedValue]")
-            log.info("trim 후 길이: ${trimmedValue.length}")
-
-            // matches vs find 비교
-            log.info("regex.matches(trimmedValue): ${regex.matches(trimmedValue)}")
-            log.info("regex.containsMatchIn(trimmedValue): ${regex.containsMatchIn(trimmedValue)}")
 
             val matchResult = regex.find(trimmedValue)
-            log.info("정규식 매칭 결과: ${matchResult != null}")
 
             if (matchResult != null) {
-                log.info("매칭된 전체 값: ${matchResult.value}")
-                log.info("캡처 그룹 수: ${matchResult.groupValues.size}")
-                matchResult.groupValues.forEachIndexed { index, groupValue ->
-                    log.info("그룹[$index]: $groupValue")
-                }
-
                 // 캡처 그룹이 정확히 1개(그룹[1])이고 전체 매칭과 다르면 → 캡처 그룹 값 사용 (정규화 목적)
                 // 캡처 그룹이 여러 개면 → 전체 매칭 값 사용 (검증 목적)
                 val normalizedValue = if (matchResult.groupValues.size == 2 &&
@@ -147,14 +123,12 @@ class ExcelTransformService(
                 } else {
                     matchResult.value  // 다중 캡처 그룹 또는 캡처 없음: 전체 매칭
                 }
-                log.info("정규화된 값: $normalizedValue")
                 Pair(normalizedValue, null)
             } else {
-                log.warn("정규식 매칭 실패! 필드: $fieldName, 값: [$trimmedValue], 패턴: $ifFieldExps")
                 Pair(value, "${fieldName}의 데이터가 잘못되었습니다.")
             }
         } catch (e: Exception) {
-            log.error("정규식 처리 오류 (필드: $fieldName, 패턴: $ifFieldExps): ${e.message}", e)
+            log.warn("정규식 처리 오류 (필드: $fieldName, 패턴: $ifFieldExps): ${e.message}")
             Pair(value, "${fieldName}의 데이터 검증 중 오류가 발생했습니다.")
         }
     }

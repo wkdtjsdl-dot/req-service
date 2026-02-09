@@ -97,10 +97,13 @@ class BaseServiceClient(
 
     override suspend fun findDepartmentById(departmentId: String?): BaseDepartmentResponse? {
         return try {
-            client.get()
+            val response = client.get()
                 .uri("/api/inner/departments/{departmentId}", departmentId)
                 .retrieve()
                 .awaitBody<BaseDepartmentResponse>()
+            response
+        } catch (ex: WebClientResponseException.NotFound) {
+            null
         } catch (ex: Exception) {
             null
         }
@@ -254,6 +257,29 @@ class BaseServiceClient(
                     throw ex
                 }
             }
+
+            /**
+             * 승인라인 조회
+             */
+            override suspend fun getApprovalLine(
+                userId: String,
+                apprDocTypeCd: String
+            ): List<BaseApprovalLineResponse>? {
+                return try {
+                    client.get()
+                        .uri { uriBuilder ->
+                            uriBuilder
+                                .path("/api/inner/apprLine")
+                                .queryParam("userId", userId)
+                                .queryParam("apprDocTypeCd", apprDocTypeCd)
+                                .queryParam("apprDocDtlNo", "1")
+                                .build()
+                        }
+                        .retrieve()
+                        .awaitBody<List<BaseApprovalLineResponse>>()
+                } catch (ex: Exception) {
+                    null
+                }
+            }
         }
-        
-    
+

@@ -140,6 +140,16 @@ class ExcelReqInfoService(
         return result
     }
 
+    companion object {
+        // 지원하는 날짜 형식들
+        private val DATE_FORMATTERS = listOf(
+            DateTimeFormatter.ISO_LOCAL_DATE,                          // YYYY-MM-DD
+            DateTimeFormatter.ofPattern("yyyy.MM.dd"),                 // YYYY.MM.DD
+            DateTimeFormatter.ofPattern("yyyy/MM/dd"),                 // YYYY/MM/DD
+            DateTimeFormatter.BASIC_ISO_DATE                           // YYYYMMDD
+        )
+    }
+
     /**
      * 생년월일 문자열을 LocalDate로 파싱
      */
@@ -147,25 +157,35 @@ class ExcelReqInfoService(
         if (raw.isNullOrBlank()) return null
         val trimmed = raw.trim()
 
-        return try {
-            when (trimmed.length) {
-                6 -> {
-                    // YYMMDD → YYYYMMDD
-                    val yy = trimmed.substring(0, 2).toInt()
-                    val prefix = if (yy <= 30) "20" else "19"
-                    LocalDate.parse("$prefix$trimmed", DateTimeFormatter.BASIC_ISO_DATE)
-                }
-                8 -> {
-                    // YYYYMMDD
-                    LocalDate.parse(trimmed, DateTimeFormatter.BASIC_ISO_DATE)
-                }
-                else -> {
-                    // YYYY-MM-DD 등 표준 형식
-                    LocalDate.parse(trimmed)
-                }
+        // 6자리: YYMMDD → YYYYMMDD
+        if (trimmed.length == 6 && trimmed.all { it.isDigit() }) {
+            return try {
+                val yy = trimmed.substring(0, 2).toInt()
+                val prefix = if (yy <= 30) "20" else "19"
+                LocalDate.parse("$prefix$trimmed", DateTimeFormatter.BASIC_ISO_DATE)
+            } catch (e: DateTimeParseException) {
+                throw UserDefinedException("INVALID_PAT_BDAY", "생년월일 형식이 올바르지 않습니다: $raw")
             }
-        } catch (e: DateTimeParseException) {
-            throw UserDefinedException("INVALID_PAT_BDAY", "생년월일 형식이 올바르지 않습니다: $raw")
         }
+
+        // 8자리 숫자: YYYYMMDD
+        if (trimmed.length == 8 && trimmed.all { it.isDigit() }) {
+            return try {
+                LocalDate.parse(trimmed, DateTimeFormatter.BASIC_ISO_DATE)
+            } catch (e: DateTimeParseException) {
+                throw UserDefinedException("INVALID_PAT_BDAY", "생년월일 형식이 올바르지 않습니다: $raw")
+            }
+        }
+
+        // 여러 형식 시도 (YYYY-MM-DD, YYYY.MM.DD, YYYY/MM/DD)
+        for (formatter in DATE_FORMATTERS) {
+            try {
+                return LocalDate.parse(trimmed, formatter)
+            } catch (e: DateTimeParseException) {
+                // 다음 형식 시도
+            }
+        }
+
+        throw UserDefinedException("INVALID_PAT_BDAY", "생년월일 형식이 올바르지 않습니다: $raw")
     }
 }

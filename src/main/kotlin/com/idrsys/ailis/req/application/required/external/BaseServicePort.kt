@@ -18,4 +18,5 @@ interface BaseServicePort {
     suspend fun getAttachedFilesByGroupList(groupList: List<String>): List<AttachedFileGroupResponse>?
     suspend fun downloadFile(attachedFileId: String): ByteArray
     suspend fun logicallyDeleteAttachedFileGroup(groupId: String)
+    suspend fun getApprovalLine(userId: String, apprDocTypeCd: String): List<BaseApprovalLineResponse>?
 }

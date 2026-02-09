@@ -1,7 +1,9 @@
 package com.idrsys.ailis.req.adapter.web
 
+import com.idrsys.ailis.req.application.dto.request.amtChg.AmtChgApproveRequest
 import com.idrsys.ailis.req.application.dto.request.amtChg.AmtChgSearchParam
 import com.idrsys.ailis.req.application.dto.response.AmtChgListResponse
+import com.idrsys.ailis.req.application.dto.response.ApprovalLineResponse
 import com.idrsys.ailis.req.application.usecase.AmtChgUseCase
 import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
 import com.idrsys.web.annotation.JwtAuthorization
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
@@ -41,9 +44,13 @@ class AmtChgController(
     ) {
         amtChgUseCase.approveAmtChg(request.amtChgId, request.apprMemo, auth.adminId)
     }
-}
 
-data class AmtChgApproveRequest(
-    val amtChgId: String,
-    val apprMemo: String? = null
-)
+    @GetMapping("/apprLine")
+    @Operation(summary = "getApprovalLine", description = "승인라인 조회")
+    suspend fun getApprovalLine(
+        @RequestParam userId: String,
+        @RequestParam apprDocTypeCd: String
+    ): List<ApprovalLineResponse> {
+        return amtChgUseCase.getApprovalLine(userId, apprDocTypeCd)
+    }
+}

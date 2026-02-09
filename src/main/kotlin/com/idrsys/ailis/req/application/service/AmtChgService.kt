@@ -3,6 +3,7 @@ package com.idrsys.ailis.req.application.service
 import com.idrsys.ailis.req.application.dto.query.AmtChgInfo
 import com.idrsys.ailis.req.application.dto.request.amtChg.AmtChgSearchParam
 import com.idrsys.ailis.req.application.dto.response.AmtChgListResponse
+import com.idrsys.ailis.req.application.dto.response.ApprovalLineResponse
 import com.idrsys.ailis.req.application.required.external.BaseServicePort
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.amtChg.AmtChgCustomRepository
@@ -60,6 +61,34 @@ class AmtChgService(
         // 1. Find AmtChg by ID
         // 2. Validate current approval status
         // 3. Update approval status/sequence
+    }
+
+    override suspend fun getApprovalLine(userId: String, apprDocTypeCd: String): List<ApprovalLineResponse> {
+        // 1. base-service에서 승인라인 조회
+        val approvalLines = baseServicePort.getApprovalLine(userId, apprDocTypeCd) ?: emptyList()
+
+        if (approvalLines.isEmpty()) return emptyList()
+
+        // 2. 승인자 ID 목록으로 사용자 정보 조회
+        val userIds = approvalLines.map { it.apprPersonEmpNo }
+        val users = baseServicePort.getUsersByIds(userIds) ?: emptyList()
+        val userMap = users.associateBy { it.userId }
+
+        // 3. 직책코드 변환을 위한 시스템 코드 조회
+        val codeMap = baseServicePort.getChildrenSystemCodes(listOf("JP")) ?: emptyMap()
+        val jbpoCodeMap = codeMap["JP"]?.associate { it.cd to it.cdNm } ?: emptyMap()
+
+        // 4. 응답 조합
+        return approvalLines.map { line ->
+            val user = userMap[line.apprPersonEmpNo]
+            ApprovalLineResponse(
+                apprSeq = line.apprSeq,
+                apprPersonEmpNo = line.apprPersonEmpNo,
+                deptNm = user?.dept?.deptNm,
+                userNm = user?.userNm ?: line.apprPersonEmpNo,
+                jbpoNm = user?.jbpoCd?.let { jbpoCodeMap[it] }
+            )
+        }
     }
 
     private suspend fun enrichSearchParam(searchParam: AmtChgSearchParam): AmtChgSearchParam {

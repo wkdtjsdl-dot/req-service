@@ -19,3 +19,8 @@ data class AmtChgUpdateCommand(
     val oldTstReqNo: Long?,
     val remark: String?
 )
+
+data class AmtChgApproveRequest(
+    val amtChgId: String,
+    val apprMemo: String? = null
+)

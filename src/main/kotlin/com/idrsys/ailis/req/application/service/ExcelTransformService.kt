@@ -4,9 +4,7 @@ import com.idrsys.ailis.req.application.dto.response.TransformResult
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.idrsys.ailis.req.application.dto.response.external.SalesIfFieldInfoResponse
 import org.springframework.stereotype.Service
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
+import org.slf4j.LoggerFactory
 
 /**
  * 엑셀 데이터 변환 서비스
@@ -16,19 +14,7 @@ import java.time.format.DateTimeParseException
 class ExcelTransformService(
     private val objectMapper: ObjectMapper
 ) {
-
-    companion object {
-        val REQUIRED_FIELDS = setOf("patNm", "custCd")
-
-        val DATE_FORMATS = listOf(
-            DateTimeFormatter.ofPattern("yyyyMMdd"),      // 20240101
-            DateTimeFormatter.ofPattern("yyyy-MM-dd"),    // 2024-01-01
-            DateTimeFormatter.ofPattern("M-d-yyyy"),   //  1-1-2024
-        )
-
-        // 생년월일 관련 필드 경로
-        val BIRTH_DATE_FIELDS = setOf("patBday")
-    }
+    private val log = LoggerFactory.getLogger(ExcelTransformService::class.java)
 
     /**
      * 엑셀 행 데이터를 payload JSON으로 변환합니다.
@@ -57,42 +43,35 @@ class ExcelTransformService(
             // 셀 값 조회
             val cellValue = rowData.cells[colIdx]
             if (cellValue.isNullOrBlank()) {
-                // 필수 필드인 경우만 에러 처리
-                if (fieldInfo.targetPath in REQUIRED_FIELDS) {
-                    errors.add("필드 '${fieldInfo.ifFieldNm}': ${colIdx}열 값 없음")
-                }
-                continue
+                continue // 빈 값은 스킵
             }
 
-            // if_field_exps 변환 적용 (M→GD_M,F→GD_FM)
-            val transformedValue = applyExpression(cellValue, fieldInfo.ifFieldExps)
+            // 정규식 검증 및 정규화
+            val (finalValue, validationError) = validateAndNormalize(
+                cellValue,
+                fieldInfo.ifFieldExps,
+                fieldInfo.ifFieldNm ?: "필드"
+            )
 
-            // col_type 분기
+            if (validationError != null) {
+                errors.add(validationError)
+                // 검증 실패해도 원본 값을 payload에 포함 (그리드 표시용)
+            }
+
+            // col_type 분기 (검증 실패해도 값은 포함)
             when (fieldInfo.colType) {
                 "CT_DIRECT" -> {
                     fieldInfo.targetPath?.let { path ->
-                        // 생년월일 필드인 경우 날짜 변환
-                        val finalValue = if (path in BIRTH_DATE_FIELDS) {
-                            val parseResult = parseBirthDate(transformedValue)
-                            if (parseResult.second != null) {
-                                errors.add("필드 '${fieldInfo.ifFieldNm}': ${parseResult.second}")
-                                transformedValue  // 파싱 실패 시 원본 값 유지
-                            } else {
-                                parseResult.first?.format(DateTimeFormatter.ISO_LOCAL_DATE) ?: transformedValue
-                            }
-                        } else {
-                            transformedValue
-                        }
                         setNestedValue(payload, path, finalValue)
                     }
                 }
                 "CT_REF" -> {
                     fieldInfo.statDtlCd?.let { refCd ->
-                        refItems.add(mapOf("refCd" to refCd, "refCont" to transformedValue))
+                        refItems.add(mapOf("refCd" to refCd, "refCont" to finalValue))
                     }
                 }
                 "CT_TST" -> {
-                    tstItems.add(mapOf("tstCd" to transformedValue, "spcmCd" to ""))
+                    tstItems.add(mapOf("tstCd" to finalValue, "spcmCd" to ""))
                 }
             }
         }
@@ -101,6 +80,8 @@ class ExcelTransformService(
         if (refItems.isNotEmpty()) payload["refItems"] = refItems
 
         val payloadJson = objectMapper.writeValueAsString(payload)
+
+        // 검증 결과에 따라 procStatCd 결정
         val procStatCd = if (errors.isEmpty()) "VALID_OK" else "VALID_FAIL"
         val errMsg = if (errors.isEmpty()) null else errors.joinToString("; ")
 
@@ -108,18 +89,74 @@ class ExcelTransformService(
     }
 
     /**
-     * 값 변환식을 적용합니다.
-     * 예: "M→GD_M,F→GD_FM" 형식의 매핑을 파싱하여 변환
+     * 정규식을 사용하여 값을 검증하고 정규화합니다.
+     *
+     * @param value 검증할 값
+     * @param ifFieldExps 정규식 패턴 (null이면 검증 스킵)
+     * @param fieldName 필드명 (에러 메시지용)
+     * @return Pair(정규화된 값, 에러메시지 또는 null)
      */
-    private fun applyExpression(value: String, exps: String?): String {
-        if (exps.isNullOrBlank()) return value
+    private fun validateAndNormalize(
+        value: String,
+        ifFieldExps: String?,
+        fieldName: String
+    ): Pair<String, String?> {
+        log.info("=== validateAndNormalize 시작 ===")
+        log.info("필드명: $fieldName")
+        log.info("원본 값: [$value]")
+        log.info("원본 값 길이: ${value.length}")
+        log.info("원본 값 바이트: ${value.toByteArray().contentToString()}")
+        log.info("정규식 패턴: $ifFieldExps")
+        log.info("정규식 패턴 길이: ${ifFieldExps?.length}")
+        log.info("정규식 패턴 바이트: ${ifFieldExps?.toByteArray()?.contentToString()}")
 
-        val mappings = exps.split(",").mapNotNull {
-            val parts = it.split("→")
-            if (parts.size == 2) parts[0].trim() to parts[1].trim() else null
-        }.toMap()
+        // 정규식이 없으면 원본 값 그대로 반환
+        if (ifFieldExps.isNullOrBlank()) {
+            log.info("정규식 없음 → 원본 값 반환")
+            return Pair(value, null)
+        }
 
-        return mappings[value] ?: value
+        return try {
+            // 정규식 패턴에서 개행문자 등 제거
+            val cleanedPattern = ifFieldExps.trim()
+
+            val regex = Regex(cleanedPattern)
+            val trimmedValue = value.trim()
+            log.info("trim 후 값: [$trimmedValue]")
+            log.info("trim 후 길이: ${trimmedValue.length}")
+
+            // matches vs find 비교
+            log.info("regex.matches(trimmedValue): ${regex.matches(trimmedValue)}")
+            log.info("regex.containsMatchIn(trimmedValue): ${regex.containsMatchIn(trimmedValue)}")
+
+            val matchResult = regex.find(trimmedValue)
+            log.info("정규식 매칭 결과: ${matchResult != null}")
+
+            if (matchResult != null) {
+                log.info("매칭된 전체 값: ${matchResult.value}")
+                log.info("캡처 그룹 수: ${matchResult.groupValues.size}")
+                matchResult.groupValues.forEachIndexed { index, groupValue ->
+                    log.info("그룹[$index]: $groupValue")
+                }
+
+                // 캡처 그룹이 정확히 1개(그룹[1])이고 전체 매칭과 다르면 → 캡처 그룹 값 사용 (정규화 목적)
+                // 캡처 그룹이 여러 개면 → 전체 매칭 값 사용 (검증 목적)
+                val normalizedValue = if (matchResult.groupValues.size == 2 &&
+                    matchResult.groupValues[1] != matchResult.value) {
+                    matchResult.groupValues[1]  // 단일 캡처 그룹: 정규화 목적
+                } else {
+                    matchResult.value  // 다중 캡처 그룹 또는 캡처 없음: 전체 매칭
+                }
+                log.info("정규화된 값: $normalizedValue")
+                Pair(normalizedValue, null)
+            } else {
+                log.warn("정규식 매칭 실패! 필드: $fieldName, 값: [$trimmedValue], 패턴: $ifFieldExps")
+                Pair(value, "${fieldName}의 데이터가 잘못되었습니다.")
+            }
+        } catch (e: Exception) {
+            log.error("정규식 처리 오류 (필드: $fieldName, 패턴: $ifFieldExps): ${e.message}", e)
+            Pair(value, "${fieldName}의 데이터 검증 중 오류가 발생했습니다.")
+        }
     }
 
     /**
@@ -138,74 +175,4 @@ class ExcelTransformService(
 
         current[parts.last()] = value
     }
-
-    /**
-     * 생년월일 문자열을 파싱합니다.
-     * 다양한 포맷을 지원하며, 파싱 성공 시 LocalDate, 실패 시 에러 메시지를 반환합니다.
-     *
-     * @param value 생년월일 문자열
-     * @return Pair(파싱된 날짜 또는 null, 에러메시지 또는 null)
-     */
-    private fun parseBirthDate(value: String): Pair<LocalDate?, String?> {
-        val trimmed = value.trim()
-        if (trimmed.isEmpty()) return null to null
-
-        val normalized = trimmed
-            .replace('\u00A0', ' ')
-            .trim()
-            .substringBefore(' ')
-            .substringBefore('T')
-            .replace('.', '-')
-            .replace('/', '-')
-
-        return try {
-            // 1) "M-d-yy" (2자리 연도) 직접 처리: "1-1-90"
-            val parts = normalized.split('-')
-            if (parts.size == 3 &&
-                parts[0].all { it.isDigit() } &&
-                parts[1].all { it.isDigit() } &&
-                parts[2].length == 2 &&
-                parts[2].all { it.isDigit() }
-            ) {
-                val m = parts[0].toInt()
-                val d = parts[1].toInt()
-                val yy = parts[2].toInt()
-
-                val pivot = LocalDate.now().year % 100 + 1
-                val year = (if (yy <= pivot) 2000 else 1900) + yy
-
-                return LocalDate.of(year, m, d) to null
-            }
-
-            // 2) 숫자형 케이스: "900101", "19900101", "32874", "32874.0"
-            val numericCandidate = normalized.replace(Regex("""\.0+$"""), "")
-            if (numericCandidate.isNotEmpty() && numericCandidate.all { it.isDigit() }) {
-                return when (numericCandidate.length) {
-                    6 -> {
-                        val yy = numericCandidate.substring(0, 2).toInt()
-                        val prefix = if (yy <= (LocalDate.now().year % 100 + 1)) "20" else "19"
-                        LocalDate.parse(prefix + numericCandidate, DateTimeFormatter.BASIC_ISO_DATE) to null
-                    }
-                    8 -> LocalDate.parse(numericCandidate, DateTimeFormatter.BASIC_ISO_DATE) to null
-                    else -> {
-                        val serial = numericCandidate.toLong()
-                        LocalDate.of(1899, 12, 30).plusDays(serial) to null
-                    }
-                }
-            }
-
-            // 3) 나머지 문자열 포맷 (4자리 연도 위주)
-            for (formatter in DATE_FORMATS) {
-                try {
-                    return LocalDate.parse(normalized, formatter) to null
-                } catch (_: DateTimeParseException) {}
-            }
-
-            null to "생년월일 형식 오류"
-        } catch (e: Exception) {
-            null to "생년월일 파싱 중 알 수 없는 오류 발생: ${e.message}"
-        }
-    }
-
-
 }

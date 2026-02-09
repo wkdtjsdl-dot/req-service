@@ -35,3 +35,11 @@ data class AmtChgListResponse(
     val creatorNm: String?,
     val createDtime: LocalDateTime?
 )
+
+data class ApprovalLineResponse(
+    val apprSeq: Int,
+    val apprPersonEmpNo: String,
+    val deptNm: String?,
+    val userNm: String?,
+    val jbpoNm: String?
+)

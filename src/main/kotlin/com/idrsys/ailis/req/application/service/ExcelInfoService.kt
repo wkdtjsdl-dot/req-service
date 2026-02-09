@@ -96,7 +96,7 @@ class ExcelInfoService(
         val savedExcelInfo = excelInfoRepository.save(excelInfo)
         val excelInfoId = savedExcelInfo.excelInfoId!!
 
-        // 6. 행별 변환 (생년월일 검증 포함)
+        // 6. 행별 변환
         val transformResults = excelRows.map { row ->
             row to excelTransformService.transform(row, fieldInfos)
         }

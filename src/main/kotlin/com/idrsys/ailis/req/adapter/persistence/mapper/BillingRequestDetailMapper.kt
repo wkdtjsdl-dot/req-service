@@ -38,7 +38,7 @@ internal fun Map<String, Any>.toBillingRequestDetail(): BillingRequestDetail {
             }
         }
     } else {
-        null
+        BigDecimal.ZERO
     }
 
 

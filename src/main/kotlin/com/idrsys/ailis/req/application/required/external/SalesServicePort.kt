@@ -1,5 +1,6 @@
 package com.idrsys.ailis.req.application.required.external
 
+import com.idrsys.ailis.req.application.dto.request.inner.SalesApprInfoCreateRequest
 import com.idrsys.ailis.req.application.dto.response.external.SalesExcelConfigResponse
 import com.idrsys.ailis.req.application.dto.response.external.SalesIfFieldInfoResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustBasicResponse
@@ -92,4 +93,21 @@ interface SalesServicePort {
         custCd: String,
         tstCds: List<String>
     ): SalesValidateTstMappingResponse?
+
+    // ========== 결재정보 API ==========
+
+    /**
+     * 결재정보번호 시퀀스 발급
+     */
+    suspend fun getNextApprInfoNo(): Long
+
+    /**
+     * 결재라인 일괄 저장
+     */
+    suspend fun saveApprInfos(apprInfos: List<SalesApprInfoCreateRequest>)
+
+    /**
+     * 결재라인 삭제 (apprInfoNo로 전체 삭제)
+     */
+    suspend fun deleteApprInfoByNo(apprInfoNo: Long)
 }

@@ -43,3 +43,25 @@ data class ApprovalLineResponse(
     val userNm: String?,
     val jbpoNm: String?
 )
+
+/**
+ * 시검/취소 상세 조회 Response
+ */
+data class AmtChgDetailResponse(
+    val amtChgId: String,
+    val tstReqDt: LocalDate,
+    val tstReqNo: Long,
+    val tstCd: String,
+    val beforeChangePrice: BigDecimal?,
+    val afterChangePrice: BigDecimal?,
+    val priceChangeCd: String?,
+    val oldTstReqDt: LocalDate?,
+    val oldTstReqNo: Long?,
+    val remark: String?,
+    val beforeSupval: BigDecimal?,
+    val beforeAddtax: BigDecimal?,
+    val afterSupval: BigDecimal?,
+    val afterAddtax: BigDecimal?,
+    val lastApprStatCd: String?,
+    val creator: String?
+)

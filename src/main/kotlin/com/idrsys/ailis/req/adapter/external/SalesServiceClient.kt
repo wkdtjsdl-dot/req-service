@@ -2,6 +2,7 @@ package com.idrsys.ailis.req.adapter.external
 
 import com.idrsys.ailis.req.application.dto.response.external.SalesExcelConfigResponse
 import com.idrsys.ailis.req.application.dto.response.external.SalesIfFieldInfoResponse
+import com.idrsys.ailis.req.application.dto.request.inner.SalesApprInfoCreateRequest
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustBasicResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustCdNmAutoCompleteResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustTstCdResponse
@@ -283,5 +284,38 @@ class SalesServiceClient(
         } catch (ex: Exception) {
             null
         }
+    }
+
+    // ========== 결재정보 API ==========
+
+    /**
+     * 결재정보번호 시퀀스 발급
+     */
+    override suspend fun getNextApprInfoNo(): Long {
+        return client.get()
+            .uri("/api/inner/appr-info/next-seq")
+            .retrieve()
+            .awaitBody<Long>()
+    }
+
+    /**
+     * 결재라인 일괄 저장
+     */
+    override suspend fun saveApprInfos(apprInfos: List<SalesApprInfoCreateRequest>) {
+        client.post()
+            .uri("/api/inner/appr-info/batch")
+            .body(BodyInserters.fromValue(apprInfos))
+            .retrieve()
+            .awaitBody<Unit>()
+    }
+
+    /**
+     * 결재라인 삭제 (apprInfoNo로 전체 삭제)
+     */
+    override suspend fun deleteApprInfoByNo(apprInfoNo: Long) {
+        client.delete()
+            .uri("/api/inner/appr-info/{apprInfoNo}", apprInfoNo)
+            .retrieve()
+            .awaitBody<Unit>()
     }
 }

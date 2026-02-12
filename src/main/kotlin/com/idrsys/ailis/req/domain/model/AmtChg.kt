@@ -1,6 +1,6 @@
 package com.idrsys.ailis.req.domain.model
 
-import com.idrsys.ailis.req.application.dto.request.amtChg.AmtChgUpdateCommand
+import com.idrsys.ailis.req.domain.enums.ApprovalStatus
 import com.idrsys.common.kor2dbc.generator.UuidGeneratedId
 import org.springframework.data.annotation.Id
 import org.springframework.data.relational.core.mapping.Column
@@ -28,6 +28,10 @@ class AmtChg(
     oldTstReqDt: LocalDate?,
     oldTstReqNo: Long?,
     remark: String?,
+    beforeSupval: BigDecimal?,
+    beforeAddtax: BigDecimal?,
+    afterSupval: BigDecimal?,
+    afterAddtax: BigDecimal?,
     creator: String,
     createDtime: LocalDateTime,
     updater: String,
@@ -100,6 +104,22 @@ class AmtChg(
     var remark: String? = remark
         private set
 
+    @Column("before_supval")
+    var beforeSupval: BigDecimal? = beforeSupval
+        private set
+
+    @Column("before_addtax")
+    var beforeAddtax: BigDecimal? = beforeAddtax
+        private set
+
+    @Column("after_supval")
+    var afterSupval: BigDecimal? = afterSupval
+        private set
+
+    @Column("after_addtax")
+    var afterAddtax: BigDecimal? = afterAddtax
+        private set
+
     @Column("creator")
     var creator: String = creator
         private set
@@ -116,21 +136,81 @@ class AmtChg(
     var updateDtime: LocalDateTime = updateDtime
         private set
 
-    fun update(command: AmtChgUpdateCommand, updater: String) {
-        this.beforeChangePrice = command.beforeChangePrice
-        this.afterChangePrice = command.afterChangePrice
-        this.priceChangeCd = command.priceChangeCd
-        this.tstItemSetYn = command.tstItemSetYn
-        this.apprInfoNo = command.apprInfoNo
-        this.apprSubmsEmpNo = command.apprSubmsEmpNo
-        this.apprSubmsDtime = command.apprSubmsDtime
-        this.currApprSeq = command.currApprSeq
-        this.lastApprStatCd = command.lastApprStatCd
-        this.apprLvlCd = command.apprLvlCd
-        this.oldTstReqDt = command.oldTstReqDt
-        this.oldTstReqNo = command.oldTstReqNo
-        this.remark = command.remark
+    /**
+     * 수정 (의뢰 정보는 변경 불가, LAST_T 상태에서만 호출)
+     */
+    fun update(
+        beforeChangePrice: BigDecimal?,
+        afterChangePrice: BigDecimal?,
+        priceChangeCd: String?,
+        oldTstReqDt: LocalDate?,
+        oldTstReqNo: Long?,
+        remark: String?,
+        beforeSupval: BigDecimal?,
+        beforeAddtax: BigDecimal?,
+        afterSupval: BigDecimal?,
+        afterAddtax: BigDecimal?,
+        updater: String
+    ) {
+        this.beforeChangePrice = beforeChangePrice
+        this.afterChangePrice = afterChangePrice
+        this.priceChangeCd = priceChangeCd
+        this.oldTstReqDt = oldTstReqDt
+        this.oldTstReqNo = oldTstReqNo
+        this.remark = remark
+        this.beforeSupval = beforeSupval
+        this.beforeAddtax = beforeAddtax
+        this.afterSupval = afterSupval
+        this.afterAddtax = afterAddtax
         this.updater = updater
         this.updateDtime = LocalDateTime.now()
+    }
+
+    companion object {
+        fun create(
+            tstReqDt: LocalDate,
+            tstReqNo: Long,
+            tstCd: String,
+            beforeChangePrice: BigDecimal?,
+            afterChangePrice: BigDecimal?,
+            priceChangeCd: String?,
+            oldTstReqDt: LocalDate?,
+            oldTstReqNo: Long?,
+            remark: String?,
+            beforeSupval: BigDecimal?,
+            beforeAddtax: BigDecimal?,
+            afterSupval: BigDecimal?,
+            afterAddtax: BigDecimal?,
+            creator: String
+        ): AmtChg {
+            val now = LocalDateTime.now()
+            return AmtChg(
+                amtChgId = null,
+                tstReqDt = tstReqDt,
+                tstReqNo = tstReqNo,
+                tstCd = tstCd,
+                beforeChangePrice = beforeChangePrice,
+                afterChangePrice = afterChangePrice,
+                priceChangeCd = priceChangeCd,
+                tstItemSetYn = false,
+                apprInfoNo = null,
+                apprSubmsEmpNo = null,
+                apprSubmsDtime = null,
+                currApprSeq = null,
+                lastApprStatCd = ApprovalStatus.TEMPORARY.code,
+                apprLvlCd = null,
+                oldTstReqDt = oldTstReqDt,
+                oldTstReqNo = oldTstReqNo,
+                remark = remark,
+                beforeSupval = beforeSupval,
+                beforeAddtax = beforeAddtax,
+                afterSupval = afterSupval,
+                afterAddtax = afterAddtax,
+                creator = creator,
+                createDtime = now,
+                updater = creator,
+                updateDtime = now
+            )
+        }
     }
 }

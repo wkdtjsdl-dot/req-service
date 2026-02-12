@@ -4,6 +4,7 @@ import com.idrsys.ailis.req.adapter.persistence.mapper.toAmtChgInfo
 import com.idrsys.ailis.req.application.dto.query.AmtChgInfo
 import com.idrsys.ailis.req.application.dto.request.amtChg.AmtChgSearchParam
 import com.idrsys.ailis.req.application.required.repository.amtChg.AmtChgCustomRepository
+import com.idrsys.ailis.req.domain.enums.ApprovalStatus
 import com.idrsys.ailis.req.generated.jooq.tables.BtsItem.BTS_ITEM
 import com.idrsys.ailis.req.generated.jooq.tables.BtsStndCharge.BTS_STND_CHARGE
 import com.idrsys.ailis.req.generated.jooq.tables.RbsAmtChg.RBS_AMT_CHG
@@ -208,5 +209,45 @@ class AmtChgCustomRepositoryImpl(
         } else {
             q.limit(pageable.pageSize).offset(pageable.offset)
         }
+    }
+
+    override suspend fun updateToInProgressWithCAS(
+        amtChgId: String,
+        apprInfoNo: Long,
+        currApprSeq: Int,
+        apprSubmsEmpNo: String,
+        apprLvlCd: String,
+        updater: String
+    ): Long? {
+        val query = dslContext.update(RBS_AMT_CHG)
+            .set(RBS_AMT_CHG.LAST_APPR_STAT_CD, ApprovalStatus.IN_PROGRESS.code)
+            .set(RBS_AMT_CHG.APPR_INFO_NO, apprInfoNo)
+            .set(RBS_AMT_CHG.CURR_APPR_SEQ, currApprSeq)
+            .set(RBS_AMT_CHG.APPR_SUBMS_EMP_NO, apprSubmsEmpNo)
+            .set(RBS_AMT_CHG.APPR_SUBMS_DTIME, java.time.LocalDateTime.now())
+            .set(RBS_AMT_CHG.APPR_LVL_CD, apprLvlCd)
+            .set(RBS_AMT_CHG.UPDATER, updater)
+            .set(RBS_AMT_CHG.UPDATE_DTIME, java.time.LocalDateTime.now())
+            .where(RBS_AMT_CHG.AMT_CHG_ID.eq(amtChgId))
+            .and(RBS_AMT_CHG.LAST_APPR_STAT_CD.eq(ApprovalStatus.TEMPORARY.code))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle()
+    }
+
+    override suspend fun deleteWithCAS(
+        amtChgId: String,
+        lastApprStatCd: String
+    ): Long? {
+        val query = dslContext.deleteFrom(RBS_AMT_CHG)
+            .where(RBS_AMT_CHG.AMT_CHG_ID.eq(amtChgId))
+            .and(RBS_AMT_CHG.LAST_APPR_STAT_CD.eq(lastApprStatCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle()
     }
 }

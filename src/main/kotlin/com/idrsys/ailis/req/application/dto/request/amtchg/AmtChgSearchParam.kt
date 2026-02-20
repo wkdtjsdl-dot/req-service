@@ -19,6 +19,8 @@ data class AmtChgSearchParam(
     val creators: List<String> = emptyList(),
     val patientNm: String? = null,
     val patientId: String? = null,
+    val tstCd: String? = null,
     val lastApprStatCd: String? = null,
-    val priceChangeCd: String? = null
+    val priceChangeCd: String? = null,
+    val myApproval: Boolean = false // 내 결재 필터 (내가 등록했거나 내가 승인해야 하는 항목)
 )

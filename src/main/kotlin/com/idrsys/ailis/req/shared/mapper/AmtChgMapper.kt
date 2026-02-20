@@ -20,7 +20,9 @@ interface AmtChgMapper {
         Mapping(target = "priceChangeNm", ignore = true),
         Mapping(target = "lastApprStatNm", ignore = true),
         Mapping(target = "apprLvlNm", ignore = true),
-        Mapping(target = "creatorNm", ignore = true)
+        Mapping(target = "creatorNm", ignore = true),
+        Mapping(target = "canApproveThisItem", ignore = true),
+        Mapping(target = "canDeleteThisItem", ignore = true)
     )
     fun toListResponse(amtChgInfo: AmtChgInfo): AmtChgListResponse
 }

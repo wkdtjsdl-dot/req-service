@@ -34,12 +34,13 @@ class AmtChgController(
     private val amtChgUseCase: AmtChgUseCase
 ) {
     @GetMapping
-    @Operation(summary = "getAmtChgPage", description = "금액변경 관리 목록")
+    @Operation(summary = "getAmtChgPage", description = "시검/취소 관리 목록")
     suspend fun getAmtChgList(
         @ParameterObject @Parameter(hidden = true) searchParam: AmtChgSearchParam,
-        @PageableDefault(page = 0, size = 15) pageable: Pageable
+        @PageableDefault(page = 0, size = 15) pageable: Pageable,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ): Page<AmtChgListResponse> {
-        return amtChgUseCase.getAmtChgPage(searchParam, pageable)
+        return amtChgUseCase.getAmtChgPage(searchParam, pageable, auth.adminId)
     }
 
     @GetMapping("/{amtChgId}")
@@ -88,7 +89,7 @@ class AmtChgController(
     }
 
     @PostMapping("/approve")
-    @Operation(summary = "approveAmtChg", description = "금액변경 승인")
+    @Operation(summary = "approveAmtChg", description = "승인")
     suspend fun approveAmtChg(
         @RequestBody request: AmtChgApproveRequest,
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin

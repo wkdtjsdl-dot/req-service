@@ -8,7 +8,6 @@ import com.idrsys.ailis.req.application.dto.response.inner.SalesCustCdNmAutoComp
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustTstCdResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesDirectAcctAutoCompleteResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesPicResponse
-import com.idrsys.ailis.req.application.dto.response.inner.BaseUserAutoCompleteResponse
 import com.idrsys.ailis.req.application.dto.response.inner.*
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import org.springframework.web.reactive.function.BodyInserters
@@ -17,6 +16,7 @@ import com.idrsys.web.jwt.JwtProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.reactor.awaitSingle
+import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.springframework.http.HttpHeaders
 import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.WebClient
@@ -317,5 +317,81 @@ class SalesServiceClient(
             .uri("/api/inner/appr-info/{apprInfoNo}", apprInfoNo)
             .retrieve()
             .awaitBody<Unit>()
+    }
+
+    /**
+     * 결재정보번호 + 결재순번으로 결재자 userId 조회
+     */
+    override suspend fun findApproverByApprInfoNoAndSeq(apprInfoNo: Long, apprSeq: Int): String? {
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    uriBuilder.path("/api/inner/appr-info/approver")
+                        .queryParam("apprInfoNo", apprInfoNo)
+                        .queryParam("apprSeq", apprSeq)
+                        .build()
+                }
+                .retrieve()
+                .bodyToMono(String::class.java)
+                .awaitSingleOrNull()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    /**
+     * 내 결재 필터용 appr_info_no 목록 조회
+     */
+    override suspend fun findMyApprovalInfoNos(userId: String, apprDocTypeCds: List<String>): List<Long> {
+        if (apprDocTypeCds.isEmpty()) return emptyList()
+
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    val builder = uriBuilder.path("/api/inner/appr-info/my-approval-info-nos")
+                        .queryParam("userId", userId)
+                    apprDocTypeCds.forEach { builder.queryParam("apprDocTypeCds", it) }
+                    builder.build()
+                }
+                .retrieve()
+                .awaitBody<List<Long>>()
+        } catch (ex: Exception) {
+            emptyList()
+        }
+    }
+
+    /**
+     * 결재선 승인 처리 (APST_W → APST_C)
+     */
+    override suspend fun approveApprInfo(apprInfoNo: Long, apprSeq: Int, apprMemo: String?, userId: String) {
+        client.post()
+            .uri("/api/inner/appr-info/approve")
+            .body(BodyInserters.fromValue(mapOf(
+                "apprInfoNo" to apprInfoNo,
+                "apprSeq" to apprSeq,
+                "apprMemo" to apprMemo,
+                "userId" to userId
+            )))
+            .retrieve()
+            .awaitBody<Unit>()
+    }
+
+    /**
+     * 다음 결재자 존재 여부 확인
+     */
+    override suspend fun hasNextApprover(apprInfoNo: Long, currentSeq: Int): Boolean {
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    uriBuilder.path("/api/inner/appr-info/has-next-approver")
+                        .queryParam("apprInfoNo", apprInfoNo)
+                        .queryParam("currentSeq", currentSeq)
+                        .build()
+                }
+                .retrieve()
+                .awaitBody<Boolean>()
+        } catch (ex: Exception) {
+            false
+        }
     }
 }

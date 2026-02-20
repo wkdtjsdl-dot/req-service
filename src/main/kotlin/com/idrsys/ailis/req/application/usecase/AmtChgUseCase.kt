@@ -10,7 +10,7 @@ import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 
 interface AmtChgUseCase {
-    suspend fun getAmtChgPage(searchParam: AmtChgSearchParam, pageable: Pageable): Page<AmtChgListResponse>
+    suspend fun getAmtChgPage(searchParam: AmtChgSearchParam, pageable: Pageable, userId: String): Page<AmtChgListResponse>
     suspend fun getAmtChgDetail(amtChgId: String): AmtChgDetailResponse
     suspend fun registerAmtChg(command: AmtChgRegisterCommand, userId: String): String
     suspend fun updateAmtChg(amtChgId: String, command: AmtChgUpdateCommand, userId: String)

@@ -120,4 +120,36 @@ interface TstItemCustomRepository {
         endDt: LocalDate,
         updater: String
     ): Int
+
+    /**
+     * 시검 승인 완료 시 rbs_tst_item 업데이트
+     * - tst_req_div_cd = 'RQDV_NC' (시검)
+     * - demand_charge, supval, addtax 업데이트
+     * - demand_price_update_yn = true
+     */
+    suspend fun updateForExamTestApproval(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        demandCharge: BigDecimal,
+        supval: BigDecimal,
+        addtax: BigDecimal,
+        updater: String
+    ): Int
+
+    /**
+     * 취소 승인 완료 시 rbs_tst_item 업데이트
+     * - tst_req_stat_cd = 'RQST_C' (취소)
+     * - demand_charge, supval, addtax 업데이트
+     * - demand_price_update_yn = true
+     */
+    suspend fun updateForCancelApproval(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        demandCharge: BigDecimal,
+        supval: BigDecimal,
+        addtax: BigDecimal,
+        updater: String
+    ): Int
 }

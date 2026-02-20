@@ -789,4 +789,64 @@ class TstItemCustomRepositoryImpl(
 
         return sql.fetch().rowsUpdated().awaitSingle().toInt()
     }
+
+    override suspend fun updateForExamTestApproval(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        demandCharge: BigDecimal,
+        supval: BigDecimal,
+        addtax: BigDecimal,
+        updater: String
+    ): Int {
+        val now = LocalDateTime.now()
+
+        val query = dslContext.update(RBS_TST_ITEM)
+            .set(RBS_TST_ITEM.TST_REQ_DIV_CD, "RQDV_NC")  // 시검
+            .set(RBS_TST_ITEM.DEMAND_CHARGE, demandCharge)
+            .set(RBS_TST_ITEM.SUPVAL, supval)
+            .set(RBS_TST_ITEM.ADDTAX, addtax)
+            .set(RBS_TST_ITEM.DEMAND_PRICE_UPDATE_YN, true)
+            .set(RBS_TST_ITEM.DEMAND_PRICE_UPDATE_DTIME, now)
+            .set(RBS_TST_ITEM.UPDATER, updater)
+            .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
+    override suspend fun updateForCancelApproval(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        demandCharge: BigDecimal,
+        supval: BigDecimal,
+        addtax: BigDecimal,
+        updater: String
+    ): Int {
+        val now = LocalDateTime.now()
+
+        val query = dslContext.update(RBS_TST_ITEM)
+            .set(RBS_TST_ITEM.TST_REQ_STAT_CD, "RQST_C")  // 취소
+            .set(RBS_TST_ITEM.DEMAND_CHARGE, demandCharge)
+            .set(RBS_TST_ITEM.SUPVAL, supval)
+            .set(RBS_TST_ITEM.ADDTAX, addtax)
+            .set(RBS_TST_ITEM.DEMAND_PRICE_UPDATE_YN, true)
+            .set(RBS_TST_ITEM.DEMAND_PRICE_UPDATE_DTIME, now)
+            .set(RBS_TST_ITEM.UPDATER, updater)
+            .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
 }

@@ -12,6 +12,7 @@ import com.idrsys.ailis.req.application.required.external.BaseServicePort
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.amtChg.AmtChgCustomRepository
 import com.idrsys.ailis.req.application.required.repository.amtChg.AmtChgRepository
+import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
 import com.idrsys.ailis.req.application.usecase.AmtChgUseCase
 import com.idrsys.ailis.req.domain.enums.AmtChgType
 import com.idrsys.ailis.req.domain.enums.ApprovalDocType
@@ -26,13 +27,13 @@ import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
-import java.time.LocalDateTime
 
 @Service
 @Transactional(readOnly = true)
 class AmtChgService(
     private val amtChgRepository: AmtChgRepository,
     private val amtChgCustomRepository: AmtChgCustomRepository,
+    private val tstItemCustomRepository: TstItemCustomRepository,
     private val amtChgMapper: AmtChgMapper,
     private val salesServicePort: SalesServicePort,
     private val baseServicePort: BaseServicePort
@@ -40,15 +41,30 @@ class AmtChgService(
 
     override suspend fun getAmtChgPage(
         searchParam: AmtChgSearchParam,
-        pageable: Pageable
+        pageable: Pageable,
+        userId: String
     ): Page<AmtChgListResponse> {
         val finalSearchParam = enrichSearchParam(searchParam)
 
-        val total = amtChgCustomRepository.countAmtChgs(finalSearchParam)
+        // 내 결재 필터용 appr_info_no 목록 조회 (시검/취소 모두 포함)
+        val myApprovalInfoNos = if (searchParam.myApproval) {
+            salesServicePort.findMyApprovalInfoNos(
+                userId,
+                listOf(ApprovalDocType.EXAM_TEST.code, ApprovalDocType.CANCEL.code)
+            )
+        } else {
+            null
+        }
+
+        val total = amtChgCustomRepository.countAmtChgs(finalSearchParam, userId, myApprovalInfoNos)
         if (total == 0L) return PageImpl(emptyList(), pageable, 0)
 
-        val amtChgList = amtChgCustomRepository.findAmtChgList(finalSearchParam, pageable)
+        val amtChgList = amtChgCustomRepository.findAmtChgList(finalSearchParam, pageable, userId, myApprovalInfoNos)
         val enrichedList = enrichAmtChgInfoList(amtChgList)
+
+        // 권한 플래그 계산을 위한 사용자 정보 조회
+        val currentUser = baseServicePort.getUser(userId)
+        val userJbpoCd = currentUser?.jbpoCd ?: "JP_TM"
 
         return PageImpl(
             enrichedList.map(amtChgMapper::toListResponse).map { response ->
@@ -60,12 +76,63 @@ class AmtChgService(
                     priceChangeNm = info.priceChangeNm,
                     lastApprStatNm = info.lastApprStatNm,
                     apprLvlNm = info.apprLvlNm,
-                    creatorNm = info.creatorNm
+                    creatorNm = info.creatorNm,
+                    canApproveThisItem = calculateCanApproveThisItem(info, userId),
+                    canDeleteThisItem = calculateCanDeleteThisItem(info, userId, userJbpoCd)
                 )
             },
             pageable,
             total
         )
+    }
+
+    /**
+     * 승인 가능 여부 계산
+     * - 결재중 상태(LAST_I)이고
+     * - 현재 결재 순번의 결재자가 로그인 사용자인 경우
+     */
+    private suspend fun calculateCanApproveThisItem(info: AmtChgInfo, userId: String): Boolean {
+        // 결재중 상태가 아니면 승인 불가
+        if (info.lastApprStatCd != ApprovalStatus.IN_PROGRESS.code) return false
+
+        val apprInfoNo = info.apprInfoNo ?: return false
+        val currApprSeq = info.currApprSeq ?: return false
+
+        // sales-service에서 현재 결재자 조회
+        val currentApprover = salesServicePort.findApproverByApprInfoNoAndSeq(apprInfoNo, currApprSeq)
+        return currentApprover == userId
+    }
+
+    /**
+     * 삭제 가능 여부 계산
+     * - LAST_T: 등록자 본인만 삭제 가능
+     * - LAST_I: 팀원 불가, 팀장 이상은 가능 (단, 현재 결재 순번의 결재자만)
+     * - LAST_C: 아무도 삭제 불가
+     */
+    private suspend fun calculateCanDeleteThisItem(info: AmtChgInfo, userId: String, userJbpoCd: String): Boolean {
+        return when (info.lastApprStatCd) {
+            ApprovalStatus.TEMPORARY.code -> {
+                // 임시저장: 등록자 본인만 삭제 가능
+                info.creator == userId
+            }
+            ApprovalStatus.IN_PROGRESS.code -> {
+                // 결재중: 팀원(JP_TM/JP_PM)은 삭제 불가
+                if (userJbpoCd in listOf("JP_TM", "JP_PM")) {
+                    false
+                } else {
+                    // 팀장 이상: 현재 결재 순번의 결재자만 삭제 가능
+                    val apprInfoNo = info.apprInfoNo ?: return false
+                    val currApprSeq = info.currApprSeq ?: return false
+                    val currentApprover = salesServicePort.findApproverByApprInfoNoAndSeq(apprInfoNo, currApprSeq)
+                    currentApprover == userId
+                }
+            }
+            ApprovalStatus.COMPLETED.code -> {
+                // 결재완료: 아무도 삭제 불가
+                false
+            }
+            else -> false
+        }
     }
 
     override suspend fun getAmtChgDetail(amtChgId: String): AmtChgDetailResponse {
@@ -305,10 +372,102 @@ class AmtChgService(
 
     @Transactional
     override suspend fun approveAmtChg(amtChgId: String, apprMemo: String?, userId: String) {
-        // TODO: Implement approval logic
-        // 1. Find AmtChg by ID
-        // 2. Validate current approval status
-        // 3. Update approval status/sequence
+        // 1. AmtChg 조회
+        val amtChg = amtChgRepository.findById(amtChgId)
+            ?: throw IllegalStateException("시검/취소 정보를 찾을 수 없습니다.")
+
+        // 2. LAST_I 상태 확인
+        if (amtChg.lastApprStatCd != ApprovalStatus.IN_PROGRESS.code) {
+            throw IllegalStateException("결재 중인 건만 승인할 수 있습니다.")
+        }
+
+        val apprInfoNo = amtChg.apprInfoNo
+            ?: throw IllegalStateException("결재정보가 없습니다.")
+        val currApprSeq = amtChg.currApprSeq
+            ?: throw IllegalStateException("현재 결재순번이 없습니다.")
+
+        // 3. 현재 결재자가 로그인 사용자인지 확인
+        val currentApprover = salesServicePort.findApproverByApprInfoNoAndSeq(apprInfoNo, currApprSeq)
+        if (currentApprover != userId) {
+            throw IllegalStateException("결재 권한이 없습니다.")
+        }
+
+        // 4. 현재 결재선 승인 처리 (sales-service 호출)
+        salesServicePort.approveApprInfo(apprInfoNo, currApprSeq, apprMemo, userId)
+
+        // 5. 다음 결재자 확인
+        val hasNextApprover = salesServicePort.hasNextApprover(apprInfoNo, currApprSeq)
+
+        val rowsUpdated = if (hasNextApprover) {
+            // 6. 다음 결재자 있음: incrementApprSeqWithCAS
+            amtChgCustomRepository.incrementApprSeqWithCAS(
+                amtChgId = amtChgId,
+                currentSeq = currApprSeq,
+                newSeq = currApprSeq + 1,
+                updater = userId
+            )
+        } else {
+            // 7. 마지막 결재자: completeApprovalWithCAS
+            val completed = amtChgCustomRepository.completeApprovalWithCAS(
+                amtChgId = amtChgId,
+                currentSeq = currApprSeq,
+                updater = userId
+            )
+
+            // 8. 승인 완료 시 rbs_tst_item 업데이트
+            if (completed != null && completed > 0) {
+                updateTstItemOnApproval(amtChg, userId)
+            }
+
+            completed
+        }
+
+        if (rowsUpdated == null || rowsUpdated == 0L) {
+            throw IllegalStateException("승인 처리에 실패했습니다. 다른 사용자가 이미 처리했을 수 있습니다.")
+        }
+    }
+
+    /**
+     * 승인 완료 시 rbs_tst_item 업데이트
+     * - 시검: tst_req_div_cd = 'RQDV_NC'
+     * - 취소: tst_req_stat_cd = 'RQST_C'
+     * - 공통: demand_charge, supval, addtax, demand_price_update_yn=true
+     */
+    private suspend fun updateTstItemOnApproval(amtChg: AmtChg, userId: String) {
+        // 시검/취소 구분
+        val amtChgType = determineAmtChgType(amtChg.priceChangeCd)
+            ?: throw IllegalStateException("사유코드가 유효하지 않습니다.")
+
+        val demandCharge = amtChg.afterChangePrice ?: BigDecimal.ZERO
+        val supval = amtChg.afterSupval ?: BigDecimal.ZERO
+        val addtax = amtChg.afterAddtax ?: BigDecimal.ZERO
+
+        when (amtChgType) {
+            AmtChgType.EXAM_TEST -> {
+                // 시검: tst_req_div_cd = 'RQDV_NC'
+                tstItemCustomRepository.updateForExamTestApproval(
+                    tstReqDt = amtChg.tstReqDt,
+                    tstReqNo = amtChg.tstReqNo,
+                    tstCd = amtChg.tstCd,
+                    demandCharge = demandCharge,
+                    supval = supval,
+                    addtax = addtax,
+                    updater = userId
+                )
+            }
+            AmtChgType.CANCEL -> {
+                // 취소: tst_req_stat_cd = 'RQST_C'
+                tstItemCustomRepository.updateForCancelApproval(
+                    tstReqDt = amtChg.tstReqDt,
+                    tstReqNo = amtChg.tstReqNo,
+                    tstCd = amtChg.tstCd,
+                    demandCharge = demandCharge,
+                    supval = supval,
+                    addtax = addtax,
+                    updater = userId
+                )
+            }
+        }
     }
 
     override suspend fun getApprovalLine(userId: String, apprDocTypeCd: String): List<ApprovalLineResponse> {

@@ -31,9 +31,11 @@ class AmtChgCustomRepositoryImpl(
 
     override suspend fun findAmtChgList(
         searchParam: AmtChgSearchParam,
-        pageable: Pageable
+        pageable: Pageable,
+        userId: String?,
+        myApprovalInfoNos: List<Long>?
     ): List<AmtChgInfo> {
-        val conditions = buildConditions(searchParam)
+        val conditions = buildConditions(searchParam, userId, myApprovalInfoNos)
 
         val bsc = BTS_STND_CHARGE.`as`("bsc")
 
@@ -111,8 +113,12 @@ class AmtChgCustomRepositoryImpl(
             .toList()
     }
 
-    override suspend fun countAmtChgs(searchParam: AmtChgSearchParam): Long {
-        val conditions = buildConditions(searchParam)
+    override suspend fun countAmtChgs(
+        searchParam: AmtChgSearchParam,
+        userId: String?,
+        myApprovalInfoNos: List<Long>?
+    ): Long {
+        val conditions = buildConditions(searchParam, userId, myApprovalInfoNos)
 
         val query = dslContext.selectCount()
             .from(RBS_AMT_CHG)
@@ -131,8 +137,24 @@ class AmtChgCustomRepositoryImpl(
             .awaitSingle()
     }
 
-    private fun buildConditions(searchParam: AmtChgSearchParam): List<Condition> {
+    private fun buildConditions(
+        searchParam: AmtChgSearchParam,
+        userId: String? = null,
+        myApprovalInfoNos: List<Long>? = null
+    ): List<Condition> {
         val conds = mutableListOf<Condition>()
+
+        // 내 결재 필터 (myApproval = true일 때)
+        if (searchParam.myApproval && userId != null) {
+            val myApprovalConditions = mutableListOf<Condition>()
+            // 내가 등록한 것
+            myApprovalConditions += RBS_AMT_CHG.CREATOR.eq(userId)
+            // 내가 결재 라인에 있는 것 (현재 결재 차례이거나 이미 승인한 것)
+            if (!myApprovalInfoNos.isNullOrEmpty()) {
+                myApprovalConditions += RBS_AMT_CHG.APPR_INFO_NO.`in`(myApprovalInfoNos)
+            }
+            conds += DSL.or(myApprovalConditions)
+        }
 
         // 의뢰일자 범위
         searchParam.startReqDt?.takeIf { it.isNotBlank() }?.let {
@@ -185,6 +207,11 @@ class AmtChgCustomRepositoryImpl(
         // 수진자명 (like)
         searchParam.patientNm?.takeIf { it.isNotBlank() }?.let {
             conds += RBS_PATIENT.PAT_NM.likeIgnoreCase("%$it%")
+        }
+
+        // 검사코드
+        searchParam.tstCd?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_AMT_CHG.TST_CD.eq(it)
         }
 
         // 승인상태
@@ -244,6 +271,46 @@ class AmtChgCustomRepositoryImpl(
         val query = dslContext.deleteFrom(RBS_AMT_CHG)
             .where(RBS_AMT_CHG.AMT_CHG_ID.eq(amtChgId))
             .and(RBS_AMT_CHG.LAST_APPR_STAT_CD.eq(lastApprStatCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle()
+    }
+
+    override suspend fun incrementApprSeqWithCAS(
+        amtChgId: String,
+        currentSeq: Int,
+        newSeq: Int,
+        updater: String
+    ): Long? {
+        val query = dslContext.update(RBS_AMT_CHG)
+            .set(RBS_AMT_CHG.CURR_APPR_SEQ, newSeq)
+            .set(RBS_AMT_CHG.UPDATER, updater)
+            .set(RBS_AMT_CHG.UPDATE_DTIME, java.time.LocalDateTime.now())
+            .where(RBS_AMT_CHG.AMT_CHG_ID.eq(amtChgId))
+            .and(RBS_AMT_CHG.CURR_APPR_SEQ.eq(currentSeq))
+            .and(RBS_AMT_CHG.LAST_APPR_STAT_CD.eq(ApprovalStatus.IN_PROGRESS.code))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle()
+    }
+
+    override suspend fun completeApprovalWithCAS(
+        amtChgId: String,
+        currentSeq: Int,
+        updater: String
+    ): Long? {
+        val query = dslContext.update(RBS_AMT_CHG)
+            .set(RBS_AMT_CHG.LAST_APPR_STAT_CD, ApprovalStatus.COMPLETED.code)
+            .set(RBS_AMT_CHG.TST_ITEM_SET_YN, true)
+            .set(RBS_AMT_CHG.UPDATER, updater)
+            .set(RBS_AMT_CHG.UPDATE_DTIME, java.time.LocalDateTime.now())
+            .where(RBS_AMT_CHG.AMT_CHG_ID.eq(amtChgId))
+            .and(RBS_AMT_CHG.CURR_APPR_SEQ.eq(currentSeq))
+            .and(RBS_AMT_CHG.LAST_APPR_STAT_CD.eq(ApprovalStatus.IN_PROGRESS.code))
 
         var sql = databaseClient.sql(query.sql)
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }

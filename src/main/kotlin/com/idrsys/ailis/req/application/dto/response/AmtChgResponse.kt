@@ -28,12 +28,16 @@ data class AmtChgListResponse(
     val apprLvlCd: String?,
     val apprLvlNm: String?,
     val currApprSeq: Int?,
+    val apprInfoNo: Long?,
     val apprSubmsDtime: LocalDateTime?,
     val lastApprStatCd: String?,
     val lastApprStatNm: String?,
     val creator: String?,
     val creatorNm: String?,
-    val createDtime: LocalDateTime?
+    val createDtime: LocalDateTime?,
+    // 권한 플래그
+    val canApproveThisItem: Boolean = false,
+    val canDeleteThisItem: Boolean = false
 )
 
 data class ApprovalLineResponse(

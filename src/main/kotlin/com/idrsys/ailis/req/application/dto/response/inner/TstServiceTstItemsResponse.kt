@@ -5,3 +5,13 @@ data class TstServiceTstItemsResponse(
     val tstCd: String,              // 검사코드
     val tstNm: String,              // 검사명
 )
+
+data class TestItemSpecimensResponse(
+    val tstCd: String,
+    val specimens: List<SpecimenSimple>
+)
+
+data class SpecimenSimple(
+    val spcmCd: String,
+    val spcmNm: String?
+)

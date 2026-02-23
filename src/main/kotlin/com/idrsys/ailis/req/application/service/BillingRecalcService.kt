@@ -5,15 +5,20 @@ import com.idrsys.ailis.req.application.dto.request.billing.BillingRecalcCommand
 import com.idrsys.ailis.req.application.dto.response.BillingRecalcResponse
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
+import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemHstRepository
 import com.idrsys.ailis.req.application.usecase.BillingRecalcUseCase
+import com.idrsys.ailis.req.shared.mapper.TstItemHstMapper
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
+import java.time.LocalDateTime
 
 @Service
 class BillingRecalcService(
     private val tstItemCustomRepository: TstItemCustomRepository,
-    private val salesServiceClient: SalesServicePort
+    private val salesServiceClient: SalesServicePort,
+    private val tstItemHstMapper: TstItemHstMapper,
+    private val tstItemHstRepository: TstItemHstRepository
 ) : BillingRecalcUseCase {
 
     @Transactional
@@ -35,7 +40,6 @@ class BillingRecalcService(
                 updatedCount = 0,
                 custChargeAppliedCount = 0,
                 stndChargeAppliedCount = 0,
-                skippedCount = 0
             )
         }
 
@@ -50,11 +54,12 @@ class BillingRecalcService(
         // 3. custCd + tstCd 키로 그룹화
         val chargeMap = custCharges.groupBy { "${it.custCd}_${it.tstCd}" }
 
-        // 4. 수가 적용 로직
+        // 4. 수가 적용 로직 (국내/해외 거래처 분기)
+        val foreignCustCds = custCharges.filter { it.frgnAcctYn }.map { it.custCd }.toSet()
+
         val updates = mutableListOf<TstItemChargeUpdate>()
         var custChargeApplied = 0
         var stndChargeApplied = 0
-        var skipped = 0
 
         for (item in unbilledItems) {
             val key = "${item.custCd}_${item.tstCd}"
@@ -73,30 +78,53 @@ class BillingRecalcService(
                 val demandCharge: BigDecimal
             )
 
-            val (stndPrice, supval, addtax, crcyCd, demandCharge) = when {
-                custCharge != null -> {
-                    custChargeApplied++
-                    ChargeResult(
-                        stndPrice = custCharge.stndPrice?.toBigDecimal() ?: BigDecimal.ZERO,
-                        supval = custCharge.supval?.toBigDecimal() ?: BigDecimal.ZERO,
-                        addtax = custCharge.addtax?.toBigDecimal() ?: BigDecimal.ZERO,
-                        crcyCd = custCharge.crcyCd,
-                        demandCharge = custCharge.specialCharge.toBigDecimal()
+            val isForeign = item.custCd in foreignCustCds
+
+            val (stndPrice, supval, addtax, crcyCd, demandCharge) = if (isForeign) {
+                // ── 해외 거래처: 반드시 고객수가 데이터만 사용 ──
+                if (custCharge == null) {
+                    throw IllegalStateException(
+                        "해외 거래처 고객수가 미존재: custCd=${item.custCd}, tstCd=${item.tstCd}"
                     )
                 }
-                item.stndChargeStndPrice != null -> {
-                    stndChargeApplied++
-                    ChargeResult(
-                        stndPrice = item.stndChargeStndPrice,
-                        supval = item.stndChargeSupval ?: BigDecimal.ZERO,
-                        addtax = item.stndChargeAddtax ?: BigDecimal.ZERO,
-                        crcyCd = item.crcyCd,
-                        demandCharge = item.stndChargeStndPrice
+                custChargeApplied++
+                ChargeResult(
+                    stndPrice = custCharge.stndPrice?.toBigDecimal() ?: BigDecimal.ZERO,
+                    supval = custCharge.supval?.toBigDecimal() ?: BigDecimal.ZERO,
+                    addtax = custCharge.addtax?.toBigDecimal() ?: BigDecimal.ZERO,
+                    crcyCd = custCharge.crcyCd,
+                    demandCharge = custCharge.specialCharge.toBigDecimal()
+                )
+            } else {
+                // ── 국내 거래처 ──
+                // 기준수가 null인 경우 예외처리
+                if (item.stndChargeStndPrice == null) {
+                    throw IllegalStateException(
+                        "국내 거래처 기준수가 미존재: custCd=${item.custCd}, tstCd=${item.tstCd}"
                     )
                 }
-                else -> {
-                    skipped++
-                    continue
+
+                when {
+                    custCharge != null -> {
+                        custChargeApplied++
+                        ChargeResult(
+                            stndPrice = item.stndChargeStndPrice,
+                            supval = custCharge.supval?.toBigDecimal() ?: BigDecimal.ZERO,
+                            addtax = custCharge.addtax?.toBigDecimal() ?: BigDecimal.ZERO,
+                            crcyCd = custCharge.crcyCd,
+                            demandCharge = custCharge.specialCharge.toBigDecimal()
+                        )
+                    }
+                    else -> {
+                        stndChargeApplied++
+                        ChargeResult(
+                            stndPrice = item.stndChargeStndPrice,
+                            supval = item.stndChargeSupval ?: BigDecimal.ZERO,
+                            addtax = item.stndChargeAddtax ?: BigDecimal.ZERO,
+                            crcyCd = item.crcyCd,
+                            demandCharge = item.stndChargeStndPrice
+                        )
+                    }
                 }
             }
 
@@ -115,12 +143,22 @@ class BillingRecalcService(
         // 5. Bulk Update
         val updatedCount = tstItemCustomRepository.bulkUpdateCharges(updates, updater)
 
+        // 6. TstItemHst 이력 기록
+        if (updates.isNotEmpty()) {
+            val updatedIds = updates.map { it.tstItemId }
+            val updatedTstItems = tstItemCustomRepository.findTstItemsByIds(updatedIds)
+            val now = LocalDateTime.now()
+            val tstItemHsts = updatedTstItems.map { tstItemInfo ->
+                tstItemHstMapper.toHstDomainFromInfo(tstItemInfo, "HST_M", "청구수가 재계산", updater, now)
+            }
+            tstItemHstRepository.saveAll(tstItemHsts)
+        }
+
         return BillingRecalcResponse(
             totalCount = unbilledItems.size,
             updatedCount = updatedCount,
             custChargeAppliedCount = custChargeApplied,
             stndChargeAppliedCount = stndChargeApplied,
-            skippedCount = skipped
         )
     }
 }

@@ -3,6 +3,7 @@ package com.idrsys.ailis.req.adapter.web
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
+import com.idrsys.ailis.req.application.dto.response.TstItemResponse
 import com.idrsys.ailis.req.application.usecase.TstItemUseCase
 import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
 import com.idrsys.web.annotation.JwtAuthorization
@@ -36,6 +37,15 @@ class TstItemController(
         @PageableDefault(page = 0, size = 15) pageable: Pageable
     ): Page<TstItemListResponse> {
         return tstItemUseCase.getTstItemPage(searchParam, pageable)
+    }
+
+    @GetMapping("/{tstReqDt}/{tstReqNo}")
+    @Operation(summary = "getTstItemsByPatient", description = "의뢰일자, 의뢰번호로 검사항목 목록 조회")
+    suspend fun getTstItemsByPatient(
+        @PathVariable tstReqDt: LocalDate,
+        @PathVariable tstReqNo: Long
+    ): List<TstItemResponse> {
+        return tstItemUseCase.getTstItemsByPatient(tstReqDt, tstReqNo)
     }
 
     @DeleteMapping("/{tstReqDt}/{tstReqNo}")

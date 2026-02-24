@@ -20,6 +20,7 @@ interface TstItemCustomRepository {
 
     suspend fun findTstItemsByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): List<TstItemInfo>
     suspend fun findTstItemsByTstReqDtAndTstReqNoPairs(tstReqDtAndTstReqNoPairs: List<Pair<LocalDate, Long>>): List<TstItemInfo>
+    suspend fun findTstItemsByIds(ids: List<String>): List<TstItemInfo>
     suspend fun countTstItems(searchParam: TstItemSearchParam): Long
     suspend fun findTstItems(searchParam: TstItemSearchParam, pageable: Pageable = Pageable.unpaged()): List<TstItemListInfo>
 

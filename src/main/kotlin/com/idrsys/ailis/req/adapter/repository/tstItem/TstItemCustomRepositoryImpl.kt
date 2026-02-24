@@ -301,6 +301,30 @@ class TstItemCustomRepositoryImpl(
         }
     }
 
+    override suspend fun findTstItemsByIds(ids: List<String>): List<TstItemInfo> {
+        if (ids.isEmpty()) {
+            return emptyList()
+        }
+
+        val query = dslContext.select(
+            RBS_TST_ITEM.asterisk(),
+            BTS_ITEM.TST_NM.`as`("tst_nm")
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .where(RBS_TST_ITEM.TST_ITEM_ID.`in`(ids))
+            .orderBy(RBS_TST_ITEM.TST_REQ_DT.asc(), RBS_TST_ITEM.TST_REQ_NO.asc(), RBS_TST_ITEM.TST_CD.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemInfo() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
     override suspend fun findTstItemsByTstReqDtAndTstReqNoPairs(tstReqDtAndTstReqNoPairs: List<Pair<LocalDate, Long>>): List<TstItemInfo> {
         if (tstReqDtAndTstReqNoPairs.isEmpty()) {
             return emptyList()

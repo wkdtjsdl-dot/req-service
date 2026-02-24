@@ -693,8 +693,6 @@ class TstItemCustomRepositoryImpl(
                 .set(RBS_TST_ITEM.ADDTAX, update.addtax)
                 .set(RBS_TST_ITEM.CRCY_CD, update.crcyCd)
                 .set(RBS_TST_ITEM.DEMAND_CHARGE, update.demandCharge)
-                .set(RBS_TST_ITEM.DEMAND_PRICE_UPDATE_YN, true)
-                .set(RBS_TST_ITEM.DEMAND_PRICE_UPDATE_DTIME, now)
                 .set(RBS_TST_ITEM.UPDATER, updater)
                 .set(RBS_TST_ITEM.UPDATE_DTIME, now)
                 .where(RBS_TST_ITEM.TST_ITEM_ID.eq(update.tstItemId))

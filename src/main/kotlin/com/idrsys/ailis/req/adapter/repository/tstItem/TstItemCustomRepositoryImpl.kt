@@ -496,16 +496,18 @@ class TstItemCustomRepositoryImpl(
             emptyList()
         }
 
-        return custCharges.associate { charge ->
-            charge.tstCd to CustomerChargeInfo(
-                custCd = charge.custCd,
-                tstCd = charge.tstCd,
-                crcyCd = charge.crcyCd,
-                specialCharge = charge.specialCharge.toBigDecimal(),
-                supval = charge.supval?.toBigDecimal() ?: java.math.BigDecimal.ZERO,
-                addtax = charge.addtax?.toBigDecimal() ?: java.math.BigDecimal.ZERO
-            )
-        }
+        return custCharges
+            .filter { it.tstCd != null }
+            .associate { charge ->
+                charge.tstCd!! to CustomerChargeInfo(
+                    custCd = charge.custCd,
+                    tstCd = charge.tstCd,
+                    crcyCd = charge.crcyCd ?: "",
+                    specialCharge = charge.specialCharge?.toBigDecimal() ?: java.math.BigDecimal.ZERO,
+                    supval = charge.supval?.toBigDecimal() ?: java.math.BigDecimal.ZERO,
+                    addtax = charge.addtax?.toBigDecimal() ?: java.math.BigDecimal.ZERO
+                )
+            }
     }
 
     /**

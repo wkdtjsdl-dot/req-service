@@ -618,7 +618,9 @@ class AmtChgService(
                 emptyList()
             }
 
-            val chargeMap = charges.associate { it.tstCd to it.specialCharge.toBigDecimal() }
+            val chargeMap = charges
+                .filter { it.tstCd != null && it.specialCharge != null }
+                .associate { it.tstCd!! to it.specialCharge!!.toBigDecimal() }
 
             for (item in items) {
                 val key = "${custCd}:${item.tstCd}"

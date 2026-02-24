@@ -51,8 +51,19 @@ class BillingRecalcService(
 
         val custCharges = salesServiceClient.getCustCharges(custCds, tstCds, minDt, maxDt) ?: emptyList()
 
-        // 3. custCd + tstCd 키로 그룹화
-        val chargeMap = custCharges.groupBy { "${it.custCd}_${it.tstCd}" }
+        // 고객마스터에 존재하지 않는 거래처코드 검증
+        val returnedCustCds = custCharges.map { it.custCd }.toSet()
+        val missingCustCds = custCds.filter { it !in returnedCustCds }
+        if (missingCustCds.isNotEmpty()) {
+            throw IllegalStateException(
+                "고객마스터(SCS_CUST_MST)에 존재하지 않는 거래처코드: $missingCustCds"
+            )
+        }
+
+        // 3. custCd + tstCd 키로 그룹화 (수가 데이터가 없는 행은 제외)
+        val chargeMap = custCharges
+            .filter { it.tstCd != null }
+            .groupBy { "${it.custCd}_${it.tstCd}" }
 
         // 4. 수가 적용 로직 (국내/해외 거래처 분기)
         val foreignCustCds = custCharges.filter { it.frgnAcctYn }.map { it.custCd }.toSet()
@@ -66,6 +77,7 @@ class BillingRecalcService(
 
             // 의뢰일자가 적용기간에 포함되는 고객수가 찾기
             val custCharge = chargeMap[key]?.find { charge ->
+                charge.applyStartDt != null && charge.applyEndDt != null &&
                 !item.tstReqDt.isBefore(charge.applyStartDt) &&
                 !item.tstReqDt.isAfter(charge.applyEndDt)
             }
@@ -92,8 +104,8 @@ class BillingRecalcService(
                     stndPrice = custCharge.stndPrice?.toBigDecimal() ?: BigDecimal.ZERO,
                     supval = custCharge.supval?.toBigDecimal() ?: BigDecimal.ZERO,
                     addtax = custCharge.addtax?.toBigDecimal() ?: BigDecimal.ZERO,
-                    crcyCd = custCharge.crcyCd,
-                    demandCharge = custCharge.specialCharge.toBigDecimal()
+                    crcyCd = custCharge.crcyCd ?: "",
+                    demandCharge = custCharge.specialCharge?.toBigDecimal() ?: BigDecimal.ZERO
                 )
             } else {
                 // ── 국내 거래처 ──
@@ -111,8 +123,8 @@ class BillingRecalcService(
                             stndPrice = item.stndChargeStndPrice,
                             supval = custCharge.supval?.toBigDecimal() ?: BigDecimal.ZERO,
                             addtax = custCharge.addtax?.toBigDecimal() ?: BigDecimal.ZERO,
-                            crcyCd = custCharge.crcyCd,
-                            demandCharge = custCharge.specialCharge.toBigDecimal()
+                            crcyCd = custCharge.crcyCd ?: "",
+                            demandCharge = custCharge.specialCharge?.toBigDecimal() ?: BigDecimal.ZERO
                         )
                     }
                     else -> {

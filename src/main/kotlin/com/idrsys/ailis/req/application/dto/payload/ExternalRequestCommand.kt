@@ -1,0 +1,39 @@
+package com.idrsys.ailis.req.application.dto.payload
+
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+data class SaveExternalRequestWrapper(
+    val userId: String,
+    val rawRequest: Any,
+    val requestCommand: ExternalRequestCommand
+)
+
+data class ExternalRequestCommand(
+    val apiReqStgId: String?,
+    val directAcctCd: String?,
+    val directAcctNm: String?,
+    val custCd: String,
+    val custNm: String,
+    val bizrno: String?,
+    val careInstNo: String?,
+    val tstReqDt: LocalDate,
+    val tstReqNo: Long,
+    val custTstReqNo: String,
+    val custTstReqNoShort: String?,
+    val patNm: String,
+    val hospChartNo: String,
+    val mediSbjtNm: String?,
+    val sikRoom: String?,
+    val drNm: String?,
+    val memo: String?,
+    val patGenderCd: String?,
+    val patAge: Int?,
+    val patBday: LocalDate?,
+    val tstCd: String,
+    val custTstCd: String,
+    val spcmCd: String,
+    val spcmTakeDtime: LocalDateTime,
+    val registDtime: LocalDateTime?,
+    val createDtime: LocalDateTime?,
+)

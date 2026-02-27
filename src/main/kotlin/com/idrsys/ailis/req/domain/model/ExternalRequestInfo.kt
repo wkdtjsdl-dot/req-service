@@ -1,0 +1,183 @@
+package com.idrsys.ailis.req.domain.model
+
+import com.idrsys.ailis.req.application.dto.payload.ExternalRequestCommand
+import com.idrsys.common.kor2dbc.generator.UuidGeneratedId
+import org.springframework.data.annotation.Id
+import org.springframework.data.relational.core.mapping.Column
+import org.springframework.data.relational.core.mapping.Table
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+@Table("tst_scm.rup_api_req_stg")
+class ExternalRequestInfo(
+    apiReqStgId: String? = null,
+    directAcctCd: String,
+    custCd: String,
+    custNm: String,
+    bizrno: String? = null,
+    careInstNo: String? = null,
+    tstReqDt: LocalDate,
+    tstReqNo: Long,
+    custTstReqNo: String,
+    custTstReqNoShort: String? = null,
+    patNm: String,
+    hospChartNo: String? = null,
+    mediSbjtNm: String? = null,
+    sikRoom: String? = null,
+    drNm: String? = null,
+    memo: String? = null,
+    patGenderCd: String? = null,
+    patAge: Int? = null,
+    patBday: LocalDate? = null,
+    tstCd: String,
+    custTstCd: String,
+    spcmCd: String,
+    spcmTakeDtime: LocalDateTime,
+    registDtime: LocalDateTime? = null,
+    rawReqBody: Any? = null,
+    registBy: String? = null,
+    createDtime: LocalDateTime
+) {
+    @Id
+    @UuidGeneratedId(idFieldName = "apiReqStgId")
+    @Column("api_req_stg_id")
+    val apiReqStgId: String? = apiReqStgId
+
+    @Column("direct_acct_cd")
+    var directAcctCd: String = directAcctCd
+        private set
+
+    @Column("cust_cd")
+    var custCd: String = custCd
+        private set
+
+    @Column("cust_nm")
+    var custNm: String = custNm
+        private set
+
+    @Column("bizrno")
+    var bizrno: String? = bizrno
+        private set
+
+    @Column("care_inst_no")
+    var careInstNo: String? = careInstNo
+        private set
+
+    @Column("tst_req_dt")
+    var tstReqDt: LocalDate = tstReqDt
+        private set
+
+    @Column("tst_req_no")
+    var tstReqNo: Long = tstReqNo
+        private set
+
+    @Column("cust_tst_req_no")
+    var custTstReqNo: String = custTstReqNo
+        private set
+
+    @Column("cust_tst_req_no_short")
+    var custTstReqNoShort: String? = custTstReqNoShort
+        private set
+
+    @Column("pat_nm")
+    var patNm: String = patNm
+        private set
+
+    @Column("hosp_chart_no")
+    var hospChartNo: String? = hospChartNo
+        private set
+
+    @Column("medi_sbjt_nm")
+    var mediSbjtNm: String? = mediSbjtNm
+        private set
+
+    @Column("sik_room")
+    var sikRoom: String? = sikRoom
+        private set
+
+    @Column("dr_nm")
+    var drNm: String? = drNm
+        private set
+
+    @Column("memo")
+    var memo: String? = memo
+        private set
+
+    @Column("pat_gender_cd")
+    var patGenderCd: String? = patGenderCd
+        private set
+
+    @Column("pat_age")
+    var patAge: Int? = patAge
+        private set
+
+    @Column("pat_bday")
+    var patBday: LocalDate? = patBday
+        private set
+
+    @Column("tst_cd")
+    var tstCd: String = tstCd
+        private set
+
+    @Column("cust_tst_cd")
+    var custTstCd: String = custTstCd
+        private set
+
+    @Column("spcm_cd")
+    var spcmCd: String = spcmCd
+        private set
+
+    @Column("spcm_take_dtime")
+    var spcmTakeDtime: LocalDateTime = spcmTakeDtime
+        private set
+
+    @Column("regist_dtime")
+    var registDtime: LocalDateTime? = registDtime
+        private set
+
+    @Column("raw_req_body")
+    var rawReqBody: Any? = rawReqBody
+        private set
+
+    @Column("regist_by")
+    var registBy: String? = registBy
+        private set
+
+    @Column("create_dtime")
+    var createDtime: LocalDateTime = createDtime
+        private set
+
+    companion object {
+        fun create(source: ExternalRequestCommand, rawReqBody: Any?, registBy: String): ExternalRequestInfo {
+            return ExternalRequestInfo(
+                apiReqStgId = null,
+                directAcctCd = source.directAcctCd!!,
+                custCd = source.custCd,
+                custNm = source.custNm,
+                bizrno = source.bizrno,
+                careInstNo = source.careInstNo,
+                tstReqDt = source.tstReqDt,
+                tstReqNo = source.tstReqNo,
+                custTstReqNo = source.custTstReqNo,
+                custTstReqNoShort = source.custTstReqNoShort,
+                patNm = source.patNm,
+                hospChartNo = source.hospChartNo,
+                mediSbjtNm = source.mediSbjtNm,
+                sikRoom = source.sikRoom,
+                drNm = source.drNm,
+                memo = source.memo,
+                patGenderCd = source.patGenderCd,
+                patAge = source.patAge,
+                patBday = source.patBday,
+                tstCd = source.tstCd,
+                custTstCd = source.custTstCd,
+                spcmCd = source.spcmCd,
+                spcmTakeDtime = source.spcmTakeDtime,
+                registDtime = source.registDtime,
+                rawReqBody = rawReqBody,
+                registBy = registBy,
+                createDtime = LocalDateTime.now()
+            )
+        }
+    }
+}

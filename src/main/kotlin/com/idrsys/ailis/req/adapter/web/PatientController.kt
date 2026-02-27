@@ -36,17 +36,19 @@ class PatientController(
     @Operation(summary = "getPatientPage", description = "접수 검사의뢰 수진자 페이징 목록")
     suspend fun getPatientPage(
         @ParameterObject @Parameter(hidden = true) searchParam: PatientSearchParam,
-        @PageableDefault(page = 0, size = 15) pageable: Pageable
+        @PageableDefault(page = 0, size = 15) pageable: Pageable,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ): Page<PatientListResponse> {
-        return patientUseCase.getPatientPage(searchParam, pageable)
+        return patientUseCase.getPatientPage(searchParam, pageable, auth)
     }
 
     @GetMapping("/list")
     @Operation(summary = "getPatientList", description = "접수 검사의뢰 수진자 전체 목록")
     suspend fun getPatientList(
-        @ParameterObject @Parameter(hidden = true) searchParam: PatientSearchParam
+        @ParameterObject @Parameter(hidden = true) searchParam: PatientSearchParam,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ): List<PatientListResponse> {
-        return patientUseCase.getPatientList(searchParam)
+        return patientUseCase.getPatientList(searchParam, auth)
     }
 
     @GetMapping("/{patientId}")
@@ -82,8 +84,9 @@ class PatientController(
     @Operation(summary = "getPatientDocumentStatusPage", description = "수진자 동의서/의뢰서 목록 조회")
     suspend fun getPatientDocumentStatusPage(
         @ParameterObject @Parameter(hidden = true) searchParam: PatientDocumentSearchParam,
-        @PageableDefault(page = 0, size = 15) pageable: Pageable
+        @PageableDefault(page = 0, size = 15) pageable: Pageable,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ): Page<PatientDocumentStatusResponse> {
-        return patientUseCase.getPatientDocumentStatusPage(searchParam, pageable)
+        return patientUseCase.getPatientDocumentStatusPage(searchParam, pageable, auth)
     }
 }

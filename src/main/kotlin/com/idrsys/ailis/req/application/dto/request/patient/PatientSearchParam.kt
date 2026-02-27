@@ -50,4 +50,5 @@ data class PatientDocumentSearchParam (
     val endTstReqNo: Long? = null,              // 의뢰 번호 종료
     val reqRegYn: Boolean? = null,              // 의뢰서 도착 여부
     val agmtRegYn: Boolean? = null,             // 동의서 도착 여부
+    val custCds: List<String> = emptyList(),    // 고객코드 IN 절 필터링 (RO_SLCP 역할 기반)
 )

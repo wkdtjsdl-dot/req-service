@@ -19,6 +19,7 @@ import com.idrsys.ailis.req.application.required.repository.patient.PatientHstCu
 import com.idrsys.ailis.req.application.required.repository.patient.PatientRepository
 import com.idrsys.ailis.req.application.usecase.PatientUseCase
 import com.idrsys.ailis.req.shared.mapper.PatientHstMapper
+import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
@@ -37,6 +38,13 @@ class PatientService(
     private val patientMapper: PatientMapper,
     private val patientHstMapper: PatientHstMapper
 ) : PatientUseCase {
+
+    // RO_SLCP 역할을 가진 사용자는 본인의 영업소(deptCd)로 강제 필터링
+    private suspend fun applyRoleBasedFilter(searchParam: PatientSearchParam, auth: AuthenticationAdmin): PatientSearchParam {
+        if (!auth.roleCodes.contains("RO_SLCP")) return searchParam
+        val userDeptCd = baseServiceClient.getUser(auth.adminId)?.deptCd ?: return searchParam
+        return searchParam.copy(deptCd = userDeptCd)
+    }
 
     // 검사의뢰등록, 검사의뢰조회 공통 inner 조회조건
     private suspend fun enrichSearchParamWithCustCds(
@@ -200,8 +208,9 @@ class PatientService(
     }
 
     @Transactional(readOnly = true)
-    override suspend fun getPatientList(searchParam: PatientSearchParam): List<PatientListResponse> {
-        val finalSearchParam = enrichSearchParamWithCustCds(searchParam)
+    override suspend fun getPatientList(searchParam: PatientSearchParam, auth: AuthenticationAdmin): List<PatientListResponse> {
+        val roleFilteredParam = applyRoleBasedFilter(searchParam, auth)
+        val finalSearchParam = enrichSearchParamWithCustCds(roleFilteredParam)
         val patients = patientCustomRepository.findPatients(finalSearchParam)
         val enrichedPatients = enrichPatientsWithCustomerInfo(patients)
         return enrichedPatients.map(patientMapper::toListResponse)
@@ -210,9 +219,11 @@ class PatientService(
     @Transactional(readOnly = true)
     override suspend fun getPatientPage(
         searchParam: PatientSearchParam,
-        pageable: Pageable
+        pageable: Pageable,
+        auth: AuthenticationAdmin
     ): Page<PatientListResponse> {
-        val finalSearchParam = enrichSearchParamWithCustCds(searchParam)
+        val roleFilteredParam = applyRoleBasedFilter(searchParam, auth)
+        val finalSearchParam = enrichSearchParamWithCustCds(roleFilteredParam)
 
         // 전체 건수 조회
         val total = patientCustomRepository.countPatients(finalSearchParam)
@@ -264,12 +275,21 @@ class PatientService(
     @Transactional(readOnly = true)
     override suspend fun getPatientDocumentStatusPage(
         searchParam: PatientDocumentSearchParam,
-        pageable: Pageable
+        pageable: Pageable,
+        auth: AuthenticationAdmin
     ): Page<PatientDocumentStatusResponse> {
-        val total = patientCustomRepository.countPatientDocumentStatus(searchParam)
+        val filteredParam = if (auth.roleCodes.contains("RO_SLCP")) {
+            val userDeptCd = baseServiceClient.getUser(auth.adminId)?.deptCd
+            if (userDeptCd != null) {
+                val custCds = salesServiceClient.getCustList(bzoffiCd = userDeptCd)
+                    ?.mapNotNull { it.custCd } ?: emptyList()
+                searchParam.copy(custCds = custCds)
+            } else searchParam
+        } else searchParam
+        val total = patientCustomRepository.countPatientDocumentStatus(filteredParam)
         if (total == 0L) return PageImpl(emptyList(), pageable, 0)
 
-        val patients = patientCustomRepository.findPatientDocumentStatus(searchParam, pageable)
+        val patients = patientCustomRepository.findPatientDocumentStatus(filteredParam, pageable)
         val enrichedPatients = enrichPatientDocumentStatusWithCustInfo(patients)
 
         val fileGroupIds = enrichedPatients.mapNotNull { it.atchFileGrupId }

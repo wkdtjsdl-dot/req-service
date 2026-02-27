@@ -8,16 +8,17 @@ import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
 import com.idrsys.ailis.req.application.dto.response.PatientDocumentStatusResponse
 import com.idrsys.ailis.req.application.dto.response.PatientHstListResponse
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
+import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 
 interface PatientUseCase {
-    suspend fun getPatientList(searchParam: PatientSearchParam): List<PatientListResponse>
-    suspend fun getPatientPage(searchParam: PatientSearchParam, pageable: Pageable): Page<PatientListResponse>
+    suspend fun getPatientList(searchParam: PatientSearchParam, auth: AuthenticationAdmin): List<PatientListResponse>
+    suspend fun getPatientPage(searchParam: PatientSearchParam, pageable: Pageable, auth: AuthenticationAdmin): Page<PatientListResponse>
     suspend fun getPatientDetail(patientId: String): PatientDetailResponse
     suspend fun updatePatient(patientId: String, command: PatientUpdateCommand, updater: String): String
     suspend fun updatePatientFileGroup(patientId: String, fileGroupId: String?, updater: String): String
-    suspend fun getPatientDocumentStatusPage(searchParam: PatientDocumentSearchParam, pageable: Pageable): Page<PatientDocumentStatusResponse>
+    suspend fun getPatientDocumentStatusPage(searchParam: PatientDocumentSearchParam, pageable: Pageable, auth: AuthenticationAdmin): Page<PatientDocumentStatusResponse>
 
     // Hst
     suspend fun getPatientHstPage(searchParam: PatientHstSearchParam, pageable: Pageable): Page<PatientHstListResponse>

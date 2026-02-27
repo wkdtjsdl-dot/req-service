@@ -230,6 +230,9 @@ class PatientCustomRepositoryImpl(
         searchParam.agmtRegYn?.let {
             conds += RBS_PATIENT.AGMT_REG_YN.eq(it)
         }
+        searchParam.custCds.takeIf { it.isNotEmpty() }?.let {
+            conds += RBS_PATIENT.CUST_CD.`in`(it)
+        }
 
         return conds
     }

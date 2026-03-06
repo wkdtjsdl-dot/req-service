@@ -3,10 +3,13 @@ package com.idrsys.ailis.req.domain.model
 import com.idrsys.ailis.req.application.dto.payload.ExternalRequestCommand
 import com.idrsys.common.kor2dbc.generator.UuidGeneratedId
 import org.springframework.data.annotation.Id
+import org.springframework.data.annotation.Transient
+import org.springframework.data.domain.Persistable
 import org.springframework.data.relational.core.mapping.Column
 import org.springframework.data.relational.core.mapping.Table
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.util.*
 
 @Table("tst_scm.rup_api_req_stg")
 class ExternalRequestInfo(
@@ -36,12 +39,14 @@ class ExternalRequestInfo(
     registDtime: LocalDateTime? = null,
     rawReqBody: Any? = null,
     registBy: String? = null,
-    createDtime: LocalDateTime
-) {
+    createDtime: LocalDateTime,
+    rgstCd: String
+) : Persistable<String> {
     @Id
     @UuidGeneratedId(idFieldName = "apiReqStgId")
     @Column("api_req_stg_id")
-    val apiReqStgId: String? = apiReqStgId
+    var apiReqStgId: String? = apiReqStgId
+        private set
 
     @Column("direct_acct_cd")
     var directAcctCd: String = directAcctCd
@@ -147,10 +152,25 @@ class ExternalRequestInfo(
     var createDtime: LocalDateTime = createDtime
         private set
 
+    @Column("rgst_cd")
+    var rgstCd: String = rgstCd
+        private set
+
+    @Transient
+    private var isNew = false
+
+    override fun getId(): String? = apiReqStgId
+
+    override fun isNew(): Boolean = isNew || apiReqStgId == null
+
+    fun setNew() {
+        this.isNew = true
+    }
+
     companion object {
         fun create(source: ExternalRequestCommand, rawReqBody: Any?, registBy: String): ExternalRequestInfo {
             return ExternalRequestInfo(
-                apiReqStgId = null,
+                apiReqStgId = UUID.randomUUID().toString(),
                 directAcctCd = source.directAcctCd!!,
                 custCd = source.custCd,
                 custNm = source.custNm,
@@ -176,7 +196,8 @@ class ExternalRequestInfo(
                 registDtime = source.registDtime,
                 rawReqBody = rawReqBody,
                 registBy = registBy,
-                createDtime = LocalDateTime.now()
+                createDtime = LocalDateTime.now(),
+                rgstCd = source.rgstCd
             )
         }
     }

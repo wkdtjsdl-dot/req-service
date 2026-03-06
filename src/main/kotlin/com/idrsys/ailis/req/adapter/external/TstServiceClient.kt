@@ -1,6 +1,7 @@
 package com.idrsys.ailis.req.adapter.external
 
 import com.idrsys.ailis.req.application.dto.response.inner.TestItemSpecimensResponse
+import com.idrsys.ailis.req.application.dto.response.inner.TstServiceTstItemsResponse
 import com.idrsys.ailis.req.application.required.external.TstServicePort
 import com.idrsys.ailis.req.infrastructure.config.AppConfig
 import org.springframework.stereotype.Component
@@ -37,5 +38,19 @@ class TstServiceClient(
         } catch (ex: Exception) {
             null
         }
+    }
+
+    override suspend fun findTestItemByTestCode(
+        tstCds: List<String>?
+    ): List<TstServiceTstItemsResponse>? {
+        if (tstCds.isNullOrEmpty()) return emptyList()
+        return client.get()
+            .uri { uriBuilder ->
+                uriBuilder.path("/api/inner/bts/item")
+                    .queryParam("cds", tstCds.joinToString(","))
+                    .build()
+            }
+            .retrieve()
+            .awaitBody<List<TstServiceTstItemsResponse>>()
     }
 }

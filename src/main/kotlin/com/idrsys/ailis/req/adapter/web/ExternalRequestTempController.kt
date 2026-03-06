@@ -1,7 +1,10 @@
 package com.idrsys.ailis.req.adapter.web
 
+import com.idrsys.ailis.req.application.dto.payload.SaveExternalRequestWrapper
+import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ExternalRequestSearchParam
 import com.idrsys.ailis.req.application.dto.response.ExternalRequestResponse
+import com.idrsys.ailis.req.application.dto.response.RequestResponse
 import com.idrsys.ailis.req.application.usecase.ExternalRequestTempUseCase
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -10,9 +13,8 @@ import org.springdoc.core.annotations.ParameterObject
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PageableDefault
-import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RestController
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.*
 
 @RestController
 @RequestMapping("/api/rbs/api-requests")
@@ -27,5 +29,31 @@ class ExternalRequestTempController(
         @PageableDefault(page = 0, size = 15) pageable: Pageable
     ): Page<ExternalRequestResponse> {
         return externalRequestTempUseCase.getExternalRequestPage(searchParam, pageable)
+    }
+
+    @GetMapping("/{custTstCd}/{custTstReqNo}")
+    @Operation(summary = "getExternalRequestDetail", description = "연동 의뢰 단건 조회")
+    suspend fun getExternalRequestDetail(
+        @PathVariable custTstCd: String,
+        @PathVariable custTstReqNo: String,
+    ): RequestResponse {
+        return externalRequestTempUseCase.getExternalRequestDetail(custTstCd, custTstReqNo)
+    }
+
+    @PostMapping("/search")
+    @Operation(summary = "getExternalRequestDetail", description = "연동 의뢰 검색")
+    suspend fun getExternalRequestList(
+        @RequestBody searchParam: ApiRequestSearchParam,
+    ): List<RequestResponse> {
+        return externalRequestTempUseCase.getExternalRequestDetailList(searchParam)
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "saveExternalRequest", description = "연동 의뢰 저장")
+    suspend fun saveExternalRequest(
+        @RequestBody externalRequest: SaveExternalRequestWrapper
+    ): ExternalRequestResponse {
+        return externalRequestTempUseCase.saveExternalRequest(externalRequest)
     }
 }

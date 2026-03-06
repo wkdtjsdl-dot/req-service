@@ -3,6 +3,7 @@ package com.idrsys.ailis.req.adapter.repository.externalRequest
 import com.idrsys.ailis.req.adapter.persistence.mapper.toExternalRequestInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toExternalRequestInfoListInfo
 import com.idrsys.ailis.req.application.dto.query.ExternalRequestListInfo
+import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ExternalRequestSearchParam
 import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestCustomRepository
 import com.idrsys.ailis.req.domain.model.ExternalRequestInfo
@@ -35,6 +36,42 @@ class ExternalRequestInfoCustomRepositoryImpl(
         return sql
             .map { row, _ -> row.toExternalRequestInfo() }
             .awaitOneOrNull()
+    }
+
+    override suspend fun findExternalRequestDetail(custTstCd: String, custTstReqNo: String): ExternalRequestInfo? {
+        val query = dslContext.selectFrom(RUP_API_REQ_STG)
+            .where(RUP_API_REQ_STG.CUST_TST_CD.eq(custTstCd).and(RUP_API_REQ_STG.CUST_TST_REQ_NO.eq(custTstReqNo)))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toExternalRequestInfo() }
+            .awaitOneOrNull()
+    }
+
+    override suspend fun findExternalRequestDetailList(searchParam: ApiRequestSearchParam): List<ExternalRequestInfo> {
+        val conditions = mutableListOf<Condition>()
+        conditions.add(RUP_API_REQ_STG.TST_REQ_DT.between(searchParam.requestDataFrom, searchParam.requestDataTo))
+
+
+        searchParam.sample?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RUP_API_REQ_STG.CUST_TST_REQ_NO.eq(it)) }
+        searchParam.service?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RUP_API_REQ_STG.CUST_TST_CD.eq(it)) }
+        searchParam.organization?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RUP_API_REQ_STG.CUST_CD.eq(it)) }
+        searchParam.patient?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RUP_API_REQ_STG.HOSP_CHART_NO.eq(it)) }
+        searchParam.patient?.name?.takeIf { it.isNotBlank() }?.let { conditions.add(RUP_API_REQ_STG.PAT_NM.eq(it)) }
+
+        val query = dslContext.selectFrom(RUP_API_REQ_STG)
+            .where(conditions)
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toExternalRequestInfo() }
+            .all()
+            .asFlow()
+            .toList()
     }
 
     override suspend fun countExternalRequestInfos(searchParam: ExternalRequestSearchParam): Long {

@@ -1,28 +1,37 @@
 package com.idrsys.ailis.req.application.service
 
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.idrsys.ailis.req.application.dto.payload.SaveExternalRequestWrapper
 import com.idrsys.ailis.req.application.dto.query.ExternalRequestListInfo
+import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ExternalRequestSearchParam
-import com.idrsys.ailis.req.application.dto.response.ExternalRequestResponse
+import com.idrsys.ailis.req.application.dto.response.*
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.external.TstServicePort
 import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestCustomRepository
+import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestHstRepository
+import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestRefCustomRepository
 import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestRepository
 import com.idrsys.ailis.req.application.usecase.ExternalRequestTempUseCase
+import com.idrsys.ailis.req.domain.model.ExternalReferenceInfo
 import com.idrsys.ailis.req.domain.model.ExternalRequestInfo
+import com.idrsys.ailis.req.domain.model.ExternalRequestInfoHst
 import com.idrsys.ailis.req.shared.mapper.ExternalRequestInfoMapper
+import com.idrsys.web.exception.UserDefinedException
 import io.r2dbc.postgresql.codec.Json
-import org.jooq.exception.IntegrityConstraintViolationException
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 @Service
 class ExternalRequestTempService(
     private val externalRequestRepository: ExternalRequestRepository,
+    private val externalRequestHstRepository: ExternalRequestHstRepository,
     private val externalRequestCustomRepository: ExternalRequestCustomRepository,
+    private val externalRequestRefCustomRepository: ExternalRequestRefCustomRepository,
     private val salesServiceClient: SalesServicePort,
     private val tstServiceClient: TstServicePort,
     private val externalRequestInfoMapper: ExternalRequestInfoMapper,
@@ -43,6 +52,7 @@ class ExternalRequestTempService(
         )
     }
 
+    @Transactional
     override suspend fun saveExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse {
         val existingRequest = externalRequestCustomRepository.findExternalApiRequest(
             externalRequest.requestCommand.tstReqDt,
@@ -50,9 +60,11 @@ class ExternalRequestTempService(
         )
 
         if (existingRequest != null) {
-            throw IntegrityConstraintViolationException(
+            throw UserDefinedException(
+                "DUPLICATE_REQUEST",
                 "중복된 의뢰가 있습니다. sample: ${externalRequest.requestCommand.custTstReqNo}, " +
-                        "request: ${externalRequest.requestCommand.custTstCd}")
+                        "request: ${externalRequest.requestCommand.custTstCd}"
+            )
         }
 
         val jsonString = om.writeValueAsString(externalRequest.rawRequest)
@@ -62,10 +74,119 @@ class ExternalRequestTempService(
             externalRequest.requestCommand,
             rawBodyString,
             externalRequest.userId
-        )
+        ).apply { setNew() }
 
         val savedEntity = externalRequestRepository.save(entityToSave)
+
+        val entityHst = ExternalRequestInfoHst.create(
+            externalRequest.requestCommand,
+            rawBodyString
+        )
+
+        externalRequestHstRepository.save(entityHst)
+
+        externalRequest.extensions?.let { extensions ->
+            if (extensions.isNotEmpty()) {
+                externalRequestRefCustomRepository.saveExtensions(
+                    custCd = savedEntity.custCd,
+                    custTstReqNo = savedEntity.custTstReqNo,
+                    extensions = extensions
+                )
+            }
+        }
+
         return externalRequestInfoMapper.toInfoResponse(savedEntity)
+    }
+
+    override suspend fun getExternalRequestDetail(custTstCd: String, custTstReqNo: String): RequestResponse {
+        val info = externalRequestCustomRepository.findExternalRequestDetail(custTstCd, custTstReqNo)
+            ?: throw UserDefinedException("REQ001", "의뢰를 찾을 수 없습니다.")
+
+        val extensions = externalRequestRefCustomRepository.findExtensions(info.custCd, info.custTstReqNo)
+
+        val tstItems = tstServiceClient.findTestItemByTestCode(listOf(info.tstCd))
+        val tstNm = tstItems?.firstOrNull()?.tstNm
+
+        return toRequestResponse(info, extensions, tstNm)
+    }
+
+    override suspend fun getExternalRequestDetailList(searchParam: ApiRequestSearchParam): List<RequestResponse> {
+        val infos = externalRequestCustomRepository.findExternalRequestDetailList(searchParam)
+
+        val tstCds = infos.map { it.tstCd }.distinct()
+        val tstItems = if (tstCds.isNotEmpty()) {
+            tstServiceClient.findTestItemByTestCode(tstCds) ?: emptyList()
+        } else {
+            emptyList()
+        }
+
+        val tstNameMap = tstItems.associateBy { it.tstCd }
+
+        return infos.map { info ->
+            val extensions = externalRequestRefCustomRepository.findExtensions(info.custCd, info.custTstReqNo)
+            val tstNm = tstNameMap[info.tstCd]?.tstNm
+            toRequestResponse(info, extensions, tstNm)
+        }
+    }
+
+    private fun toRequestResponse(
+        info: ExternalRequestInfo,
+        extensions: List<ExternalReferenceInfo>,
+        testName: String? = null
+    ): RequestResponse {
+        val rawJson = info.rawReqBody?.let {
+            if (it is String) om.readTree(it)
+            else om.valueToTree(it)
+        }
+
+        fun JsonNode?.atPath(path: String) = this?.at(path)?.takeIf { !it.isMissingNode && !it.isNull }
+
+        return RequestResponse(
+            id = info.id!!,
+            genomePrice = rawJson.atPath("/genome_price")?.asLong(),
+            labsPrice = rawJson.atPath("/labs_price")?.asLong(),
+            department = info.mediSbjtNm?.takeIf { it.isNotBlank() },
+            ward = info.sikRoom?.takeIf { it.isNotBlank() },
+            physician = info.drNm?.takeIf { it.isNotBlank() },
+            memo = info.memo?.takeIf { it.isNotBlank() },
+            createAt = info.createDtime,
+            organization = RequestOrganizationResponse(
+                serial = info.custCd,
+                name = info.custNm,
+                registrationNumber = null,
+                nursingNumber = null,
+                branchCode = null,
+                branchName = null,
+                employeeId = rawJson.atPath("/organization/employee_id")?.asText()?.takeIf { it.isNotBlank() },
+                employeeName = rawJson.atPath("/organization/employee_name")?.asText()?.takeIf { it.isNotBlank() },
+                employeePhone = rawJson.atPath("/organization/employee_phone")?.asText()?.takeIf { it.isNotBlank() },
+                createAt = null
+            ),
+            patient = RequestPatientResponse(
+                serial = info.hospChartNo,
+                name = info.patNm,
+                sex = info.patGenderCd?.toGenderCode(),
+                birth = info.patBday,
+                age = info.patAge
+            ),
+            service = RequestServiceResponse(
+                code = info.custTstCd,
+                serial = info.custTstReqNo,
+                nameKr = testName?.takeIf { it.isNotBlank() }
+            ),
+            sample = RequestSampleResponse(
+                serial = info.custTstReqNo,
+                count = rawJson.atPath("/sample/count")?.asInt(),
+                age = rawJson.atPath("/sample/age")?.asInt(),
+                samplingOn = info.spcmTakeDtime.toLocalDate(),
+            ),
+            extensions = extensions.map {
+                RequestExtensionResponse(
+                    code = it.refCd,
+                    value = it.refCont.takeIf { cont -> cont.isNotBlank() }
+                )
+            }
+        )
     }
 
     private suspend fun enrichRequestWithCustomerInfo(requestsInfo: List<ExternalRequestListInfo>): List<ExternalRequestListInfo> {
@@ -111,4 +232,11 @@ class ExternalRequestTempService(
             )
         }
     }
+
+    private fun String.toGenderCode(): String =
+        when (this) {
+            "GD_M" -> "M"
+            "GD_F" -> "F"
+            else -> this
+        }
 }

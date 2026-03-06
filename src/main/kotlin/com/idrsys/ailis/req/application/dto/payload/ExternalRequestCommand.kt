@@ -6,7 +6,8 @@ import java.time.LocalDateTime
 data class SaveExternalRequestWrapper(
     val userId: String,
     val rawRequest: Any,
-    val requestCommand: ExternalRequestCommand
+    val requestCommand: ExternalRequestCommand,
+    val extensions: List<Extensions>?
 )
 
 data class ExternalRequestCommand(
@@ -36,4 +37,10 @@ data class ExternalRequestCommand(
     val spcmTakeDtime: LocalDateTime,
     val registDtime: LocalDateTime?,
     val createDtime: LocalDateTime?,
+    val rgstCd: String
+)
+
+data class Extensions(
+    val refCd: String,
+    val refCont: String
 )

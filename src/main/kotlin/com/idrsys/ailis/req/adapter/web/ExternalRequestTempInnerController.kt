@@ -1,8 +1,10 @@
 package com.idrsys.ailis.req.adapter.web
 
 import com.idrsys.ailis.req.application.dto.payload.SaveExternalRequestWrapper
+import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ExternalRequestSearchParam
 import com.idrsys.ailis.req.application.dto.response.ExternalRequestResponse
+import com.idrsys.ailis.req.application.dto.response.RequestResponse
 import com.idrsys.ailis.req.application.usecase.ExternalRequestTempUseCase
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -21,7 +23,7 @@ class ExternalRequestTempInnerController(
     private val externalRequestTempUseCase: ExternalRequestTempUseCase
 ) {
     @GetMapping
-    @Operation(summary = "getExternalRequestInfoPage", description = "연동 의뢰 관리 목록")
+    @Operation(summary = "getExternalRequestInfoList", description = "연동 의뢰 관리 목록")
     suspend fun getExternalRequestInfoList(
         @ParameterObject @Parameter(hidden = true) searchParam: ExternalRequestSearchParam,
         @PageableDefault(page = 0, size = 15) pageable: Pageable
@@ -36,5 +38,22 @@ class ExternalRequestTempInnerController(
         @RequestBody externalRequest: SaveExternalRequestWrapper
     ): ExternalRequestResponse {
         return externalRequestTempUseCase.saveExternalRequest(externalRequest)
+    }
+
+    @GetMapping("/{custTstCd}/{custTstReqNo}")
+    @Operation(summary = "getExternalRequestDetail", description = "연동 의뢰 단건 조회")
+    suspend fun getExternalRequestDetail(
+        @PathVariable custTstCd: String,
+        @PathVariable custTstReqNo: String,
+    ): RequestResponse {
+        return externalRequestTempUseCase.getExternalRequestDetail(custTstCd, custTstReqNo)
+    }
+
+    @PostMapping("/search")
+    @Operation(summary = "getExternalRequestDetail", description = "연동 의뢰 검색")
+    suspend fun getExternalRequestList(
+        @RequestBody searchParam: ApiRequestSearchParam,
+    ): List<RequestResponse?> {
+        return externalRequestTempUseCase.getExternalRequestDetailList(searchParam)
     }
 }

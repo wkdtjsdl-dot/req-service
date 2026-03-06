@@ -35,7 +35,8 @@ internal fun Row.toExternalRequestInfoListInfo(): ExternalRequestListInfo {
         spcmTakeDtime = this.get("spcm_take_dtime", LocalDateTime::class.java)!!,
         registDtime = this.get("regist_dtime", LocalDateTime::class.java),
         createDtime = this.get("create_dtime", LocalDateTime::class.java)!!,
-        rawReqBody = this.get("raw_req_body", String::class.java)
+        rawReqBody = this.get("raw_req_body", String::class.java),
+        rgstCd = this.get("rgst_cd", String::class.java)!!
     )
 }
 
@@ -65,8 +66,9 @@ internal fun Row.toExternalRequestInfo(): ExternalRequestInfo {
         spcmCd = this.get("spcm_cd", String::class.java)!!,
         spcmTakeDtime = this.get("spcm_take_dtime", LocalDateTime::class.java)!!,
         registDtime = this.get("regist_dtime", LocalDateTime::class.java),
-        rawReqBody = this.get("raw_req_body", String::class.java), // JSONB를 String으로 수신
+        rawReqBody = this.get("raw_req_body", String::class.java),
         registBy = this.get("regist_by", String::class.java),
-        createDtime = this.get("create_dtime", LocalDateTime::class.java)!!
+        createDtime = this.get("create_dtime", LocalDateTime::class.java)!!,
+        rgstCd = this.get("rgst_cd", String::class.java)!!
     )
 }

@@ -13,7 +13,9 @@ import com.idrsys.ailis.req.application.dto.request.patient.PatientDocumentSearc
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
 import com.idrsys.ailis.req.domain.model.Patient
+import com.idrsys.ailis.req.generated.jooq.tables.BbsSpcm.BBS_SPCM
 import com.idrsys.ailis.req.generated.jooq.tables.RbsPatient.RBS_PATIENT
+import com.idrsys.ailis.req.generated.jooq.tables.RbsTstItem.RBS_TST_ITEM
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.reactor.awaitSingle
@@ -248,6 +250,47 @@ class PatientCustomRepositoryImpl(
             .map { row, _ -> row.toPatientDetail() }
             .one()
             .awaitSingleOrNull()
+    }
+
+    override suspend fun findPatientsByIds(ids: List<String>): List<PatientInfo> {
+        if (ids.isEmpty()) return emptyList()
+        val query = dslContext.selectFrom(RBS_PATIENT)
+            .where(RBS_PATIENT.PATIENT_ID.`in`(ids))
+            .orderBy(RBS_PATIENT.TST_REQ_DT, RBS_PATIENT.TST_REQ_NO)
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toPatientInfo() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
+    override suspend fun findSpecimenNamesByPatientIds(ids: List<String>): Map<String, String> {
+        if (ids.isEmpty()) return emptyMap()
+        val query = dslContext
+            .select(RBS_PATIENT.PATIENT_ID, BBS_SPCM.SPCM_NM)
+            .from(RBS_PATIENT)
+            .join(RBS_TST_ITEM).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .join(BBS_SPCM).on(BBS_SPCM.SPCM_CD.eq(RBS_TST_ITEM.SPCM_CD))
+            .where(RBS_PATIENT.PATIENT_ID.`in`(ids))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ ->
+                row.get("patient_id", String::class.java)!! to
+                (row.get("spcm_nm", String::class.java) ?: "")
+            }
+            .all().asFlow().toList()
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (_, names) -> names.distinct().filter { it.isNotBlank() }.joinToString("/") }
     }
 
     override suspend fun existByRequestCd(reqDt: LocalDate, reqNo: Long): Boolean {

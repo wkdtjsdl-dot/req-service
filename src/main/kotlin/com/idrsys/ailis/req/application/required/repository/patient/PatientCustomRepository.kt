@@ -20,4 +20,6 @@ interface PatientCustomRepository {
     suspend fun findPatientDetailById(id: String): PatientDetail?
     suspend fun findPatientEntityByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): Patient?
     suspend fun existByRequestCd(reqDt: LocalDate, reqNo: Long): Boolean
+    suspend fun findPatientsByIds(ids: List<String>): List<PatientInfo>
+    suspend fun findSpecimenNamesByPatientIds(ids: List<String>): Map<String, String>
 }

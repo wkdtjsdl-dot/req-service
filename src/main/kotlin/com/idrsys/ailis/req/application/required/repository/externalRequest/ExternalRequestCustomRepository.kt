@@ -8,9 +8,10 @@ import org.springframework.data.domain.Pageable
 import java.time.LocalDate
 
 interface ExternalRequestCustomRepository {
-    suspend fun findExternalApiRequest(tstReqDt: LocalDate, tstReqNo: Long): ExternalRequestInfo?
+    suspend fun findExternalApiRequest(custCd: String, tstReqDt: LocalDate, tstReqNo: Long): ExternalRequestInfo?
     suspend fun findExternalRequestDetail(custTstCd: String, custTstReqNo: String): ExternalRequestInfo?
     suspend fun findExternalRequestDetailList(searchParam: ApiRequestSearchParam): List<ExternalRequestInfo>
     suspend fun countExternalRequestInfos(searchParam: ExternalRequestSearchParam): Long
+    suspend fun countExternalRequestByCustCd(custCd: String): Int
     suspend fun findExternalRequestInfos(searchParam: ExternalRequestSearchParam, pageable: Pageable): List<ExternalRequestListInfo>
 }

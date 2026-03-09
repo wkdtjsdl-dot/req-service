@@ -55,6 +55,7 @@ class ExternalRequestTempService(
     @Transactional
     override suspend fun saveExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse {
         val existingRequest = externalRequestCustomRepository.findExternalApiRequest(
+            externalRequest.userId,
             externalRequest.requestCommand.tstReqDt,
             externalRequest.requestCommand.tstReqNo
         )
@@ -127,6 +128,10 @@ class ExternalRequestTempService(
             val tstNm = tstNameMap[info.tstCd]?.tstNm
             toRequestResponse(info, extensions, tstNm)
         }
+    }
+
+    override suspend fun getExternalRequestByCustCd(custCd: String): Int {
+        return externalRequestCustomRepository.countExternalRequestByCustCd(custCd)
     }
 
     private fun toRequestResponse(

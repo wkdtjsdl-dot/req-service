@@ -26,9 +26,11 @@ class ExternalRequestInfoCustomRepositoryImpl(
     private val dslContext: DSLContext,
     private val databaseClient: DatabaseClient
 ) : ExternalRequestCustomRepository {
-    override suspend fun findExternalApiRequest(tstReqDt: LocalDate, tstReqNo: Long): ExternalRequestInfo? {
+    override suspend fun findExternalApiRequest(custCd: String, tstReqDt: LocalDate, tstReqNo: Long): ExternalRequestInfo? {
         val query = dslContext.selectFrom(RUP_API_REQ_STG)
-            .where(RUP_API_REQ_STG.TST_REQ_DT.eq(tstReqDt).and(RUP_API_REQ_STG.TST_REQ_NO.eq(tstReqNo)))
+            .where(RUP_API_REQ_STG.CUST_CD.eq(custCd)
+                .and(RUP_API_REQ_STG.TST_REQ_DT.eq(tstReqDt)).and(RUP_API_REQ_STG.TST_REQ_NO.eq(tstReqNo))
+            )
 
         var sql = databaseClient.sql(query.sql)
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
@@ -86,6 +88,20 @@ class ExternalRequestInfoCustomRepositoryImpl(
 
         return sql
             .map { row, _ -> row.get(0, java.lang.Long::class.java)!!.toLong() }
+            .one()
+            .awaitSingle()
+    }
+
+    override suspend fun countExternalRequestByCustCd(custCd: String): Int {
+        val query = dslContext.selectCount()
+            .from(RUP_API_REQ_STG)
+            .where(RUP_API_REQ_STG.CUST_CD.eq(custCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.get(0, java.lang.Long::class.java)!!.toInt() }
             .one()
             .awaitSingle()
     }

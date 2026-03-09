@@ -56,4 +56,12 @@ class ExternalRequestTempInnerController(
     ): List<RequestResponse?> {
         return externalRequestTempUseCase.getExternalRequestDetailList(searchParam)
     }
+
+    @GetMapping("/{custCd}")
+    @Operation(summary = "getExternalRequestDetail", description = "연동 의뢰 거래처 체크")
+    suspend fun getExternalRequestByCustCd(
+        @PathVariable custCd: String,
+    ): Int {
+        return externalRequestTempUseCase.getExternalRequestByCustCd(custCd)
+    }
 }

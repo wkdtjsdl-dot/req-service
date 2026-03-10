@@ -40,6 +40,7 @@ class ExternalRequestInfo(
     rawReqBody: Any? = null,
     registBy: String? = null,
     createDtime: LocalDateTime,
+    updateDtime: LocalDateTime,
     rgstCd: String
 ) : Persistable<String> {
     @Id
@@ -152,6 +153,10 @@ class ExternalRequestInfo(
     var createDtime: LocalDateTime = createDtime
         private set
 
+    @Column("update_dtime")
+    var updateDtime: LocalDateTime = updateDtime
+        private set
+
     @Column("rgst_cd")
     var rgstCd: String = rgstCd
         private set
@@ -165,6 +170,36 @@ class ExternalRequestInfo(
 
     fun setNew() {
         this.isNew = true
+    }
+
+    fun update(source: ExternalRequestCommand, rawReqBody: Any?): ExternalRequestInfo {
+        this.directAcctCd = source.directAcctCd!!
+        this.custCd = source.custCd
+        this.custNm = source.custNm
+        this.bizrno = source.bizrno
+        this.careInstNo = source.careInstNo
+        this.tstReqDt = source.tstReqDt
+        this.tstReqNo = source.tstReqNo
+        this.custTstReqNo = source.custTstReqNo
+        this.custTstReqNoShort = source.custTstReqNoShort
+        this.patNm = source.patNm
+        this.hospChartNo = source.hospChartNo
+        this.mediSbjtNm = source.mediSbjtNm
+        this.sikRoom = source.sikRoom
+        this.drNm = source.drNm
+        this.memo = source.memo
+        this.patGenderCd = source.patGenderCd
+        this.patAge = source.patAge
+        this.patBday = source.patBday
+        this.tstCd = source.tstCd
+        this.custTstCd = source.custTstCd
+        this.spcmCd = source.spcmCd
+        this.spcmTakeDtime = source.spcmTakeDtime
+        this.registDtime = source.registDtime
+        this.rawReqBody = rawReqBody
+        this.rgstCd = source.rgstCd
+        this.updateDtime = LocalDateTime.now()
+        return this
     }
 
     companion object {
@@ -197,6 +232,7 @@ class ExternalRequestInfo(
                 rawReqBody = rawReqBody,
                 registBy = registBy,
                 createDtime = LocalDateTime.now(),
+                updateDtime = LocalDateTime.now(),
                 rgstCd = source.rgstCd
             )
         }

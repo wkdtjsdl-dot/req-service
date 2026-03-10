@@ -13,7 +13,13 @@ interface ExternalRequestTempUseCase {
 
     suspend fun saveExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse
 
+    suspend fun updateExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse
+
+    suspend fun deleteExternalRequest(custCd: String, custTstCd: String, custTstReqNo: String)
+
     suspend fun getExternalRequestDetail(custTstCd: String, custTstReqNo: String): RequestResponse
+
+    suspend fun getExternalRequestData(custCd: String, custTstCd: String, custTstReqNo: String): ExternalRequestResponse?
 
     suspend fun getExternalRequestDetailList(searchParam: ApiRequestSearchParam): List<RequestResponse>
 

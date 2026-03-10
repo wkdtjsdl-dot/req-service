@@ -3,8 +3,12 @@ package com.idrsys.ailis.req.adapter.repository.externalRequest
 import com.idrsys.ailis.req.application.dto.payload.Extensions
 import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestRefCustomRepository
 import com.idrsys.ailis.req.domain.model.ExternalReferenceInfo
+import com.idrsys.ailis.req.generated.jooq.Tables.RUP_API_REQ_REF_STG
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.reactor.awaitSingle
+import org.jooq.DSLContext
 import org.springframework.data.repository.kotlin.CoroutineCrudRepository
+import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.stereotype.Repository
 
 @Repository
@@ -14,7 +18,9 @@ interface ExternalReferenceRepository : CoroutineCrudRepository<ExternalReferenc
 
 @Repository
 class ExternalRequestRefCustomRepositoryImpl(
-    private val externalReferenceRepository: ExternalReferenceRepository
+    private val externalReferenceRepository: ExternalReferenceRepository,
+    private val dslContext: DSLContext,
+    private val databaseClient: DatabaseClient
 ) : ExternalRequestRefCustomRepository {
     override suspend fun saveExtensions(
         custCd: String,
@@ -30,6 +36,19 @@ class ExternalRequestRefCustomRepositoryImpl(
             )
         }
         return externalReferenceRepository.saveAll(entities).toList()
+    }
+
+    override suspend fun deleteExtensions(custCd: String, custTstReqNo: String): Long {
+        val query = dslContext.deleteFrom(RUP_API_REQ_REF_STG)
+            .where(
+                RUP_API_REQ_REF_STG.CUST_CD.eq(custCd)
+                .and(RUP_API_REQ_REF_STG.CUST_TST_REQ_NO.eq(custTstReqNo))
+            )
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toLong()
     }
 
     override suspend fun findExtensions(custCd: String, custTstReqNo: String): List<ExternalReferenceInfo> {

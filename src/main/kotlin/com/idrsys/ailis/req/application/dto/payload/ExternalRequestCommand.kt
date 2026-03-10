@@ -37,7 +37,8 @@ data class ExternalRequestCommand(
     val spcmTakeDtime: LocalDateTime,
     val registDtime: LocalDateTime?,
     val createDtime: LocalDateTime?,
-    val rgstCd: String
+    val rgstCd: String,
+    val rawRequest: Any? = null
 )
 
 data class Extensions(

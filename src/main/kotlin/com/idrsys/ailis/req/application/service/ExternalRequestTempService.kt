@@ -14,6 +14,7 @@ import com.idrsys.ailis.req.application.required.repository.externalRequest.Exte
 import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestRefCustomRepository
 import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestRepository
 import com.idrsys.ailis.req.application.usecase.ExternalRequestTempUseCase
+import com.idrsys.ailis.req.domain.enums.RequestStatusEnum
 import com.idrsys.ailis.req.domain.model.ExternalReferenceInfo
 import com.idrsys.ailis.req.domain.model.ExternalRequestInfo
 import com.idrsys.ailis.req.domain.model.ExternalRequestInfoHst
@@ -62,7 +63,6 @@ class ExternalRequestTempService(
 
         if (existingRequest != null) {
             throw UserDefinedException(
-                "DUPLICATE_REQUEST",
                 "중복된 의뢰가 있습니다. sample: ${externalRequest.requestCommand.custTstReqNo}, " +
                         "request: ${externalRequest.requestCommand.custTstCd}"
             )
@@ -99,9 +99,72 @@ class ExternalRequestTempService(
         return externalRequestInfoMapper.toInfoResponse(savedEntity)
     }
 
+    @Transactional
+    override suspend fun updateExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse {
+        val info = externalRequestCustomRepository.findExternalRequestData(
+            externalRequest.userId,
+            externalRequest.requestCommand.custTstCd,
+            externalRequest.requestCommand.custTstReqNo
+        ) ?: throw UserDefinedException("수정 대상 의뢰를 찾을 수 없습니다")
+
+        if (info.rgstCd == RequestStatusEnum.COMPLETED.code) {
+            throw UserDefinedException("의뢰 진행이 되어 수정 불가한 의뢰입니다. 수정 필요 시 지놈에 문의 바랍니다.")
+        }
+
+        val jsonString = om.writeValueAsString(externalRequest.rawRequest)
+        val rawBodyString = Json.of(jsonString)
+
+        info.update(externalRequest.requestCommand, rawBodyString)
+
+        val savedEntity = externalRequestRepository.save(info)
+
+        val entityHst = ExternalRequestInfoHst.create(
+            externalRequest.requestCommand.copy(
+                apiReqStgId = savedEntity.apiReqStgId,
+                createDtime = externalRequest.requestCommand.createDtime ?: savedEntity.createDtime
+            ),
+            rawBodyString
+        )
+
+        externalRequestHstRepository.save(entityHst)
+
+        externalRequestRefCustomRepository.deleteExtensions(savedEntity.custCd, savedEntity.custTstReqNo)
+
+        externalRequest.extensions?.let { extensions ->
+            if (extensions.isNotEmpty()) {
+                externalRequestRefCustomRepository.saveExtensions(
+                    custCd = savedEntity.custCd,
+                    custTstReqNo = savedEntity.custTstReqNo,
+                    extensions = extensions
+                )
+            }
+        }
+
+        return externalRequestInfoMapper.toInfoResponse(savedEntity)
+    }
+
+    override suspend fun deleteExternalRequest(custCd: String, custTstCd: String, custTstReqNo: String) {
+        val info = externalRequestCustomRepository.findExternalRequestDetail(custTstCd, custTstReqNo)
+            ?: throw UserDefinedException("삭제 대상 의뢰를 찾을 수 없습니다")
+
+        if (info.rgstCd != RequestStatusEnum.WAITING_REGISTRATION.code) {
+            throw UserDefinedException("의뢰 진행이 되어 삭제 불가한 의뢰입니다. 삭제 필요 시 지놈에 문의 바랍니다.")
+        }
+
+        try {
+            val deletedCount = externalRequestCustomRepository.deleteExternalRequestByCustCd(custCd, custTstCd, custTstReqNo)
+
+            if (deletedCount == 0) {
+                throw UserDefinedException("삭제할 데이터가 없습니다.")
+            }
+        } catch (e: Exception) {
+            throw UserDefinedException("${e.message})")
+        }
+    }
+
     override suspend fun getExternalRequestDetail(custTstCd: String, custTstReqNo: String): RequestResponse {
         val info = externalRequestCustomRepository.findExternalRequestDetail(custTstCd, custTstReqNo)
-            ?: throw UserDefinedException("REQ001", "의뢰를 찾을 수 없습니다.")
+            ?: throw UserDefinedException("의뢰를 찾을 수 없습니다.")
 
         val extensions = externalRequestRefCustomRepository.findExtensions(info.custCd, info.custTstReqNo)
 
@@ -109,6 +172,13 @@ class ExternalRequestTempService(
         val tstNm = tstItems?.firstOrNull()?.tstNm
 
         return toRequestResponse(info, extensions, tstNm)
+    }
+
+    override suspend fun getExternalRequestData(custCd: String, custTstCd: String, custTstReqNo: String): ExternalRequestResponse? {
+        val request = externalRequestCustomRepository.findExternalRequestData(custCd, custTstCd, custTstReqNo)
+            ?: throw UserDefinedException("의뢰를 찾을 수 없습니다.")
+
+        return externalRequestInfoMapper.toInfoResponse(request)
     }
 
     override suspend fun getExternalRequestDetailList(searchParam: ApiRequestSearchParam): List<RequestResponse> {
@@ -175,8 +245,8 @@ class ExternalRequestTempService(
                 age = info.patAge
             ),
             service = RequestServiceResponse(
-                code = info.custTstCd,
-                serial = info.custTstReqNo,
+                code = info.tstCd,
+                serial = info.custTstCd,
                 nameKr = testName?.takeIf { it.isNotBlank() }
             ),
             sample = RequestSampleResponse(

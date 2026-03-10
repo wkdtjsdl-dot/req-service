@@ -69,6 +69,7 @@ internal fun Row.toExternalRequestInfo(): ExternalRequestInfo {
         rawReqBody = this.get("raw_req_body", String::class.java),
         registBy = this.get("regist_by", String::class.java),
         createDtime = this.get("create_dtime", LocalDateTime::class.java)!!,
+        updateDtime = this.get("update_dtime", LocalDateTime::class.java)!!,
         rgstCd = this.get("rgst_cd", String::class.java)!!
     )
 }

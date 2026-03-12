@@ -9,16 +9,24 @@ import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingResponse
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.usecase.TstItemUseCase
+import com.idrsys.ailis.req.application.dto.request.tstReport.TstItemStatusPatchCommand
+import com.idrsys.ailis.req.application.dto.response.TstItemStatusResponse
+import com.idrsys.ailis.req.shared.util.parseTstReqDtNo
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import kotlinx.coroutines.flow.Flow
 import org.springdoc.core.annotations.ParameterObject
+import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
 
 @RestController
 @RequestMapping("/api/inner/rbs/tst-items")
@@ -60,4 +68,28 @@ class TstItemInnerController(
     ): TstItemClosingReleaseResponse {
         return tstItemUseCase.releaseClosingInfo(request, updater)
     }
+
+    @Operation(summary = "검사항목 의뢰상태 조회 (Inner API for ex-gateway LIMS)")
+    @GetMapping("/{tstReqDtNo}/{tstCd}/status")
+    suspend fun getTstItemStatus(
+        @PathVariable tstReqDtNo: String,
+        @PathVariable tstCd: String
+    ): TstItemStatusResponse {
+        val (tstReqDt, tstReqNo) = parseTstReqDtNo(tstReqDtNo)
+        val statusCd = tstItemUseCase.getTstItemStatus(tstReqDt, tstReqNo, tstCd)
+        return TstItemStatusResponse(tstReqStatCd = statusCd)
+    }
+
+    @Operation(summary = "검사항목 의뢰상태 변경 (Inner API for ex-gateway LIMS)")
+    @PatchMapping("/{tstReqDtNo}/{tstCd}/status")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    suspend fun updateTstItemStatus(
+        @PathVariable tstReqDtNo: String,
+        @PathVariable tstCd: String,
+        @RequestBody command: TstItemStatusPatchCommand
+    ) {
+        val (tstReqDt, tstReqNo) = parseTstReqDtNo(tstReqDtNo)
+        tstItemUseCase.updateTstItemStatus(tstReqDt, tstReqNo, tstCd, command.statusCd, command.updater)
+    }
+
 }

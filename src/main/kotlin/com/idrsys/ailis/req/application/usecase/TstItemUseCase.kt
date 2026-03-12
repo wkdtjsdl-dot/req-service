@@ -81,4 +81,9 @@ interface TstItemUseCase {
         request: TstItemClosingReleaseRequest,
         updater: String
     ): TstItemClosingReleaseResponse
+
+    // --- LIMS 상태 조회/변경 (Inner API) ---
+    suspend fun getTstItemStatus(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): String?
+
+    suspend fun updateTstItemStatus(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String, statusCd: String, updater: String)
 }

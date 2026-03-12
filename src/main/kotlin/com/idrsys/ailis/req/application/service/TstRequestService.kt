@@ -29,6 +29,7 @@ import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemRepos
 import com.idrsys.ailis.req.application.required.repository.tstTrn.TstTrnCustomRepository
 import com.idrsys.ailis.req.application.required.repository.tstTrn.TstTrnRepository
 import com.idrsys.ailis.req.application.usecase.TstRequestUseCase
+import com.idrsys.ailis.req.domain.enums.HstCd
 import com.idrsys.ailis.req.domain.model.Patient
 import com.idrsys.ailis.req.shared.mapper.*
 import com.idrsys.web.exception.UserDefinedException
@@ -497,7 +498,7 @@ class TstRequestService(
     ) {
         val tstReqDt = patient.tstReqDt
         val tstReqNo = patient.tstReqNo
-        val hstCd = "HST_D"  // 관리자 삭제
+        val hstCd = HstCd.DELETE.code
         val hstMemo = "관리자 삭제"
 
         // 1. Soft delete Patient (useYn = N)

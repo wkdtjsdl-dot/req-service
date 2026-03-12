@@ -15,18 +15,30 @@ import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemResponse
 import com.idrsys.ailis.req.application.required.external.BaseServicePort
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
+import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
+import com.idrsys.ailis.req.application.required.repository.patient.PatientHstRepository
+import com.idrsys.ailis.req.application.required.repository.patient.PatientRepository
 import com.idrsys.ailis.req.application.required.repository.spcm.SpcmCustomRepository
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
+import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemHstRepository
+import com.idrsys.ailis.req.application.required.repository.tstTrn.TstTrnRepository
 import com.idrsys.ailis.req.application.usecase.TstItemUseCase
+import com.idrsys.ailis.req.domain.model.PatientHst
+import com.idrsys.ailis.req.domain.enums.HstCd
+import com.idrsys.ailis.req.domain.model.TstItemHst
+import com.idrsys.ailis.req.domain.model.TstTrn
 import com.idrsys.ailis.req.shared.mapper.TstItemMapper
 import com.idrsys.web.exception.UserDefinedException
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDateTime
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
+
+private const val LIMS_FINAL_STATUS = "RQST_F"
 
 @Service
 @Transactional(readOnly = false)
@@ -36,6 +48,11 @@ class TstItemService(
     private val tstItemMapper: TstItemMapper,
     private val salesServiceClient: SalesServicePort,
     private val baseServiceClient: BaseServicePort,
+    private val tstItemHstRepository: TstItemHstRepository,
+    private val patientCustomRepository: PatientCustomRepository,
+    private val patientRepository: PatientRepository,
+    private val patientHstRepository: PatientHstRepository,
+    private val tstTrnRepository: TstTrnRepository,
 ) : TstItemUseCase {
 
     // 검사의뢰등록, 검사의뢰조회 공통 inner 조회조건
@@ -252,5 +269,154 @@ class TstItemService(
             releasedCount = releasedCount,
             directAcctCd = request.directAcctCd
         )
+    }
+
+    // --- LIMS 상태 조회/변경 (Inner API) ---
+
+    @Transactional(readOnly = true)
+    override suspend fun getTstItemStatus(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): String? {
+        return tstItemCustomRepository.findTstItemStatusByKey(tstReqDt, tstReqNo, tstCd)
+    }
+
+    @Transactional
+    override suspend fun updateTstItemStatus(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        statusCd: String,
+        updater: String
+    ) {
+        // 1. statusCd 유효성 검증 (BASE_SCM.csy_system_code CATE_CD='RQST')
+        val validCodes = baseServiceClient.getChildrenSystemCodes(listOf("RQST"))
+            ?.get("RQST")?.map { it.cd } ?: emptyList()
+        if (statusCd !in validCodes) {
+            throw UserDefinedException("INVALID_STATUS_CODE", "유효하지 않은 상태 코드입니다: $statusCd")
+        }
+
+        // 2. 검사항목 조회
+        val item = tstItemCustomRepository.findTstItemByKey(tstReqDt, tstReqNo, tstCd)
+            ?: throw UserDefinedException("NOT_FOUND", "TstItem not found: $tstReqDt/$tstReqNo/$tstCd")
+
+        // 3. 검사항목 상태 업데이트
+        tstItemCustomRepository.updateTstItemStatusByKey(tstReqDt, tstReqNo, tstCd, statusCd, updater)
+
+        val now = LocalDateTime.now()
+
+        // 4. TstItemHst 저장 (모든 상태변경에 대해)
+        val hst = TstItemHst(
+                tstItemHstId = null,
+                hstCd = HstCd.LIMS.code,
+                hstMemo = "LIMS 상태변경",
+                worker = updater,
+                workDtime = now,
+                limsApplyYn = true,
+                limsApplyDtime = now,
+                tstReqDt = item.tstReqDt,
+                tstReqNo = item.tstReqNo,
+                tstCd = item.tstCd,
+                tstReqPathCd = item.tstReqPathCd,
+                tstReqDivCd = item.tstReqDivCd,
+                tstReqStatCd = statusCd,
+                spcmCd = item.spcmCd,
+                emerYn = item.emerYn,
+                retstNum = item.retstNum,
+                tstStat1Cd = item.tstStat1Cd,
+                tstStat2Cd = item.tstStat2Cd,
+                tstRstTypeId = item.tstRstTypeId,
+                insurePrice = item.insurePrice,
+                stndPrice = item.stndPrice,
+                crcyCd = item.crcyCd,
+                demandCharge = item.demandCharge,
+                supval = item.supval,
+                addtax = item.addtax,
+                demandPriceUpdateYn = item.demandPriceUpdateYn,
+                demandPriceUpdateDtime = item.demandPriceUpdateDtime,
+                closingCd = item.closingCd,
+                closingDtime = item.closingDtime,
+                exrtId = item.exrtId,
+                closingDemandCharge = item.closingDemandCharge,
+                closingSupval = item.closingSupval,
+                closingAddtax = item.closingAddtax,
+                chargeChangeCd = item.chargeChangeCd,
+                closingMemo = item.closingMemo,
+                closingUser = item.closingUser,
+                creator = updater,
+                createDtime = now,
+                updater = updater,
+                updateDtime = now
+        )
+        tstItemHstRepository.save(hst)
+
+        // 5. patient update + patientHst insert + TstTrn insert 여부 판단
+        val shouldUpdatePatient = if (statusCd == LIMS_FINAL_STATUS) {
+            // RQST_F인 경우: 해당 의뢰의 모든 검사항목이 RQST_F인지 확인
+            val allItems = tstItemCustomRepository.findTstItemsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+            allItems.all { it.tstReqStatCd == LIMS_FINAL_STATUS }
+        } else {
+            // non-RQST_F인 경우: 항상 patient update
+            true
+        }
+
+        if (shouldUpdatePatient) {
+            val patient = patientCustomRepository.findPatientEntityByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+                ?: throw UserDefinedException("NOT_FOUND", "Patient not found: $tstReqDt/$tstReqNo")
+
+            patient.updateStatus(statusCd, updater)
+            patientRepository.save(patient)
+
+            val patientHst = PatientHst(
+                patientHstId = null,
+                hstCd = HstCd.LIMS.code,
+                hstMemo = "LIMS 상태변경",
+                worker = updater,
+                workDtime = now,
+                limsApplyYn = true,
+                limsApplyDtime = now,
+                tstReqDt = patient.tstReqDt,
+                tstReqNo = patient.tstReqNo,
+                tstReqPathCd = patient.tstReqPathCd,
+                tstReqDivCd = patient.tstReqDivCd,
+                tstReqStatCd = statusCd,
+                patNm = patient.patNm,
+                patRrn1 = patient.patRrn1,
+                patRrn2 = patient.patRrn2,
+                patGenderCd = patient.patGenderCd,
+                patBday = patient.patBday,
+                patAge = patient.patAge,
+                patEmail = patient.patEmail,
+                directAcctCd = patient.directAcctCd,
+                directAcctBar = patient.directAcctBar,
+                custCd = patient.custCd,
+                hospChartNo = patient.hospChartNo,
+                memo = patient.memo,
+                reportLanCd = patient.reportLanCd,
+                remark = patient.remark,
+                reqRegYn = patient.reqRegYn,
+                agmtRegYn = patient.agmtRegYn,
+                mediSbjtNm = patient.mediSbjtNm,
+                drNm = patient.drNm,
+                sikRoom = patient.sikRoom,
+                spcmTakeDt = patient.spcmTakeDt,
+                spcmCnt = patient.spcmCnt,
+                useYn = patient.useYn,
+                creator = patient.creator,
+                createDtime = patient.createDtime,
+                updater = updater,
+                updateDtime = now
+            )
+            val savedPatientHst = patientHstRepository.save(patientHst)
+
+            tstTrnRepository.save(
+                TstTrn(
+                    tstTrnId = null,
+                    tstReqDt = tstReqDt,
+                    tstReqNo = tstReqNo,
+                    tstReqStatCd = statusCd,
+                    patientHstId = savedPatientHst.patientHstId!!,
+                    creator = updater,
+                    createDtime = now
+                )
+            )
+        }
     }
 }

@@ -153,4 +153,17 @@ interface TstItemCustomRepository {
         addtax: BigDecimal,
         updater: String
     ): Int
+
+    // --- LIMS 상태 조회/변경 (Inner API) ---
+    suspend fun findTstItemStatusByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): String?
+
+    suspend fun updateTstItemStatusByKey(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        statusCd: String,
+        updater: String
+    ): Int
+
+    suspend fun findTstItemByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): TstItemInfo?
 }

@@ -211,6 +211,12 @@ class Patient(
         this.updateDtime = LocalDateTime.now()
     }
 
+    fun updateStatus(statusCd: String, updater: String) {
+        this.tstReqStatCd = statusCd
+        this.updater = updater
+        this.updateDtime = LocalDateTime.now()
+    }
+
     fun delete(updater: String) {
         this.useYn = false
         this.updater = updater

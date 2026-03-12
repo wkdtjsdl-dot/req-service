@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.reactor.awaitSingle
+import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -872,5 +873,66 @@ class TstItemCustomRepositoryImpl(
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
 
         return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
+    // --- LIMS 상태 조회/변경 (Inner API) ---
+
+    override suspend fun findTstItemStatusByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): String? {
+        val query = dslContext.select(RBS_TST_ITEM.TST_REQ_STAT_CD)
+            .from(RBS_TST_ITEM)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.get("tst_req_stat_cd", String::class.java) }
+            .one()
+            .awaitSingleOrNull()
+    }
+
+    override suspend fun updateTstItemStatusByKey(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        statusCd: String,
+        updater: String
+    ): Int {
+        val now = LocalDateTime.now()
+
+        val query = dslContext.update(RBS_TST_ITEM)
+            .set(RBS_TST_ITEM.TST_REQ_STAT_CD, statusCd)
+            .set(RBS_TST_ITEM.UPDATER, updater)
+            .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
+    override suspend fun findTstItemByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): TstItemInfo? {
+        val query = dslContext.select(
+            RBS_TST_ITEM.asterisk(),
+            BTS_ITEM.TST_NM.`as`("tst_nm")
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemInfo() }
+            .one()
+            .awaitSingleOrNull()
     }
 }

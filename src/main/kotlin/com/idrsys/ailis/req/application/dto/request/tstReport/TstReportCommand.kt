@@ -1,0 +1,36 @@
+package com.idrsys.ailis.req.application.dto.request.tstReport
+
+import java.time.LocalDate
+
+data class TstReportUpsertCommand(
+    val tstReqDt: LocalDate,
+    val tstReqNo: Long,
+    val tstCd: String,
+    val rstShort: String? = null,
+    val rstTxt: String? = null,
+    val atchGrupId: String? = null,
+    val memo: String? = null,
+    val updater: String
+)
+
+data class TstReportAttachmentPatchCommand(
+    val atchGrupId: String,
+    val updater: String
+)
+
+data class TstReportResultTextPatchCommand(
+    val rstShort: String?,
+    val rstTxt: String?,
+    val updater: String
+)
+
+data class TstItemStatusPatchCommand(
+    val statusCd: String,
+    val updater: String
+)
+
+data class TstReportReplaceCommand(
+    val transmissionId: String,
+    val atchGrupId: String,
+    val updater: String
+)

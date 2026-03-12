@@ -15,6 +15,7 @@ import com.idrsys.ailis.req.application.required.repository.excelReqInfo.ExcelIn
 import com.idrsys.ailis.req.application.required.repository.excelReqInfo.ExcelReqInfoCustomRepository
 import com.idrsys.ailis.req.application.required.repository.reqNoMst.ReqNoMstRepository
 import com.idrsys.ailis.req.application.required.repository.spcm.SpcmCustomRepository
+import com.idrsys.ailis.req.domain.enums.HstCd
 import com.idrsys.ailis.req.application.usecase.ExcelReqInfoUseCase
 import com.idrsys.ailis.req.application.usecase.TstRequestUseCase
 import com.idrsys.ailis.req.shared.mapper.ExcelInfoMapper
@@ -124,7 +125,7 @@ class ExcelReqInfoService(
                     refCont = ref.refCont
                 )
             },
-            hstCd = "HST_C",                   // 신규 생성
+            hstCd = HstCd.CREATE.code,
             hstMemo = "엑셀의뢰등록"
         )
 

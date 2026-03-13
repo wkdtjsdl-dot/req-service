@@ -1,6 +1,7 @@
 package com.idrsys.ailis.req.application.usecase
 
 import com.idrsys.ailis.req.application.dto.payload.SaveExternalRequestWrapper
+import com.idrsys.ailis.req.application.dto.payload.SaveRequestByExternalRequestId
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ExternalRequestSearchParam
 import com.idrsys.ailis.req.application.dto.response.ExternalRequestResponse
@@ -12,6 +13,8 @@ interface ExternalRequestTempUseCase {
     suspend fun getExternalRequestPage(searchParam: ExternalRequestSearchParam, pageable: Pageable): Page<ExternalRequestResponse>
 
     suspend fun saveExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse
+
+    suspend fun saveRequestByExternalRequest(stgIds: SaveRequestByExternalRequestId, adminId: String): ExternalRequestResponse
 
     suspend fun updateExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse
 

@@ -1,11 +1,14 @@
 package com.idrsys.ailis.req.adapter.web
 
 import com.idrsys.ailis.req.application.dto.payload.SaveExternalRequestWrapper
+import com.idrsys.ailis.req.application.dto.payload.SaveRequestByExternalRequestId
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ExternalRequestSearchParam
 import com.idrsys.ailis.req.application.dto.response.ExternalRequestResponse
 import com.idrsys.ailis.req.application.dto.response.RequestResponse
 import com.idrsys.ailis.req.application.usecase.ExternalRequestTempUseCase
+import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
+import com.idrsys.web.annotation.JwtAuthorization
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -55,5 +58,15 @@ class ExternalRequestTempController(
         @RequestBody externalRequest: SaveExternalRequestWrapper
     ): ExternalRequestResponse {
         return externalRequestTempUseCase.saveExternalRequest(externalRequest)
+    }
+
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "saveRequestByExternalRequest", description = "연동 의뢰 실제 의뢰 등록")
+    suspend fun saveRequestByExternalRequest(
+        @RequestBody stgIds: SaveRequestByExternalRequestId,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
+    ): ExternalRequestResponse {
+        return externalRequestTempUseCase.saveRequestByExternalRequest(stgIds, auth.adminId)
     }
 }

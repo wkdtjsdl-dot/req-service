@@ -20,6 +20,8 @@ import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.r2dbc.core.awaitOneOrNull
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.OffsetDateTime
 
 @Repository
 class ExternalRequestInfoCustomRepositoryImpl(
@@ -70,12 +72,17 @@ class ExternalRequestInfoCustomRepositoryImpl(
         val conditions = mutableListOf<Condition>()
         conditions.add(RUP_API_REQ_STG.TST_REQ_DT.between(searchParam.requestDataFrom, searchParam.requestDataTo))
 
-
+        // api 검색 조건
         searchParam.sample?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RUP_API_REQ_STG.CUST_TST_REQ_NO.eq(it)) }
         searchParam.service?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RUP_API_REQ_STG.CUST_TST_CD.eq(it)) }
         searchParam.organization?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RUP_API_REQ_STG.CUST_CD.eq(it)) }
         searchParam.patient?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RUP_API_REQ_STG.HOSP_CHART_NO.eq(it)) }
         searchParam.patient?.name?.takeIf { it.isNotBlank() }?.let { conditions.add(RUP_API_REQ_STG.PAT_NM.eq(it)) }
+
+        // 웹 검색 조건
+        searchParam.custCd?.takeIf { it.isNotBlank() }?.let { conditions.add(RUP_API_REQ_STG.CUST_CD.eq(it)) }
+        searchParam.custNm?.takeIf { it.isNotBlank() }?.let { conditions.add(RUP_API_REQ_STG.CUST_NM.eq(it)) }
+        searchParam.rgstCd?.takeIf { it.isNotBlank() }?.let { conditions.add(RUP_API_REQ_STG.RGST_CD.eq(it)) }
 
         val query = dslContext.selectFrom(RUP_API_REQ_STG)
             .where(conditions)
@@ -138,6 +145,20 @@ class ExternalRequestInfoCustomRepositoryImpl(
             .toList()
     }
 
+    override suspend fun findExternalRequestByIds(ids: List<String>): List<ExternalRequestInfo> {
+        val query = dslContext.selectFrom(RUP_API_REQ_STG)
+            .where(RUP_API_REQ_STG.API_REQ_STG_ID.`in`(ids))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toExternalRequestInfo() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
     override suspend fun deleteExternalRequestByCustCd(custCd: String, tstCd: String, tstReqNo: String): Int {
         val query = dslContext.deleteFrom(RUP_API_REQ_STG)
             .where(RUP_API_REQ_STG.CUST_CD.eq(custCd)
@@ -165,16 +186,35 @@ class ExternalRequestInfoCustomRepositoryImpl(
     private fun buildConditions(searchParam: ExternalRequestSearchParam): List<Condition> {
         val conds = mutableListOf<Condition>()
 
-        // Keyword search across 4 fields with OR logic
-//        searchParam.keyword?.takeIf { it.isNotBlank() }?.let { keyword ->
-//            val keywordPattern = "%$keyword%"
-//            conds += DSL.or(
-//                RUP_LINK_INFO.PATNM.likeIgnoreCase(keywordPattern),
-//                RUP_LINK_INFO.REQNO.likeIgnoreCase(keywordPattern),
-//                RUP_LINK_INFO.HOSNO.likeIgnoreCase(keywordPattern),
-//                RUP_LINK_INFO.BARCODE.likeIgnoreCase(keywordPattern)
-//            )
-//        }
+        searchParam.startTstReqDt?.takeIf { it.isNotBlank() }?.let {
+            val startDt = runCatching { OffsetDateTime.parse(it).toLocalDate() }.getOrElse { _ -> LocalDate.parse(it) }
+            conds.add(RUP_API_REQ_STG.REGIST_DTIME.ge(startDt.atStartOfDay()))
+        }
+
+        searchParam.endTstReqDt?.takeIf { it.isNotBlank() }?.let {
+            val endDt = runCatching { OffsetDateTime.parse(it).toLocalDate() }.getOrElse { _ -> LocalDate.parse(it) }
+            conds.add(RUP_API_REQ_STG.REGIST_DTIME.le(endDt.atTime(LocalTime.MAX)))
+        }
+
+        searchParam.custCd?.takeIf { it.isNotBlank() }?.let {
+            conds.add(RUP_API_REQ_STG.CUST_CD.eq(it))
+        }
+
+        searchParam.custNm?.takeIf { it.isNotBlank() }?.let {
+            conds.add(RUP_API_REQ_STG.CUST_NM.contains(it))
+        }
+
+        searchParam.rgstCd?.takeIf { it.isNotBlank() }?.let {
+            conds.add(RUP_API_REQ_STG.RGST_CD.eq(it))
+        }
+
+        searchParam.isRegistered?.let { isRegistered ->
+            if (isRegistered) {
+                conds.add(RUP_API_REQ_STG.REGIST_DTIME.isNotNull)
+            } else {
+                conds.add(RUP_API_REQ_STG.REGIST_DTIME.isNull)
+            }
+        }
 
         return conds
     }

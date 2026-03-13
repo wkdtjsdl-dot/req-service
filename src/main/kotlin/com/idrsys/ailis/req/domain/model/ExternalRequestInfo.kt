@@ -202,6 +202,12 @@ class ExternalRequestInfo(
         return this
     }
 
+    fun markAsCompleted(now: LocalDateTime) {
+        this.rgstCd = "RGST_CM"
+        this.registDtime = now
+        this.updateDtime = now
+    }
+
     companion object {
         fun create(source: ExternalRequestCommand, rawReqBody: Any?, registBy: String): ExternalRequestInfo {
             return ExternalRequestInfo(

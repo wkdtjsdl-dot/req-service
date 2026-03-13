@@ -2,7 +2,12 @@ package com.idrsys.ailis.req.application.service
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.idrsys.ailis.req.application.dto.request.tstRequest.SpcmSaveCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstItemSaveCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.RefItemSaveCommand
 import com.idrsys.ailis.req.application.dto.payload.SaveExternalRequestWrapper
+import com.idrsys.ailis.req.application.dto.payload.SaveRequestByExternalRequestId
 import com.idrsys.ailis.req.application.dto.query.ExternalRequestListInfo
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ExternalRequestSearchParam
@@ -14,6 +19,7 @@ import com.idrsys.ailis.req.application.required.repository.externalRequest.Exte
 import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestRefCustomRepository
 import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestRepository
 import com.idrsys.ailis.req.application.usecase.ExternalRequestTempUseCase
+import com.idrsys.ailis.req.application.usecase.TstRequestUseCase
 import com.idrsys.ailis.req.domain.enums.RequestStatusEnum
 import com.idrsys.ailis.req.domain.model.ExternalReferenceInfo
 import com.idrsys.ailis.req.domain.model.ExternalRequestInfo
@@ -28,6 +34,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
+import java.time.LocalDateTime
 
 @Service
 class ExternalRequestTempService(
@@ -38,6 +45,7 @@ class ExternalRequestTempService(
     private val salesServiceClient: SalesServicePort,
     private val tstServiceClient: TstServicePort,
     private val externalRequestInfoMapper: ExternalRequestInfoMapper,
+    private val tstRequestUseCase: TstRequestUseCase,
     private val om: ObjectMapper
 ) : ExternalRequestTempUseCase {
     override suspend fun getExternalRequestPage(searchParam: ExternalRequestSearchParam, pageable: Pageable): Page<ExternalRequestResponse> {
@@ -86,6 +94,63 @@ class ExternalRequestTempService(
         }
 
         return externalRequestInfoMapper.toInfoResponse(savedEntity)
+    }
+
+    @Transactional
+    override suspend fun saveRequestByExternalRequest(stgIds: SaveRequestByExternalRequestId, adminId: String): ExternalRequestResponse {
+        val stgEntities = externalRequestCustomRepository.findExternalRequestByIds(stgIds.apiRequestId)
+        if (stgEntities.isEmpty()) {
+            throw ResponseStatusException(HttpStatus.NOT_FOUND, "등록할 데이터를 찾을 수 없습니다.")
+        }
+
+        for (stgEntity in stgEntities) {
+            if (stgEntity.rgstCd == RequestStatusEnum.COMPLETED.code) continue
+
+            val extensions = externalRequestRefCustomRepository.findExtensions(stgEntity.custCd, stgEntity.custTstReqNo)
+
+            val rawJson = stgEntity.rawReqBody?.let {
+                if (it is String) om.readTree(it)
+                else om.valueToTree(it)
+            }
+
+            val saveCommand = TstRequestSaveCommand(
+                custCd = stgEntity.custCd,
+                directAcctCd = stgEntity.directAcctCd,
+                tstReqDt = stgEntity.tstReqDt,
+                tstReqNo = stgEntity.tstReqNo,
+                tstReqDivCd = "RQDV_NR",
+                tstReqStatCd = "RQST_S",
+                patNm = stgEntity.patNm,
+                patGenderCd = stgEntity.patGenderCd,
+                patBday = stgEntity.patBday,
+                patAge = stgEntity.patAge,
+                hospChartNo = stgEntity.hospChartNo,
+                memo = stgEntity.memo,
+                reportLanCd = "LG_KO",
+                mediSbjtNm = stgEntity.mediSbjtNm,
+                drNm = stgEntity.drNm,
+                sikRoom = stgEntity.sikRoom,
+                spcmTakeDt = stgEntity.spcmTakeDtime.toLocalDate(),
+                spcmCnt = rawJson?.at("/sample/count")?.asInt() ?: 1,
+                tstItems = listOf(TstItemSaveCommand(tstCd = stgEntity.tstCd, spcmCd = stgEntity.spcmCd)),
+                specimens = listOf(SpcmSaveCommand(
+                    spcmNo = 1,
+                    spcmCd = stgEntity.spcmCd,
+                    spcmStatCd = "SPCM_ST_S00",
+                    spcmTakeDt = stgEntity.spcmTakeDtime.toLocalDate()
+                )),
+                refItems = extensions.map { RefItemSaveCommand(refCd = it.refCd, refCont = it.refCont) },
+                hstCd = "HST_C",
+                hstMemo = "연동검사의뢰등록"
+            )
+
+            tstRequestUseCase.saveTstRequest(saveCommand, adminId)
+
+            stgEntity.markAsCompleted(LocalDateTime.now())
+            externalRequestRepository.save(stgEntity)
+        }
+
+        return externalRequestInfoMapper.toInfoResponse(stgEntities.last())
     }
 
     @Transactional

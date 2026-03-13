@@ -10,6 +10,10 @@ data class SaveExternalRequestWrapper(
     val extensions: List<Extensions>?
 )
 
+data class SaveRequestByExternalRequestId(
+    val apiRequestId: List<String>,
+)
+
 data class ExternalRequestCommand(
     val apiReqStgId: String?,
     val directAcctCd: String?,

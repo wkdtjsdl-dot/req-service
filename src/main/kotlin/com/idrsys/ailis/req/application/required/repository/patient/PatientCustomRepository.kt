@@ -4,6 +4,7 @@ import com.idrsys.ailis.req.application.dto.query.PatientDetail
 import com.idrsys.ailis.req.application.dto.query.PatientDocumentStatusInfo
 import com.idrsys.ailis.req.application.dto.query.PatientInfo
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
+import com.idrsys.ailis.req.application.dto.query.TestRequestExcelInfo
 import com.idrsys.ailis.req.application.dto.request.patient.PatientDocumentSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.domain.model.Patient
@@ -22,4 +23,5 @@ interface PatientCustomRepository {
     suspend fun existByRequestCd(reqDt: LocalDate, reqNo: Long): Boolean
     suspend fun findPatientsByIds(ids: List<String>): List<PatientInfo>
     suspend fun findSpecimenNamesByPatientIds(ids: List<String>): Map<String, String>
+    suspend fun findPatientsWithTstItems(searchParam: PatientSearchParam): List<TestRequestExcelInfo>
 }

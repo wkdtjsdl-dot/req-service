@@ -3,6 +3,7 @@ package com.idrsys.ailis.req.application.service
 import com.idrsys.ailis.req.application.dto.query.PatientDocumentStatusInfo
 import com.idrsys.ailis.req.application.dto.query.PatientHstListInfo
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
+import com.idrsys.ailis.req.application.dto.query.TestRequestExcelInfo
 import com.idrsys.ailis.req.application.dto.request.patient.PatientDocumentSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientHstSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
@@ -12,6 +13,7 @@ import com.idrsys.ailis.req.application.dto.response.PatientDocumentFileDto
 import com.idrsys.ailis.req.application.dto.response.PatientDocumentStatusResponse
 import com.idrsys.ailis.req.application.dto.response.PatientHstListResponse
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
+import com.idrsys.ailis.req.application.dto.response.TestRequestExcelResponse
 import com.idrsys.ailis.req.application.required.external.BaseServicePort
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
@@ -358,6 +360,59 @@ class PatientService(
             patientHst.copy(
                 directAcctNm = custMap[patientHst.directAcctCd],
                 custNm = custMap[patientHst.custCd],
+            )
+        }
+    }
+
+    @Transactional(readOnly = true)
+    override suspend fun getTestRequestExcelList(
+        searchParam: PatientSearchParam,
+        auth: AuthenticationAdmin
+    ): List<TestRequestExcelResponse> {
+        val roleFilteredParam = applyRoleBasedFilter(searchParam, auth)
+        val finalSearchParam = enrichSearchParamWithCustCds(roleFilteredParam)
+        val rows = patientCustomRepository.findPatientsWithTstItems(finalSearchParam)
+        val enriched = enrichExcelRowsWithCustomerInfo(rows)
+        val systemCodeMaps = fetchSystemCodeMaps()
+        return enriched.map { row ->
+            TestRequestExcelResponse(
+                tstReqStatCd = row.tstReqStatCd?.let { systemCodeMaps.tstReqStatNameByCd[it] ?: it },
+                tstReqDt     = row.tstReqDt,
+                tstReqNo     = row.tstReqNo,
+                patNm        = row.patNm,
+                directAcctNm = row.directAcctNm,
+                custNm       = row.custNm,
+                custCd       = row.custCd,
+                patBday      = row.patBday,
+                hospChartNo  = row.hospChartNo,
+                tstCd        = row.tstCd,
+                tstNm        = row.tstNm,
+                spcmCd       = row.spcmCd
+            )
+        }
+    }
+
+    private suspend fun fetchSystemCodeMaps(): SystemCodeMaps {
+        val systemCodes = baseServiceClient.getChildrenSystemCodes(listOf("RQST")) ?: emptyMap()
+        val tstReqStatNameByCd = systemCodes["RQST"]?.associate { it.cd to it.cdNm } ?: emptyMap()
+        return SystemCodeMaps(tstReqStatNameByCd)
+    }
+
+    data class SystemCodeMaps(
+        val tstReqStatNameByCd: Map<String, String>
+    )
+
+    private suspend fun enrichExcelRowsWithCustomerInfo(
+        rows: List<TestRequestExcelInfo>
+    ): List<TestRequestExcelInfo> {
+        if (rows.isEmpty()) return emptyList()
+        val allCustCds = (rows.map { it.directAcctCd } + rows.map { it.custCd }).distinct()
+        val custResponses = salesServiceClient.getCustList(custCds = allCustCds) ?: emptyList()
+        val custMap = custResponses.associate { it.custCd to it.custNm }
+        return rows.map { row ->
+            row.copy(
+                directAcctNm = custMap[row.directAcctCd],
+                custNm       = custMap[row.custCd]
             )
         }
     }

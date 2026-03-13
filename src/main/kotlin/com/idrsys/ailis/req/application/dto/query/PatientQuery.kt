@@ -136,3 +136,19 @@ data class PatientDocumentFileInfo(
     val atchFileId: String?,
     val fileType: String?
 )
+
+data class TestRequestExcelInfo(
+    val tstReqStatCd: String?,
+    val tstReqDt: LocalDate,
+    val tstReqNo: Long,
+    val patNm: String?,
+    val patBday: LocalDate?,
+    val hospChartNo: String?,
+    val directAcctCd: String,
+    val directAcctNm: String? = null,
+    val custCd: String,
+    val custNm: String? = null,
+    val tstCd: String,
+    val tstNm: String?,
+    val spcmCd: String?
+)

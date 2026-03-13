@@ -9,11 +9,13 @@ import com.idrsys.ailis.req.application.dto.query.PatientDetail
 import com.idrsys.ailis.req.application.dto.query.PatientDocumentStatusInfo
 import com.idrsys.ailis.req.application.dto.query.PatientInfo
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
+import com.idrsys.ailis.req.application.dto.query.TestRequestExcelInfo
 import com.idrsys.ailis.req.application.dto.request.patient.PatientDocumentSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
 import com.idrsys.ailis.req.domain.model.Patient
 import com.idrsys.ailis.req.generated.jooq.tables.BbsSpcm.BBS_SPCM
+import com.idrsys.ailis.req.generated.jooq.tables.BtsItem.BTS_ITEM
 import com.idrsys.ailis.req.generated.jooq.tables.RbsPatient.RBS_PATIENT
 import com.idrsys.ailis.req.generated.jooq.tables.RbsTstItem.RBS_TST_ITEM
 import kotlinx.coroutines.flow.toList
@@ -291,6 +293,44 @@ class PatientCustomRepositoryImpl(
             .all().asFlow().toList()
             .groupBy({ it.first }, { it.second })
             .mapValues { (_, names) -> names.distinct().filter { it.isNotBlank() }.joinToString("/") }
+    }
+
+    override suspend fun findPatientsWithTstItems(
+        searchParam: PatientSearchParam
+    ): List<TestRequestExcelInfo> {
+        val conditions = buildConditions(searchParam)
+
+        val query = dslContext
+            .select(
+                RBS_PATIENT.TST_REQ_STAT_CD,
+                RBS_PATIENT.TST_REQ_DT,
+                RBS_PATIENT.TST_REQ_NO,
+                RBS_PATIENT.PAT_NM,
+                RBS_PATIENT.PAT_BDAY,
+                RBS_PATIENT.HOSP_CHART_NO,
+                RBS_PATIENT.DIRECT_ACCT_CD,
+                RBS_PATIENT.CUST_CD,
+                RBS_TST_ITEM.TST_CD,
+                RBS_TST_ITEM.SPCM_CD,
+                BTS_ITEM.TST_NM
+            )
+            .from(RBS_PATIENT)
+            .join(RBS_TST_ITEM).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .leftJoin(BTS_ITEM).on(BTS_ITEM.TST_CD.eq(RBS_TST_ITEM.TST_CD))
+            .where(conditions)
+            .orderBy(RBS_PATIENT.TST_REQ_DT.desc(), RBS_PATIENT.TST_REQ_NO.desc(), RBS_TST_ITEM.TST_CD)
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTestRequestExcelInfo() }
+            .all()
+            .asFlow()
+            .toList()
     }
 
     override suspend fun existByRequestCd(reqDt: LocalDate, reqNo: Long): Boolean {

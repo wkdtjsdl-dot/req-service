@@ -8,6 +8,7 @@ import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
 import com.idrsys.ailis.req.application.dto.response.PatientDocumentStatusResponse
 import com.idrsys.ailis.req.application.dto.response.PatientHstListResponse
 import com.idrsys.ailis.req.application.dto.response.PatientListResponse
+import com.idrsys.ailis.req.application.dto.response.TestRequestExcelResponse
 import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -22,4 +23,6 @@ interface PatientUseCase {
 
     // Hst
     suspend fun getPatientHstPage(searchParam: PatientHstSearchParam, pageable: Pageable): Page<PatientHstListResponse>
+
+    suspend fun getTestRequestExcelList(searchParam: PatientSearchParam, auth: AuthenticationAdmin): List<TestRequestExcelResponse>
 }

@@ -24,8 +24,10 @@ import io.r2dbc.postgresql.codec.Json
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
+import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.server.ResponseStatusException
 
 @Service
 class ExternalRequestTempService(
@@ -55,19 +57,6 @@ class ExternalRequestTempService(
 
     @Transactional
     override suspend fun saveExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse {
-        val existingRequest = externalRequestCustomRepository.findExternalApiRequest(
-            externalRequest.userId,
-            externalRequest.requestCommand.tstReqDt,
-            externalRequest.requestCommand.tstReqNo
-        )
-
-        if (existingRequest != null) {
-            throw UserDefinedException(
-                "중복된 의뢰가 있습니다. sample: ${externalRequest.requestCommand.custTstReqNo}, " +
-                        "request: ${externalRequest.requestCommand.custTstCd}"
-            )
-        }
-
         val jsonString = om.writeValueAsString(externalRequest.rawRequest)
         val rawBodyString = Json.of(jsonString)
 
@@ -105,10 +94,10 @@ class ExternalRequestTempService(
             externalRequest.userId,
             externalRequest.requestCommand.custTstCd,
             externalRequest.requestCommand.custTstReqNo
-        ) ?: throw UserDefinedException("수정 대상 의뢰를 찾을 수 없습니다")
+        ) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "수정 대상 의뢰를 찾을 수 없습니다")
 
         if (info.rgstCd == RequestStatusEnum.COMPLETED.code) {
-            throw UserDefinedException("의뢰 진행이 되어 수정 불가한 의뢰입니다. 수정 필요 시 지놈에 문의 바랍니다.")
+            throw ResponseStatusException(HttpStatus.CONFLICT, "의뢰 진행이 되어 수정 불가한 의뢰입니다. 수정 필요 시 지놈에 문의 바랍니다.")
         }
 
         val jsonString = om.writeValueAsString(externalRequest.rawRequest)
@@ -143,28 +132,31 @@ class ExternalRequestTempService(
         return externalRequestInfoMapper.toInfoResponse(savedEntity)
     }
 
+    @Transactional
     override suspend fun deleteExternalRequest(custCd: String, custTstCd: String, custTstReqNo: String) {
         val info = externalRequestCustomRepository.findExternalRequestDetail(custTstCd, custTstReqNo)
-            ?: throw UserDefinedException("삭제 대상 의뢰를 찾을 수 없습니다")
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "삭제 대상 의뢰를 찾을 수 없습니다")
 
-        if (info.rgstCd != RequestStatusEnum.WAITING_REGISTRATION.code) {
-            throw UserDefinedException("의뢰 진행이 되어 삭제 불가한 의뢰입니다. 삭제 필요 시 지놈에 문의 바랍니다.")
+        if (info.rgstCd == RequestStatusEnum.COMPLETED.code) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "의뢰 진행이 되어 삭제 불가한 의뢰입니다. 삭제 필요 시 지놈에 문의 바랍니다.")
         }
 
         try {
+            externalRequestHstRepository.delete(info.apiReqStgId!!)
+            externalRequestRefCustomRepository.deleteExtensions(custCd, custTstReqNo)
             val deletedCount = externalRequestCustomRepository.deleteExternalRequestByCustCd(custCd, custTstCd, custTstReqNo)
 
             if (deletedCount == 0) {
-                throw UserDefinedException("삭제할 데이터가 없습니다.")
+                throw ResponseStatusException(HttpStatus.NOT_FOUND, "삭제할 데이터가 없습니다.")
             }
         } catch (e: Exception) {
-            throw UserDefinedException("${e.message})")
+            throw UserDefinedException("${e.message}")
         }
     }
 
     override suspend fun getExternalRequestDetail(custTstCd: String, custTstReqNo: String): RequestResponse {
         val info = externalRequestCustomRepository.findExternalRequestDetail(custTstCd, custTstReqNo)
-            ?: throw UserDefinedException("의뢰를 찾을 수 없습니다.")
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "의뢰를 찾을 수 없습니다.")
 
         val extensions = externalRequestRefCustomRepository.findExtensions(info.custCd, info.custTstReqNo)
 
@@ -176,7 +168,7 @@ class ExternalRequestTempService(
 
     override suspend fun getExternalRequestData(custCd: String, custTstCd: String, custTstReqNo: String): ExternalRequestResponse? {
         val request = externalRequestCustomRepository.findExternalRequestData(custCd, custTstCd, custTstReqNo)
-            ?: throw UserDefinedException("의뢰를 찾을 수 없습니다.")
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "의뢰를 찾을 수 없습니다.")
 
         return externalRequestInfoMapper.toInfoResponse(request)
     }

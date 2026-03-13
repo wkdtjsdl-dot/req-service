@@ -6,7 +6,9 @@ import org.springframework.data.repository.kotlin.CoroutineCrudRepository
 import org.springframework.stereotype.Repository
 
 @Repository
-interface ExternalInfoHstRepository : CoroutineCrudRepository<ExternalRequestInfoHst, String>
+interface ExternalInfoHstRepository : CoroutineCrudRepository<ExternalRequestInfoHst, String> {
+    suspend fun deleteAllByApiReqStgId(apiReqStgId: String): Long
+}
 
 @Repository
 class ExternalRequestHstRepositoryImpl(
@@ -14,5 +16,9 @@ class ExternalRequestHstRepositoryImpl(
 ) : ExternalRequestHstRepository {
     override suspend fun save(externalRequestHst: ExternalRequestInfoHst): ExternalRequestInfoHst {
         return externalInfoHstRepository.save(externalRequestHst)
+    }
+
+    override suspend fun delete(apiReqStgId: String) {
+        externalInfoHstRepository.deleteAllByApiReqStgId(apiReqStgId)
     }
 }

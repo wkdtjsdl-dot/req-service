@@ -40,7 +40,7 @@ class AmtChgController(
         @PageableDefault(page = 0, size = 15) pageable: Pageable,
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ): Page<AmtChgListResponse> {
-        return amtChgUseCase.getAmtChgPage(searchParam, pageable, auth.adminId)
+        return amtChgUseCase.getAmtChgPage(searchParam, pageable, auth.adminId, auth.roleCodes)
     }
 
     @GetMapping("/{amtChgId}")
@@ -76,7 +76,7 @@ class AmtChgController(
         @PathVariable amtChgId: String,
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ) {
-        amtChgUseCase.deleteAmtChg(amtChgId, auth.adminId)
+        amtChgUseCase.deleteAmtChg(amtChgId, auth.adminId, auth.roleCodes)
     }
 
     @PostMapping("/request-approval")

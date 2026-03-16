@@ -42,7 +42,8 @@ class AmtChgService(
     override suspend fun getAmtChgPage(
         searchParam: AmtChgSearchParam,
         pageable: Pageable,
-        userId: String
+        userId: String,
+        userRoles: List<String>
     ): Page<AmtChgListResponse> {
         val finalSearchParam = enrichSearchParam(searchParam)
 
@@ -78,7 +79,7 @@ class AmtChgService(
                     apprLvlNm = info.apprLvlNm,
                     creatorNm = info.creatorNm,
                     canApproveThisItem = calculateCanApproveThisItem(info, userId),
-                    canDeleteThisItem = calculateCanDeleteThisItem(info, userId, userJbpoCd)
+                    canDeleteThisItem = calculateCanDeleteThisItem(info, userId, userJbpoCd, userRoles)
                 )
             },
             pageable,
@@ -109,7 +110,10 @@ class AmtChgService(
      * - LAST_I: 팀원 불가, 팀장 이상은 가능 (단, 현재 결재 순번의 결재자만)
      * - LAST_C: 아무도 삭제 불가
      */
-    private suspend fun calculateCanDeleteThisItem(info: AmtChgInfo, userId: String, userJbpoCd: String): Boolean {
+    private suspend fun calculateCanDeleteThisItem(info: AmtChgInfo, userId: String, userJbpoCd: String, userRoles: List<String>): Boolean {
+        val superRoles = listOf("RO_BMP", "RO_DPP")
+        if (userRoles.any { it in superRoles }) return true
+
         return when (info.lastApprStatCd) {
             ApprovalStatus.TEMPORARY.code -> {
                 // 임시저장: 등록자 본인만 삭제 가능
@@ -223,12 +227,28 @@ class AmtChgService(
     }
 
     @Transactional
-    override suspend fun deleteAmtChg(amtChgId: String, userId: String) {
+    override suspend fun deleteAmtChg(amtChgId: String, userId: String, userRoles: List<String>) {
         // 1. 조회
         val amtChg = amtChgRepository.findById(amtChgId)
             ?: throw IllegalStateException("시검/취소 정보를 찾을 수 없습니다.")
 
-        // 2. 상태별 삭제 권한 체크
+        // 2. 슈퍼 역할(RO_BMP/RO_DPP): 모든 상태 삭제 가능
+        val superRoles = listOf("RO_BMP", "RO_DPP")
+        if (userRoles.any { it in superRoles }) {
+            when (amtChg.lastApprStatCd) {
+                ApprovalStatus.TEMPORARY.code -> {
+                    amtChgCustomRepository.deleteWithCAS(amtChgId, ApprovalStatus.TEMPORARY.code)
+                }
+                ApprovalStatus.IN_PROGRESS.code,
+                ApprovalStatus.COMPLETED.code -> {
+                    amtChg.apprInfoNo?.let { salesServicePort.deleteApprInfoByNo(it) }
+                    amtChgCustomRepository.deleteWithCAS(amtChgId, amtChg.lastApprStatCd!!)
+                }
+            }
+            return
+        }
+
+        // 3. 상태별 삭제 권한 체크 (일반 역할)
         when (amtChg.lastApprStatCd) {
             ApprovalStatus.TEMPORARY.code -> {
                 // LAST_T: 등록자 본인만 삭제 가능

@@ -97,6 +97,7 @@ class AmtChgCustomRepositoryImpl(
             .leftOuterJoin(lateralSubquery).on(DSL.trueCondition())
             .where(conditions)
             .orderBy(
+                RBS_AMT_CHG.CREATE_DTIME.desc(),
                 RBS_AMT_CHG.TST_REQ_DT.desc(),
                 RBS_AMT_CHG.TST_REQ_NO.desc(),
                 RBS_AMT_CHG.TST_CD.asc()

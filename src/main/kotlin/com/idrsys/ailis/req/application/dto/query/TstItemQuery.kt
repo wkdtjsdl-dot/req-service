@@ -36,6 +36,8 @@ data class TstItemInfo(
     val chargeChangeCd: String?,
     val closingMemo: String?,
     val closingUser: String?,
+    val awbNo: String?,
+    val awbCom: String?,
     val creator: String,
     val createDtime: LocalDateTime,
     val updater: String,

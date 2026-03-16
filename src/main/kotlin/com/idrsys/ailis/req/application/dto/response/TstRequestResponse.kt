@@ -55,6 +55,8 @@ data class TstItemResponse(
     val tstCd: String,              // 검사코드: tst_scm.rbs_tst_item.tst_cd
     val tstNm: String,              // 검사명: tst_scm.bts_item.tst_nm        inner join
     val spcmCd: String?,             // 검체코드: tst_scm.rbs_tst_item.spcm_cd
+    val awbNo: String?,
+    val awbCom: String?,
     val creator: String,            // 등록자: tst_scm.rbs_tst_item.creator
     val createDtime: LocalDateTime // 등록일시: tst_scm.rbs_tst_item.create_dtime
 )

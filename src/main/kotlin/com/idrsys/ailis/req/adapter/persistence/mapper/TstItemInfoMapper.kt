@@ -43,6 +43,8 @@ internal fun Row.toTstItemInfo(): TstItemInfo {
         chargeChangeCd = this.get("charge_change_cd", String::class.java),
         closingMemo = this.get("closing_memo", String::class.java),
         closingUser = this.get("closing_user", String::class.java),
+        awbNo = this.get("awb_no", String::class.java),
+        awbCom = this.get("awb_com", String::class.java),
         creator = this.get("creator", String::class.java)!!,
         createDtime = this.get("create_dtime", LocalDateTime::class.java)!!,
         updater = this.get("updater", String::class.java)!!,

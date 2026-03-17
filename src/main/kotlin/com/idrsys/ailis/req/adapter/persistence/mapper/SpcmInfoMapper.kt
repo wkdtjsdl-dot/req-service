@@ -19,7 +19,7 @@ internal fun Row.toSpcmInfo(): SpcmInfo {
         spcmStatCd = this.get("spcm_stat_cd", String::class.java)!!,
         spcmMemo = this.get("spcm_memo", String::class.java),
         spcmTakeDt = this.get("spcm_take_dt", LocalDate::class.java),
-        spcmStrgDtime = this.get("spcm_strg_dtime", LocalDateTime::class.java)!!,
+        spcmStrgDtime = this.get("spcm_strg_dtime", LocalDateTime::class.java),
         removeYn = this.get("remove_yn", Boolean::class.java)!!,
         rackCd = this.get("rack_cd", String::class.java),
         rackPositRow = this.get("rack_posit_row", Int::class.javaObjectType),

@@ -106,6 +106,21 @@ To avoid subtle mistakes and ensure strict adherence to project-specific impleme
     *   Directly use the imported singleton (e.g., `RBS_PATIENT.FIELD_NAME`) instead of referencing it via the `Tables` class (e.g., `Tables.RBS_PATIENT.FIELD_NAME`) or assigning `Tables.RBS_PATIENT` to a local variable.
     *   This ensures consistent query rendering, particularly for `LIMIT` and `OFFSET` clauses, preventing `IndexOutOfBoundsException` issues due to parameter binding mismatches.
 
+*   **Nullable Column in Row Mapper — `!!` Operator Rule:**
+    *   **Never use `!!` on a column that can be `NULL` in the database**, even if the domain model originally declared it non-nullable.
+    *   Always cross-check the DB schema (or the domain model's nullability) before adding `!!` to a `Row.get(...)` call.
+    *   Newly inserted rows often have nullable fields that are populated later by other processes (e.g., `spcm_strg_dtime` is set by the lab after specimen registration — it is `NULL` at insert time).
+    *   Symptom: `java.lang.NullPointerException` thrown inside `[Domain]InfoMapper.kt` when fetching rows that were just inserted.
+    *   Fix: remove `!!` from the mapper AND ensure the DTO field type is `Type?` (nullable).
+
+    ```kotlin
+    // ❌ NPE if column is NULL in DB
+    spcmStrgDtime = this.get("spcm_strg_dtime", LocalDateTime::class.java)!!,
+
+    // ✅ correct — nullable column must not use !!
+    spcmStrgDtime = this.get("spcm_strg_dtime", LocalDateTime::class.java),
+    ```
+
 ## 6. Mapper Types and Usage Patterns
 
 The req-service uses **two distinct types of mappers** for different transformation purposes. Understanding when to use each is critical for maintaining architectural boundaries.

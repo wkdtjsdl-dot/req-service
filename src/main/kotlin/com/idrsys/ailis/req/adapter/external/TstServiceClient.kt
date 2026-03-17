@@ -1,6 +1,7 @@
 package com.idrsys.ailis.req.adapter.external
 
 import com.idrsys.ailis.req.application.dto.response.inner.TestItemSpecimensResponse
+import com.idrsys.ailis.req.application.dto.response.inner.TstServiceRefItemsResponse
 import com.idrsys.ailis.req.application.dto.response.inner.TstServiceTstItemsResponse
 import com.idrsys.ailis.req.application.required.external.TstServicePort
 import com.idrsys.ailis.req.infrastructure.config.AppConfig
@@ -52,5 +53,23 @@ class TstServiceClient(
             }
             .retrieve()
             .awaitBody<List<TstServiceTstItemsResponse>>()
+    }
+
+    override suspend fun getRefValidationInfoByRefCds(
+        refCds: List<String>
+    ): List<TstServiceRefItemsResponse>? {
+        if (refCds.isEmpty()) return emptyList()
+        return try {
+            client.get()
+                .uri { uriBuilder ->
+                    uriBuilder.path("/api/inner/bts/ref")
+                        .queryParam("refCds", refCds.joinToString(","))
+                        .build()
+                }
+                .retrieve()
+                .awaitBody<List<TstServiceRefItemsResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
     }
 }

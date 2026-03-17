@@ -9,7 +9,10 @@ import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSearchP
 import com.idrsys.ailis.req.application.dto.response.RefItemResponse
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
 import com.idrsys.ailis.req.application.dto.response.TstRequestSaveResponse
+import com.idrsys.ailis.req.application.dto.response.inner.TstServiceRefItemsResponse
+import com.idrsys.ailis.req.application.dto.request.tstRequest.RefItemSaveCommand
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
+import com.idrsys.ailis.req.application.required.external.TstServicePort
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
 import com.idrsys.ailis.req.application.required.repository.patient.PatientHstCustomRepository
 import com.idrsys.ailis.req.application.required.repository.patient.PatientHstRepository
@@ -91,6 +94,7 @@ class TstRequestService(
     private val refItemMapper: RefItemMapper,
     private val tstRequestMapper: TstRequestMapper,
     private val salesServiceClient: SalesServicePort,
+    private val tstServiceClient: TstServicePort,
     private val patientHstRepository: PatientHstRepository,
     private val tstItemHstRepository: TstItemHstRepository,
     private val spcmHstRepository: SpcmHstRepository,
@@ -257,6 +261,8 @@ class TstRequestService(
 
         // 4. 참조항목 (delete-insert strategy with change tracking)
         if (!command.refItems.isNullOrEmpty()) {
+            validateRefItems(command.refItems)
+
             // 1. Query existing RefItems BEFORE delete to detect changes
             val existingRefItems = refItemCustomRepository.findRefItemsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
             val existingRefMap = existingRefItems.associateBy { it.refCd }
@@ -574,6 +580,8 @@ class TstRequestService(
         patientCustomRepository.findPatientByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
             ?: throw UserDefinedException("NOT_FOUND", "Test request not found: $tstReqDt / $tstReqNo")
 
+        validateRefItems(command.refItems)
+
         // 2. Query existing RefItems to detect changes
         val existingRefItems = refItemCustomRepository.findRefItemsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
         val existingRefMap = existingRefItems.associateBy { it.refCd }
@@ -631,5 +639,62 @@ class TstRequestService(
         if (allRefItemHsts.isNotEmpty()) {
             refItemHstRepository.saveAll(allRefItemHsts)
         }
+    }
+
+    private suspend fun validateRefItems(refItems: List<RefItemSaveCommand>) {
+        if (refItems.isEmpty()) return
+
+        val refCds = refItems.map { it.refCd }
+        val validationMap = tstServiceClient.getRefValidationInfoByRefCds(refCds)
+            ?.associateBy { it.refCd } ?: return
+
+        for (refItem in refItems) {
+            if (refItem.refCont.isBlank()) continue
+            val info = validationMap[refItem.refCd] ?: continue
+
+            when (info.refType) {
+                "TA_SB", "TA_RB" -> {
+                    val allowed = parseRefOptions(info.dataFormat)
+                    if (allowed.isNotEmpty() && refItem.refCont !in allowed) {
+                        throw UserDefinedException(
+                            "INVALID_REF_CONT",
+                            "Invalid value '${refItem.refCont}' for ref '${refItem.refCd}'"
+                        )
+                    }
+                }
+                else -> {
+                    if (info.dataFormat.isNotBlank() && !refItem.refCont.matches(Regex(info.dataFormat))) {
+                        throw UserDefinedException(
+                            "INVALID_REF_CONT",
+                            "Invalid format for ref '${refItem.refCd}'"
+                        )
+                    }
+                    if (info.rangeChkYn) {
+                        val num = refItem.refCont.toDoubleOrNull()
+                            ?: throw UserDefinedException(
+                                "INVALID_REF_CONT",
+                                "Numeric value required for ref '${refItem.refCd}'"
+                            )
+                        if (num < info.refMinVal || num > info.refMaxVal) {
+                            throw UserDefinedException(
+                                "INVALID_REF_CONT",
+                                "Value out of range for ref '${refItem.refCd}'. Range: [${info.refMinVal}, ${info.refMaxVal}]"
+                            )
+                        }
+                    }
+                    if (info.dataFormat.isBlank() && info.refSize > 0 && refItem.refCont.length > info.refSize) {
+                        throw UserDefinedException(
+                            "INVALID_REF_CONT",
+                            "Value too long for ref '${refItem.refCd}'. Max: ${info.refSize}"
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun parseRefOptions(dataFormat: String): List<String> {
+        val match = Regex("""\(([^)]+)\)""").find(dataFormat) ?: return emptyList()
+        return match.groupValues[1].split("|").map { it.trim() }
     }
 }

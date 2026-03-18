@@ -1,5 +1,6 @@
 package com.idrsys.ailis.req.shared.exception
 
+import com.idrsys.web.exception.UserDefinedException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
@@ -27,6 +28,25 @@ class CustomResponseStatusExceptionHandler {
             "type" to "/errors/status-exception"
         )
         
+        return ResponseEntity.status(status).body(body)
+    }
+
+    @ExceptionHandler(UserDefinedException::class)
+    fun handleUserDefinedException(e: UserDefinedException): ResponseEntity<Map<String, Any>> {
+        val (status, message) = when (e.errorCode) {
+            "NOT_FOUND" -> Pair(HttpStatus.NOT_FOUND, "Test request item not found")
+            "INVALID_STATUS_CODE" -> Pair(HttpStatus.UNPROCESSABLE_ENTITY, "Invalid status code provided")
+            else -> Pair(HttpStatus.UNPROCESSABLE_ENTITY, e.message ?: "Invalid request")
+        }
+
+        val body = mapOf(
+            "timestamp" to LocalDateTime.now().toString(),
+            "status" to status.value(),
+            "error" to status.reasonPhrase,
+            "message" to message,
+            "type" to "/errors/user-defined"
+        )
+
         return ResponseEntity.status(status).body(body)
     }
 }

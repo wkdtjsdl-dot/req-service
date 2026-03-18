@@ -1,6 +1,5 @@
 package com.idrsys.ailis.req.adapter.web
 
-import com.idrsys.ailis.req.application.dto.payload.SaveExternalRequestWrapper
 import com.idrsys.ailis.req.application.dto.payload.SaveRequestByExternalRequestId
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ExternalRequestSearchParam
@@ -51,22 +50,13 @@ class ExternalRequestTempController(
         return externalRequestTempUseCase.getExternalRequestDetailList(searchParam)
     }
 
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "saveExternalRequest", description = "연동 의뢰 저장")
-    suspend fun saveExternalRequest(
-        @RequestBody externalRequest: SaveExternalRequestWrapper
-    ): ExternalRequestResponse {
-        return externalRequestTempUseCase.saveExternalRequest(externalRequest)
-    }
-
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "saveRequestByExternalRequest", description = "연동 의뢰 실제 의뢰 등록")
+    @Operation(summary = "saveRequestByExternalRequest", description = "임시 저장된 연동 의뢰를 실제 의뢰로 등록 (일괄 처리)")
     suspend fun saveRequestByExternalRequest(
         @RequestBody stgIds: SaveRequestByExternalRequestId,
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
-    ): ExternalRequestResponse {
+    ): List<ExternalRequestResponse> {
         return externalRequestTempUseCase.saveRequestByExternalRequest(stgIds, auth.adminId)
     }
 }

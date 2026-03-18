@@ -97,14 +97,31 @@ class ExternalRequestTempService(
     }
 
     @Transactional
-    override suspend fun saveRequestByExternalRequest(stgIds: SaveRequestByExternalRequestId, adminId: String): ExternalRequestResponse {
-        val stgEntities = externalRequestCustomRepository.findExternalRequestByIds(stgIds.apiRequestId)
+    override suspend fun saveAndRegisterExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse {
+        val savedTemp = saveExternalRequest(externalRequest)
+
+        val registerResult = saveRequestByExternalRequest(
+            SaveRequestByExternalRequestId(apiRequestIds = listOf(savedTemp.apiReqStgId)),
+            externalRequest.userId
+        )
+
+        return registerResult.first()
+    }
+
+    @Transactional
+    override suspend fun saveRequestByExternalRequest(stgIds: SaveRequestByExternalRequestId, adminId: String): List<ExternalRequestResponse> {
+        val stgEntities = externalRequestCustomRepository.findExternalRequestByIds(stgIds.apiRequestIds)
         if (stgEntities.isEmpty()) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "등록할 데이터를 찾을 수 없습니다.")
         }
 
+        val results = mutableListOf<ExternalRequestResponse>()
+
         for (stgEntity in stgEntities) {
-            if (stgEntity.rgstCd == RequestStatusEnum.COMPLETED.code) continue
+            if (stgEntity.rgstCd == RequestStatusEnum.COMPLETED.code) {
+                results.add(externalRequestInfoMapper.toInfoResponse(stgEntity))
+                continue
+            }
 
             val extensions = externalRequestRefCustomRepository.findExtensions(stgEntity.custCd, stgEntity.custTstReqNo)
 
@@ -130,14 +147,14 @@ class ExternalRequestTempService(
                 mediSbjtNm = stgEntity.mediSbjtNm,
                 drNm = stgEntity.drNm,
                 sikRoom = stgEntity.sikRoom,
-                spcmTakeDt = stgEntity.spcmTakeDtime.toLocalDate(),
+                spcmTakeDt = stgEntity.spcmTakeDtime?.toLocalDate(),
                 spcmCnt = rawJson?.at("/sample/count")?.asInt() ?: 1,
                 tstItems = listOf(TstItemSaveCommand(tstCd = stgEntity.tstCd, spcmCd = stgEntity.spcmCd)),
                 specimens = listOf(SpcmSaveCommand(
                     spcmNo = 1,
                     spcmCd = stgEntity.spcmCd,
                     spcmStatCd = "SPCM_ST_S00",
-                    spcmTakeDt = stgEntity.spcmTakeDtime.toLocalDate()
+                    spcmTakeDt = stgEntity.spcmTakeDtime?.toLocalDate()
                 )),
                 refItems = extensions.map { RefItemSaveCommand(refCd = it.refCd, refCont = it.refCont) },
                 hstCd = "HST_C",
@@ -146,11 +163,18 @@ class ExternalRequestTempService(
 
             tstRequestUseCase.saveTstRequest(saveCommand, adminId)
 
-            stgEntity.markAsCompleted(LocalDateTime.now())
-            externalRequestRepository.save(stgEntity)
+            val now = LocalDateTime.now()
+            externalRequestCustomRepository.updateRegistrationStatus(
+                stgEntity.apiReqStgId!!,
+                RequestStatusEnum.COMPLETED.code,
+                now
+            )
+
+            stgEntity.markAsCompleted(now)
+            results.add(externalRequestInfoMapper.toInfoResponse(stgEntity))
         }
 
-        return externalRequestInfoMapper.toInfoResponse(stgEntities.last())
+        return results
     }
 
     @Transactional
@@ -160,10 +184,6 @@ class ExternalRequestTempService(
             externalRequest.requestCommand.custTstCd,
             externalRequest.requestCommand.custTstReqNo
         ) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "수정 대상 의뢰를 찾을 수 없습니다")
-
-        if (info.rgstCd == RequestStatusEnum.COMPLETED.code) {
-            throw ResponseStatusException(HttpStatus.CONFLICT, "의뢰 진행이 되어 수정 불가한 의뢰입니다. 수정 필요 시 지놈에 문의 바랍니다.")
-        }
 
         val jsonString = om.writeValueAsString(externalRequest.rawRequest)
         val rawBodyString = Json.of(jsonString)
@@ -195,6 +215,26 @@ class ExternalRequestTempService(
         }
 
         return externalRequestInfoMapper.toInfoResponse(savedEntity)
+    }
+
+    @Transactional
+    override suspend fun updateAndRegisterExternalRequest(
+        externalRequest: SaveExternalRequestWrapper
+    ): ExternalRequestResponse {
+        val updatedTemp = updateExternalRequest(externalRequest)
+
+        externalRequestCustomRepository.updateRegistrationStatus(
+            updatedTemp.apiReqStgId,
+            RequestStatusEnum.COMPLETED.code,
+            LocalDateTime.now()
+        )
+
+        val registerResult = saveRequestByExternalRequest(
+            SaveRequestByExternalRequestId(apiRequestIds = listOf(updatedTemp.apiReqStgId)),
+            externalRequest.userId
+        )
+
+        return registerResult.first()
     }
 
     @Transactional
@@ -310,7 +350,7 @@ class ExternalRequestTempService(
                 serial = info.custTstReqNo,
                 count = rawJson.atPath("/sample/count")?.asInt(),
                 age = rawJson.atPath("/sample/age")?.asInt(),
-                samplingOn = info.spcmTakeDtime.toLocalDate(),
+                samplingOn = info.spcmTakeDtime?.toLocalDate(),
             ),
             extensions = extensions.map {
                 RequestExtensionResponse(

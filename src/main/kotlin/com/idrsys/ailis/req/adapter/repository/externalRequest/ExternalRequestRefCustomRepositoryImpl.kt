@@ -31,8 +31,8 @@ class ExternalRequestRefCustomRepositoryImpl(
             ExternalReferenceInfo.create(
                 custCd = custCd,
                 custTstReqNo = custTstReqNo,
-                refCd = it.refCd,
-                refCont = it.refCont
+                refCd = it.refCd ?: "",
+                refCont = it.refCont ?: ""
             )
         }
         return externalReferenceRepository.saveAll(entities).toList()

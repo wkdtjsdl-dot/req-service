@@ -7,11 +7,11 @@ data class SaveExternalRequestWrapper(
     val userId: String,
     val rawRequest: Any,
     val requestCommand: ExternalRequestCommand,
-    val extensions: List<Extensions>?
+    val extensions: List<Extensions>? = emptyList()
 )
 
 data class SaveRequestByExternalRequestId(
-    val apiRequestId: List<String>,
+    val apiRequestIds: List<String>,
 )
 
 data class ExternalRequestCommand(
@@ -38,7 +38,7 @@ data class ExternalRequestCommand(
     val tstCd: String,
     val custTstCd: String,
     val spcmCd: String,
-    val spcmTakeDtime: LocalDateTime,
+    val spcmTakeDtime: LocalDateTime?,
     val registDtime: LocalDateTime?,
     val createDtime: LocalDateTime?,
     val rgstCd: String,
@@ -46,6 +46,6 @@ data class ExternalRequestCommand(
 )
 
 data class Extensions(
-    val refCd: String,
-    val refCont: String
+    val refCd: String?,
+    val refCont: String?
 )

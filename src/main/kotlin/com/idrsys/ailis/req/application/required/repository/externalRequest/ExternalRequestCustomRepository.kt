@@ -6,6 +6,7 @@ import com.idrsys.ailis.req.application.dto.request.linkInfo.ExternalRequestSear
 import com.idrsys.ailis.req.domain.model.ExternalRequestInfo
 import org.springframework.data.domain.Pageable
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 interface ExternalRequestCustomRepository {
     suspend fun findExternalApiRequest(custCd: String, tstReqDt: LocalDate, tstReqNo: Long): ExternalRequestInfo?
@@ -16,5 +17,6 @@ interface ExternalRequestCustomRepository {
     suspend fun countExternalRequestByCustCd(custCd: String): Int
     suspend fun findExternalRequestInfos(searchParam: ExternalRequestSearchParam, pageable: Pageable): List<ExternalRequestListInfo>
     suspend fun findExternalRequestByIds(ids: List<String>): List<ExternalRequestInfo>
+    suspend fun updateRegistrationStatus(apiReqStgId: String, rgstCd: String, now: LocalDateTime): Int
     suspend fun deleteExternalRequestByCustCd(custCd: String, tstCd: String, tstReqNo: String): Int
 }

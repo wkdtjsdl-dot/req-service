@@ -32,7 +32,7 @@ internal fun Row.toExternalRequestInfoListInfo(): ExternalRequestListInfo {
         custTstCd = this.get("cust_tst_cd", String::class.java)!!,
         spcmCd = this.get("spcm_cd", String::class.java)!!,
         spcmNm = null,                                                      // service layer 에서 치환
-        spcmTakeDtime = this.get("spcm_take_dtime", LocalDateTime::class.java)!!,
+        spcmTakeDtime = this.get("spcm_take_dtime", LocalDateTime::class.java),
         registDtime = this.get("regist_dtime", LocalDateTime::class.java),
         createDtime = this.get("create_dtime", LocalDateTime::class.java)!!,
         rawReqBody = this.get("raw_req_body", String::class.java),
@@ -64,7 +64,7 @@ internal fun Row.toExternalRequestInfo(): ExternalRequestInfo {
         tstCd = this.get("tst_cd", String::class.java)!!,
         custTstCd = this.get("cust_tst_cd", String::class.java)!!,
         spcmCd = this.get("spcm_cd", String::class.java)!!,
-        spcmTakeDtime = this.get("spcm_take_dtime", LocalDateTime::class.java)!!,
+        spcmTakeDtime = this.get("spcm_take_dtime", LocalDateTime::class.java),
         registDtime = this.get("regist_dtime", LocalDateTime::class.java),
         rawReqBody = this.get("raw_req_body", String::class.java),
         registBy = this.get("regist_by", String::class.java),

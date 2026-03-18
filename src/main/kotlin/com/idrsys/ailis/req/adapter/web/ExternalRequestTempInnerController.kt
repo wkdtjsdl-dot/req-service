@@ -33,19 +33,19 @@ class ExternalRequestTempInnerController(
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "saveExternalRequest", description = "연동 의뢰 저장")
+    @Operation(summary = "saveExternalRequest", description = "연동 의뢰 저장 및 즉시 실 의뢰 등록")
     suspend fun saveExternalRequest(
-        @RequestBody externalRequest: SaveExternalRequestWrapper
+        @RequestBody externalRequest: SaveExternalRequestWrapper,
     ): ExternalRequestResponse {
-        return externalRequestTempUseCase.saveExternalRequest(externalRequest)
+        return externalRequestTempUseCase.saveAndRegisterExternalRequest(externalRequest)
     }
 
     @PatchMapping
-    @Operation(summary = "updateExternalRequest", description = "연동 의뢰 업데이트")
+    @Operation(summary = "updateExternalRequest", description = "연동 의뢰 수정 및 즉시 실 의뢰 등록(갱신)")
     suspend fun updateExternalRequest(
-        @RequestBody externalRequest: SaveExternalRequestWrapper
+        @RequestBody externalRequest: SaveExternalRequestWrapper,
     ): ExternalRequestResponse {
-        return externalRequestTempUseCase.updateExternalRequest(externalRequest)
+        return externalRequestTempUseCase.updateAndRegisterExternalRequest(externalRequest)
     }
 
     @DeleteMapping("/{custCd}/{custTstCd}/{custTstReqNo}")

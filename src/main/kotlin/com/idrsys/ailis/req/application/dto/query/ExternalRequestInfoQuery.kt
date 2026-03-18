@@ -28,7 +28,7 @@ data class ExternalRequestListInfo(
     val custTstCd: String,
     val spcmCd: String,
     val spcmNm: String?,
-    val spcmTakeDtime: LocalDateTime,
+    val spcmTakeDtime: LocalDateTime?,
     val registDtime: LocalDateTime?,
     val createDtime: LocalDateTime,
     val rawReqBody: String?,

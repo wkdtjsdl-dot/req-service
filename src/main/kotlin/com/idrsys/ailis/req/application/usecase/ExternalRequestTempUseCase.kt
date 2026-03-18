@@ -14,9 +14,13 @@ interface ExternalRequestTempUseCase {
 
     suspend fun saveExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse
 
-    suspend fun saveRequestByExternalRequest(stgIds: SaveRequestByExternalRequestId, adminId: String): ExternalRequestResponse
+    suspend fun saveAndRegisterExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse
+
+    suspend fun saveRequestByExternalRequest(stgIds: SaveRequestByExternalRequestId, adminId: String): List<ExternalRequestResponse>
 
     suspend fun updateExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse
+
+    suspend fun updateAndRegisterExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse
 
     suspend fun deleteExternalRequest(custCd: String, custTstCd: String, custTstReqNo: String)
 

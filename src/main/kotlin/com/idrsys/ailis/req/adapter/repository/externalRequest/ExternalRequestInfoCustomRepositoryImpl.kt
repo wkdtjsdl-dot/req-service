@@ -20,6 +20,7 @@ import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.r2dbc.core.awaitOneOrNull
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.OffsetDateTime
 
@@ -157,6 +158,19 @@ class ExternalRequestInfoCustomRepositoryImpl(
             .all()
             .asFlow()
             .toList()
+    }
+
+    override suspend fun updateRegistrationStatus(apiReqStgId: String, rgstCd: String, now: LocalDateTime): Int {
+        val query = dslContext.update(RUP_API_REQ_STG)
+            .set(RUP_API_REQ_STG.RGST_CD, rgstCd)
+            .set(RUP_API_REQ_STG.REGIST_DTIME, now)
+            .set(RUP_API_REQ_STG.UPDATE_DTIME, now)
+            .where(RUP_API_REQ_STG.API_REQ_STG_ID.eq(apiReqStgId))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
     }
 
     override suspend fun deleteExternalRequestByCustCd(custCd: String, tstCd: String, tstReqNo: String): Int {

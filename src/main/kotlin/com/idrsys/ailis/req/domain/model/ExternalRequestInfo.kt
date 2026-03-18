@@ -35,7 +35,7 @@ class ExternalRequestInfo(
     tstCd: String,
     custTstCd: String,
     spcmCd: String,
-    spcmTakeDtime: LocalDateTime,
+    spcmTakeDtime: LocalDateTime? = null,
     registDtime: LocalDateTime? = null,
     rawReqBody: Any? = null,
     registBy: String? = null,
@@ -134,7 +134,7 @@ class ExternalRequestInfo(
         private set
 
     @Column("spcm_take_dtime")
-    var spcmTakeDtime: LocalDateTime = spcmTakeDtime
+    var spcmTakeDtime: LocalDateTime? = spcmTakeDtime
         private set
 
     @Column("regist_dtime")

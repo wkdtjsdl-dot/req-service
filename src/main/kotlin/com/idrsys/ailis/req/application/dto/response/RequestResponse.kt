@@ -49,7 +49,7 @@ data class RequestServiceResponse(
 data class RequestSampleResponse(
     val serial: String?,
     val count: Int?,
-    val samplingOn: LocalDate,
+    val samplingOn: LocalDate? = null,
     val age: Int?,
 )
 

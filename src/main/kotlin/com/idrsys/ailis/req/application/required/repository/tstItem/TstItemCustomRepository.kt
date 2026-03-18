@@ -165,5 +165,13 @@ interface TstItemCustomRepository {
         updater: String
     ): Int
 
+    suspend fun updateTstItemTatByKey(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        tat: LocalDate,
+        updater: String
+    ): Int
+
     suspend fun findTstItemByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): TstItemInfo?
 }

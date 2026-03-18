@@ -28,6 +28,10 @@ data class TstItemStatusPatchCommand(
     val statusCd: String,
     val updater: String
 )
+data class TstItemTatPatchCommand(
+    val tat: LocalDate,
+    val updater: String
+)
 
 data class TstReportReplaceCommand(
     val transmissionId: String,

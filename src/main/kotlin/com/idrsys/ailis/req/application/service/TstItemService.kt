@@ -419,4 +419,69 @@ class TstItemService(
             )
         }
     }
+
+    @Transactional
+    override suspend fun updateTstItemTat(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        tat: LocalDate,
+        updater: String
+    ){
+        // 1. 검사항목 조회
+        tstItemCustomRepository.findTstItemByKey(tstReqDt, tstReqNo, tstCd)
+            ?: throw UserDefinedException("NOT_FOUND", "TstItem not found: $tstReqDt/$tstReqNo/$tstCd")
+
+        // 2. 검사항목 상태 업데이트
+        tstItemCustomRepository.updateTstItemTatByKey(tstReqDt, tstReqNo, tstCd, tat, updater)
+
+        // 3. 업데이트 검사항목 조회
+        val refreshedItem = tstItemCustomRepository.findTstItemByKey(tstReqDt, tstReqNo, tstCd)!!
+        val now = LocalDateTime.now()
+
+        // 4. TstItemHst 저장 (모든 상태변경에 대해)
+        val hst = TstItemHst(
+            tstItemHstId = null,
+            hstCd = HstCd.LIMS.code,
+            hstMemo = "LIMS TAT 변경",
+            worker = updater,
+            workDtime = now,
+            limsApplyYn = true,
+            limsApplyDtime = now,
+            tstReqDt = refreshedItem.tstReqDt,
+            tstReqNo = refreshedItem.tstReqNo,
+            tstCd = refreshedItem.tstCd,
+            tstReqPathCd = refreshedItem.tstReqPathCd,
+            tstReqDivCd = refreshedItem.tstReqDivCd,
+            tstReqStatCd = refreshedItem.tstReqStatCd,
+            spcmCd = refreshedItem.spcmCd,
+            emerYn = refreshedItem.emerYn,
+            retstNum = refreshedItem.retstNum,
+            tstStat1Cd = refreshedItem.tstStat1Cd,
+            tstStat2Cd = refreshedItem.tstStat2Cd,
+            tstRstTypeId = refreshedItem.tstRstTypeId,
+            insurePrice = refreshedItem.insurePrice,
+            stndPrice = refreshedItem.stndPrice,
+            crcyCd = refreshedItem.crcyCd,
+            demandCharge = refreshedItem.demandCharge,
+            supval = refreshedItem.supval,
+            addtax = refreshedItem.addtax,
+            demandPriceUpdateYn = refreshedItem.demandPriceUpdateYn,
+            demandPriceUpdateDtime = refreshedItem.demandPriceUpdateDtime,
+            closingCd = refreshedItem.closingCd,
+            closingDtime = refreshedItem.closingDtime,
+            exrtId = refreshedItem.exrtId,
+            closingDemandCharge = refreshedItem.closingDemandCharge,
+            closingSupval = refreshedItem.closingSupval,
+            closingAddtax = refreshedItem.closingAddtax,
+            chargeChangeCd = refreshedItem.chargeChangeCd,
+            closingMemo = refreshedItem.closingMemo,
+            closingUser = refreshedItem.closingUser,
+            creator = refreshedItem.creator,
+            createDtime = refreshedItem.createDtime,
+            updater = refreshedItem.updater,
+            updateDtime = refreshedItem.updateDtime
+        )
+        tstItemHstRepository.save(hst)
+    }
 }

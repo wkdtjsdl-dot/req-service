@@ -915,6 +915,28 @@ class TstItemCustomRepositoryImpl(
 
         return sql.fetch().rowsUpdated().awaitSingle().toInt()
     }
+    override suspend fun updateTstItemTatByKey(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        tat: LocalDate,
+        updater: String
+    ): Int {
+        val now = LocalDateTime.now()
+
+        val query = dslContext.update(RBS_TST_ITEM)
+            .set(RBS_TST_ITEM.LIMS_TAT_DT, tat)
+            .set(RBS_TST_ITEM.UPDATER, updater)
+            .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
 
     override suspend fun findTstItemByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): TstItemInfo? {
         val query = dslContext.select(

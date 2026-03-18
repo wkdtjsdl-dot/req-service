@@ -86,4 +86,6 @@ interface TstItemUseCase {
     suspend fun getTstItemStatus(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): String?
 
     suspend fun updateTstItemStatus(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String, statusCd: String, updater: String)
+
+    suspend fun updateTstItemTat(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String, tat: LocalDate, updater: String)
 }

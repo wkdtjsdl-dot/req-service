@@ -10,6 +10,7 @@ import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchPa
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.usecase.TstItemUseCase
 import com.idrsys.ailis.req.application.dto.request.tstReport.TstItemStatusPatchCommand
+import com.idrsys.ailis.req.application.dto.request.tstReport.TstItemTatPatchCommand
 import com.idrsys.ailis.req.application.dto.response.TstItemStatusResponse
 import com.idrsys.ailis.req.shared.util.parseTstReqDtNo
 import io.swagger.v3.oas.annotations.Operation
@@ -90,6 +91,18 @@ class TstItemInnerController(
     ) {
         val (tstReqDt, tstReqNo) = parseTstReqDtNo(tstReqDtNo)
         tstItemUseCase.updateTstItemStatus(tstReqDt, tstReqNo, tstCd, command.statusCd, command.updater)
+    }
+
+    @Operation(summary = "검사항목 tat 변경 (Inner API for ex-gateway LIMS)")
+    @PatchMapping("/{tstReqDtNo}/{tstCd}/tat")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    suspend fun updateTstItemTat(
+        @PathVariable tstReqDtNo: String,
+        @PathVariable tstCd: String,
+        @RequestBody command: TstItemTatPatchCommand
+    ) {
+        val (tstReqDt, tstReqNo) = parseTstReqDtNo(tstReqDtNo)
+        tstItemUseCase.updateTstItemTat(tstReqDt, tstReqNo, tstCd, command.tat, command.updater)
     }
 
 }

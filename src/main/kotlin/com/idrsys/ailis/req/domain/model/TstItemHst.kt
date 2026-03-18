@@ -22,7 +22,7 @@ class TstItemHst(
     tstCd: String,
     tstReqPathCd: String?,
     tstReqDivCd: String?,
-    tstReqStatCd: String,
+    tstReqStatCd: String?,
     spcmCd: String?,
     emerYn: Boolean,
     retstNum: Int,
@@ -91,7 +91,7 @@ class TstItemHst(
     val tstReqDivCd: String? = tstReqDivCd
 
     @Column("tst_req_stat_cd")
-    val tstReqStatCd: String = tstReqStatCd
+    val tstReqStatCd: String? = tstReqStatCd
 
     @Column("spcm_cd")
     val spcmCd: String? = spcmCd

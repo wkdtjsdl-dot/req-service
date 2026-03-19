@@ -1,6 +1,7 @@
 package com.idrsys.ailis.req.adapter.external
 
 import com.idrsys.ailis.req.infrastructure.config.AppConfig
+import com.idrsys.ailis.req.application.dto.request.sms.SmsSendCommand
 import com.idrsys.ailis.req.application.dto.response.inner.*
 import com.idrsys.ailis.req.application.required.external.BaseServicePort
 import kotlinx.coroutines.reactor.awaitSingle
@@ -23,6 +24,14 @@ class BaseServiceClient(
         val serviceEndpoint = appConfig.services.find { it.name == "base-service" }?.endPoint
             ?: throw IllegalStateException("base-service endpoint not found in configuration")
         client = webClientBuilder.baseUrl(serviceEndpoint).build()
+    }
+
+    override suspend fun sendSms(command: SmsSendCommand) {
+        client.post()
+            .uri("/api/inner/sms/send")
+            .bodyValue(command)
+            .retrieve()
+            .awaitBodilessEntity()
     }
 
     override suspend fun getUser(userId: String?): BaseUserResponse? {

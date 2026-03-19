@@ -1,8 +1,10 @@
 package com.idrsys.ailis.req.application.required.external
 
+import com.idrsys.ailis.req.application.dto.request.sms.SmsSendCommand
 import com.idrsys.ailis.req.application.dto.response.inner.*
 
 interface BaseServicePort {
+    suspend fun sendSms(command: SmsSendCommand)
     suspend fun getUser(userId: String?): BaseUserResponse?
     suspend fun getUsers(): List<BaseUserResponse>?
     suspend fun getUsersByIds(userIds: List<String>): List<BaseUserResponse>?

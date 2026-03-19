@@ -242,10 +242,6 @@ class ExternalRequestTempService(
         val info = externalRequestCustomRepository.findExternalRequestDetail(custTstCd, custTstReqNo)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "삭제 대상 의뢰를 찾을 수 없습니다")
 
-        if (info.rgstCd == RequestStatusEnum.COMPLETED.code) {
-            throw ResponseStatusException(HttpStatus.CONFLICT, "의뢰 진행이 되어 삭제 불가한 의뢰입니다. 삭제 필요 시 지놈에 문의 바랍니다.")
-        }
-
         try {
             externalRequestHstRepository.delete(info.apiReqStgId!!)
             externalRequestRefCustomRepository.deleteExtensions(custCd, custTstReqNo)

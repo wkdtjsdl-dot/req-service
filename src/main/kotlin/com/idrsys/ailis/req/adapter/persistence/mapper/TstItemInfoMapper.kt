@@ -21,6 +21,7 @@ internal fun Row.toTstItemInfo(): TstItemInfo {
         tstReqDivCd = this.get("tst_req_div_cd", String::class.java),
         tstReqStatCd = this.get("tst_req_stat_cd", String::class.java),
         spcmCd = this.get("spcm_cd", String::class.java),
+        spcmNm = this.get("spcm_nm", String::class.java),
         emerYn = this.get("emer_yn", Boolean::class.java)!!,
         retstNum = this.get("retst_num", Int::class.java)!!,
         tstStat1Cd = this.get("tst_stat1_cd", String::class.java)!!,

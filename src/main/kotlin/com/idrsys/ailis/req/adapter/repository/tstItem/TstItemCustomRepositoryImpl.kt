@@ -20,6 +20,7 @@ import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
 import com.idrsys.ailis.req.domain.model.TstItem
+import com.idrsys.ailis.req.generated.jooq.tables.BbsSpcm.BBS_SPCM
 import com.idrsys.ailis.req.generated.jooq.tables.BtsItem.BTS_ITEM
 import com.idrsys.ailis.req.generated.jooq.tables.RbsPatient.RBS_PATIENT
 import com.idrsys.ailis.req.generated.jooq.tables.BtsStndCharge.BTS_STND_CHARGE
@@ -53,10 +54,12 @@ class TstItemCustomRepositoryImpl(
     override suspend fun findTstItemsByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): List<TstItemInfo> {
         val query = dslContext.select(
             RBS_TST_ITEM.asterisk(),
-            BTS_ITEM.TST_NM.`as`("tst_nm")
+            BTS_ITEM.TST_NM.`as`("tst_nm"),
+            BBS_SPCM.SPCM_NM.`as`("spcm_nm")
         )
             .from(RBS_TST_ITEM)
             .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(BBS_SPCM).on(RBS_TST_ITEM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
             .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
             .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
             .orderBy(RBS_TST_ITEM.TST_CD.asc())

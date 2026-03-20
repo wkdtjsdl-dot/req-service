@@ -14,6 +14,7 @@ data class TstItemInfo(
     val tstReqDivCd: String?,
     val tstReqStatCd: String?,
     val spcmCd: String?,
+    val spcmNm: String?,        // bbs_spcm.spcm_nm
     val emerYn: Boolean,
     val retstNum: Int,
     val tstStat1Cd: String,

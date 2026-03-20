@@ -215,7 +215,12 @@ class PatientService(
         val finalSearchParam = enrichSearchParamWithCustCds(roleFilteredParam)
         val patients = patientCustomRepository.findPatients(finalSearchParam)
         val enrichedPatients = enrichPatientsWithCustomerInfo(patients)
-        return enrichedPatients.map(patientMapper::toListResponse)
+        val systemCodeMaps = fetchSystemCodeMaps()
+        return enrichedPatients.map { patient ->
+            patientMapper.toListResponse(patient.copy(
+                tstReqStatNm = patient.tstReqStatCd?.let { systemCodeMaps.tstReqStatNameByCd[it] ?: it }
+            ))
+        }
     }
 
     @Transactional(readOnly = true)
@@ -234,10 +239,15 @@ class PatientService(
         // 페이징된 데이터 조회
         val patients = patientCustomRepository.findPatients(finalSearchParam, pageable)
         val enrichedPatients = enrichPatientsWithCustomerInfo(patients)
+        val systemCodeMaps = fetchSystemCodeMaps()
 
         // PageImpl 생성 후 반환
         return PageImpl(
-            enrichedPatients.map(patientMapper::toListResponse),
+            enrichedPatients.map { patient ->
+                patientMapper.toListResponse(patient.copy(
+                    tstReqStatNm = patient.tstReqStatCd?.let { systemCodeMaps.tstReqStatNameByCd[it] ?: it }
+                ))
+            },
             pageable,
             total
         )

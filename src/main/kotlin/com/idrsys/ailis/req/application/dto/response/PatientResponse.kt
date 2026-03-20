@@ -12,6 +12,7 @@ data class PatientListResponse(
     val patNm: String?,          // 수진자명
     val hospChartNo: String?,    // 차트번호
     val tstReqStatCd: String?,   // 의뢰상태(RQST)
+    val tstReqStatNm: String?,   // 의뢰상태명
     val directAcctCd: String,    // 직접거래처코드
     val directAcctNm: String?,   // 직접거래처명   cust_mst name 치환
     val custCd: String,          // 고객코드

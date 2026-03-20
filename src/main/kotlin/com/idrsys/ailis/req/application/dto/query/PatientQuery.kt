@@ -46,6 +46,7 @@ data class PatientListInfo(
     val patBday: LocalDate?,
     val hospChartNo: String?,
     val tstReqStatCd: String?,
+    val tstReqStatNm: String?,                                                 // service layer 에서 치환
     val directAcctCd: String,
     val directAcctNm: String?,
     val custCd: String,

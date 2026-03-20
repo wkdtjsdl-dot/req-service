@@ -63,6 +63,23 @@ class AmtChgService(
         val amtChgList = amtChgCustomRepository.findAmtChgList(finalSearchParam, pageable, userId, myApprovalInfoNos)
         val enrichedList = enrichAmtChgInfoList(amtChgList)
 
+        // 현재 결재자 userId 일괄 조회 (IN_PROGRESS 건만)
+        val approverUserIdMap: Map<String, String?> = enrichedList
+            .filter { it.lastApprStatCd == ApprovalStatus.IN_PROGRESS.code && it.apprInfoNo != null && it.currApprSeq != null }
+            .associate { info ->
+                info.amtChgId to salesServicePort.findApproverByApprInfoNoAndSeq(info.apprInfoNo!!, info.currApprSeq!!)
+            }
+
+        // 결재자 정보 일괄 조회 (이름 + 직책)
+        val approverUserIds = approverUserIdMap.values.filterNotNull().distinct()
+        val approverUserMap = if (approverUserIds.isNotEmpty()) {
+            (baseServicePort.getUsersByIds(approverUserIds) ?: emptyList()).associateBy { it.userId }
+        } else emptyMap()
+        val jbpoCodeMap = if (approverUserIds.isNotEmpty()) {
+            (baseServicePort.getChildrenSystemCodes(listOf("JP")) ?: emptyMap())["JP"]
+                ?.associate { it.cd to it.cdNm } ?: emptyMap()
+        } else emptyMap()
+
         // 권한 플래그 계산을 위한 사용자 정보 조회
         val currentUser = baseServicePort.getUser(userId)
         val userJbpoCd = currentUser?.jbpoCd ?: "JP_TM"
@@ -70,6 +87,7 @@ class AmtChgService(
         return PageImpl(
             enrichedList.map(amtChgMapper::toListResponse).map { response ->
                 val info = enrichedList.first { it.amtChgId == response.amtChgId }
+                val approverUserId = approverUserIdMap[info.amtChgId]
                 response.copy(
                     custNm = info.custNm,
                     directCustNm = info.directCustNm,
@@ -78,8 +96,11 @@ class AmtChgService(
                     lastApprStatNm = info.lastApprStatNm,
                     apprLvlNm = info.apprLvlNm,
                     creatorNm = info.creatorNm,
-                    canApproveThisItem = calculateCanApproveThisItem(info, userId),
-                    canDeleteThisItem = calculateCanDeleteThisItem(info, userId, userJbpoCd, userRoles)
+                    currApproverNm = approverUserId?.let { uid ->
+                        approverUserMap[uid]?.jbpoCd?.let { jbpoCodeMap[it] }
+                    },
+                    canApproveThisItem = info.lastApprStatCd == ApprovalStatus.IN_PROGRESS.code && approverUserId == userId,
+                    canDeleteThisItem = calculateCanDeleteThisItem(info, userId, userJbpoCd, userRoles, approverUserId)
                 )
             },
             pageable,
@@ -88,29 +109,18 @@ class AmtChgService(
     }
 
     /**
-     * 승인 가능 여부 계산
-     * - 결재중 상태(LAST_I)이고
-     * - 현재 결재 순번의 결재자가 로그인 사용자인 경우
-     */
-    private suspend fun calculateCanApproveThisItem(info: AmtChgInfo, userId: String): Boolean {
-        // 결재중 상태가 아니면 승인 불가
-        if (info.lastApprStatCd != ApprovalStatus.IN_PROGRESS.code) return false
-
-        val apprInfoNo = info.apprInfoNo ?: return false
-        val currApprSeq = info.currApprSeq ?: return false
-
-        // sales-service에서 현재 결재자 조회
-        val currentApprover = salesServicePort.findApproverByApprInfoNoAndSeq(apprInfoNo, currApprSeq)
-        return currentApprover == userId
-    }
-
-    /**
      * 삭제 가능 여부 계산
      * - LAST_T: 등록자 본인만 삭제 가능
      * - LAST_I: 팀원 불가, 팀장 이상은 가능 (단, 현재 결재 순번의 결재자만)
      * - LAST_C: 아무도 삭제 불가
      */
-    private suspend fun calculateCanDeleteThisItem(info: AmtChgInfo, userId: String, userJbpoCd: String, userRoles: List<String>): Boolean {
+    private suspend fun calculateCanDeleteThisItem(
+        info: AmtChgInfo,
+        userId: String,
+        userJbpoCd: String,
+        userRoles: List<String>,
+        currentApproverUserId: String? = null
+    ): Boolean {
         val superRoles = listOf("RO_BMP", "RO_DPP")
         if (userRoles.any { it in superRoles }) return true
 
@@ -124,11 +134,13 @@ class AmtChgService(
                 if (userJbpoCd in listOf("JP_TM", "JP_PM")) {
                     false
                 } else {
-                    // 팀장 이상: 현재 결재 순번의 결재자만 삭제 가능
-                    val apprInfoNo = info.apprInfoNo ?: return false
-                    val currApprSeq = info.currApprSeq ?: return false
-                    val currentApprover = salesServicePort.findApproverByApprInfoNoAndSeq(apprInfoNo, currApprSeq)
-                    currentApprover == userId
+                    // 팀장 이상: 현재 결재 순번의 결재자만 삭제 가능 (사전 조회값 우선 사용)
+                    val approver = currentApproverUserId
+                        ?: salesServicePort.findApproverByApprInfoNoAndSeq(
+                            info.apprInfoNo ?: return false,
+                            info.currApprSeq ?: return false
+                        )
+                    approver == userId
                 }
             }
             ApprovalStatus.COMPLETED.code -> {

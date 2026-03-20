@@ -5,6 +5,7 @@ import com.idrsys.ailis.req.application.dto.query.AmtChgInfo
 import com.idrsys.ailis.req.application.dto.request.amtChg.AmtChgSearchParam
 import com.idrsys.ailis.req.application.required.repository.amtChg.AmtChgCustomRepository
 import com.idrsys.ailis.req.domain.enums.ApprovalStatus
+import com.idrsys.ailis.req.generated.jooq.tables.BbsDeptTstItem.BBS_DEPT_TST_ITEM
 import com.idrsys.ailis.req.generated.jooq.tables.BtsItem.BTS_ITEM
 import com.idrsys.ailis.req.generated.jooq.tables.BtsStndCharge.BTS_STND_CHARGE
 import com.idrsys.ailis.req.generated.jooq.tables.RbsAmtChg.RBS_AMT_CHG
@@ -223,6 +224,33 @@ class AmtChgCustomRepositoryImpl(
         // 변경사유코드
         searchParam.priceChangeCd?.takeIf { it.isNotBlank() }?.let {
             conds += RBS_AMT_CHG.PRICE_CHANGE_CD.eq(it)
+        }
+
+        // 검사항목 대분류
+        searchParam.tstLargeCateCd?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_AMT_CHG.TST_CD.`in`(
+                DSL.select(BTS_ITEM.TST_CD)
+                    .from(BTS_ITEM)
+                    .where(BTS_ITEM.TST_LARGE_CATE_CD.eq(it))
+            )
+        }
+
+        // 검사항목 중분류
+        searchParam.tstMediumCateCd?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_AMT_CHG.TST_CD.`in`(
+                DSL.select(BTS_ITEM.TST_CD)
+                    .from(BTS_ITEM)
+                    .where(BTS_ITEM.TST_MEDIUM_CATE_CD.eq(it))
+            )
+        }
+
+        // 검사부서
+        searchParam.deptCd?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_AMT_CHG.TST_CD.`in`(
+                DSL.select(BBS_DEPT_TST_ITEM.TST_CD)
+                    .from(BBS_DEPT_TST_ITEM)
+                    .where(BBS_DEPT_TST_ITEM.DEPT_CD.eq(it))
+            )
         }
 
         return conds

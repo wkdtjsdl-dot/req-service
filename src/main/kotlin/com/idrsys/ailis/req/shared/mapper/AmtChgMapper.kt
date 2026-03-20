@@ -21,6 +21,7 @@ interface AmtChgMapper {
         Mapping(target = "lastApprStatNm", ignore = true),
         Mapping(target = "apprLvlNm", ignore = true),
         Mapping(target = "creatorNm", ignore = true),
+        Mapping(target = "currApproverNm", ignore = true),
         Mapping(target = "canApproveThisItem", ignore = true),
         Mapping(target = "canDeleteThisItem", ignore = true)
     )

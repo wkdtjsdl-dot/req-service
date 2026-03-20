@@ -22,5 +22,8 @@ data class AmtChgSearchParam(
     val tstCd: String? = null,
     val lastApprStatCd: String? = null,
     val priceChangeCd: String? = null,
-    val myApproval: Boolean = false // 내 결재 필터 (내가 등록했거나 내가 승인해야 하는 항목)
+    val myApproval: Boolean = false, // 내 결재 필터 (내가 등록했거나 내가 승인해야 하는 항목)
+    val tstLargeCateCd: String? = null,
+    val tstMediumCateCd: String? = null,
+    val deptCd: String? = null,
 )

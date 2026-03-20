@@ -35,6 +35,7 @@ data class AmtChgListResponse(
     val creator: String?,
     val creatorNm: String?,
     val createDtime: LocalDateTime?,
+    val currApproverNm: String?,
     // 권한 플래그
     val canApproveThisItem: Boolean = false,
     val canDeleteThisItem: Boolean = false

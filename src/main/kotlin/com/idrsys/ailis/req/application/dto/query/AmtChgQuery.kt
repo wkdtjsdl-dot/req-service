@@ -43,5 +43,6 @@ data class AmtChgInfo(
     val priceChangeNm: String? = null,
     val lastApprStatNm: String? = null,
     val apprLvlNm: String? = null,
-    val creatorNm: String? = null
+    val creatorNm: String? = null,
+    val currApproverNm: String? = null
 )

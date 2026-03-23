@@ -2,6 +2,7 @@ package com.idrsys.ailis.req.application.dto.response
 
 import com.idrsys.web.excel.ExcelColumn
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 data class TestRequestExcelResponse(
     @ExcelColumn("단계")
@@ -27,5 +28,11 @@ data class TestRequestExcelResponse(
     @ExcelColumn("검사명")
     val tstNm: String?,
     @ExcelColumn("검체코드")
-    val spcmCd: String?
+    val spcmCd: String?,
+    @ExcelColumn("검체명")
+    val spcmNm: String? = null,
+    @ExcelColumn("등록자")
+    val creator: String? = null,
+    @ExcelColumn("등록일시")
+    val createDtime: LocalDateTime? = null,
 )

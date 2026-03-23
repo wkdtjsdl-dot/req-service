@@ -5,7 +5,8 @@ import java.time.LocalDateTime
 data class TstItemListResponse(
     val tstItemId: String,
     val reqDivCd: String?,              // 구분 (rbs_tst_item.tst_req_div_cd)
-    val reqStatCd: String?,             // 단계 (rbs_tst_item.tst_req_stat_cd)
+    val reqStatCd: String?,             // 단계 코드 (rbs_tst_item.tst_req_stat_cd)
+    val reqStatNm: String?,             // 단계명 (service layer에서 치환)
     val tstReqDt: String,               // 의뢰일자 (rbs_tst_item.tst_req_dt)
     val tstReqNo: Long,                 // 의뢰번호 (rbs_tst_item.tst_req_no)
     val custCd: String,                 // 고객코드 (rbs_patient.cust_cd)
@@ -13,6 +14,10 @@ data class TstItemListResponse(
     val directAcctCd: String,           // 직접거래처 (rbs_patient.direct_acct_cd)
     val directAcctNm: String?,          // 직접거래처명 (scs_cust_mst.cust_nm) inner
     val patNm: String,                  // 수진자 (rbs_patient.pat_nm)
+    val patBday: String?,               // 생년월일 (rbs_patient.pat_bday)
+    val hospChartNo: String?,           // 차트번호 (rbs_patient.hosp_chart_no)
+    val spcmCd: String?,                // 검체코드 (rbs_tst_item.spcm_cd)
+    val spcmNm: String?,                // 검체명 (bbs_spcm.spcm_nm)
     val tstCd: String,                  // 검사코드 (rbs_tst_item.tst_cd)
     val tstNm: String,                  // 검사명 (bts_item.tst_nm)
     val stndPrice: Int,                 // 기준수가 (rbs_tst_item.stnd_price)

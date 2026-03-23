@@ -10,6 +10,7 @@ import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchPa
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
+import com.idrsys.ailis.req.application.dto.response.TestRequestExcelResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemResponse
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +20,8 @@ import java.time.LocalDate
 
 interface TstItemUseCase {
     suspend fun getTstItemPage(searchParam: TstItemSearchParam, pageable: Pageable): Page<TstItemListResponse>
+
+    suspend fun getTstItemExcelList(searchParam: TstItemSearchParam): List<TestRequestExcelResponse>
 
     suspend fun getTstItemsByPatient(tstReqDt: LocalDate, tstReqNo: Long): List<TstItemResponse>
 

@@ -26,6 +26,13 @@ data class TstItemSearchParam(
     val creator: String? = null,         // 자동완성 선택시 등록자 ID
     val creators: List<String> = emptyList(), // 등록자 like 검색 join 용 in 절
     val patNm: String? = null,           // 수진자명 like
+    val hospChartNo: String? = null,     // 차트번호 like
+    /**/
+    val deptCd: String? = null,         // 영업소 코드 (bzoffiCd) - service layer에서 custCds로 변환
+    val empUserId: String? = null,       // 영업담당자 - 자동완성 선택값
+    val empUserIdNm: String? = null,     // 영업담당자 - like 검색 입력값
+    val empUserIds: List<String> = emptyList(), // 영업담당자 like 검색 join 용 in 절
+    val salsTeamCd: String? = null,      // 영업팀
     /**/
     val reqDivCd: String? = null,        // 구분
     val chargeChangeCd: String? = null,   // 사유코드

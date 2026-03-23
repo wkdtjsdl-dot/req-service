@@ -155,11 +155,14 @@ class AmtChgService(
         val amtChg = amtChgRepository.findById(amtChgId)
             ?: throw IllegalStateException("시검/취소 정보를 찾을 수 없습니다.")
 
+        val tstNm = amtChgCustomRepository.findTstNmByTstCd(amtChg.tstCd)
+
         return AmtChgDetailResponse(
             amtChgId = amtChg.amtChgId!!,
             tstReqDt = amtChg.tstReqDt,
             tstReqNo = amtChg.tstReqNo,
             tstCd = amtChg.tstCd,
+            tstNm = tstNm,
             beforeChangePrice = amtChg.beforeChangePrice,
             afterChangePrice = amtChg.afterChangePrice,
             priceChangeCd = amtChg.priceChangeCd,

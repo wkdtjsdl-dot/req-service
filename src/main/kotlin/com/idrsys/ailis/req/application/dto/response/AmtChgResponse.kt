@@ -57,6 +57,7 @@ data class AmtChgDetailResponse(
     val tstReqDt: LocalDate,
     val tstReqNo: Long,
     val tstCd: String,
+    val tstNm: String?,
     val beforeChangePrice: BigDecimal?,
     val afterChangePrice: BigDecimal?,
     val priceChangeCd: String?,

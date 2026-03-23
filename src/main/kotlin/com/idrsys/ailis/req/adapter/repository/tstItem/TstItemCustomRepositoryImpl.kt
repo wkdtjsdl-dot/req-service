@@ -115,6 +115,10 @@ class TstItemCustomRepositoryImpl(
             RBS_PATIENT.CUST_CD,
             RBS_PATIENT.DIRECT_ACCT_CD,
             RBS_PATIENT.PAT_NM,
+            RBS_PATIENT.PAT_BDAY,
+            RBS_PATIENT.HOSP_CHART_NO,
+            RBS_TST_ITEM.SPCM_CD,
+            BBS_SPCM.SPCM_NM.`as`("spcm_nm"),
             RBS_TST_ITEM.TST_CD,
             BTS_ITEM.TST_NM,
             RBS_TST_ITEM.STND_PRICE,
@@ -136,6 +140,7 @@ class TstItemCustomRepositoryImpl(
                     .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
             )
             .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(BBS_SPCM).on(RBS_TST_ITEM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
             .leftOuterJoin(RBS_AMT_CHG).on(
                 RBS_TST_ITEM.TST_REQ_DT.eq(RBS_AMT_CHG.TST_REQ_DT)
                     .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_AMT_CHG.TST_REQ_NO))
@@ -274,6 +279,11 @@ class TstItemCustomRepositoryImpl(
         // 7. 수진자명 (like)
         searchParam.patNm?.takeIf { it.isNotBlank() }?.let {
             conds += RBS_PATIENT.PAT_NM.likeIgnoreCase("%$it%")
+        }
+
+        // 7-1. 차트번호 (like)
+        searchParam.hospChartNo?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_PATIENT.HOSP_CHART_NO.likeIgnoreCase("%$it%")
         }
 
         // 8. 구분 (의뢰구분코드)

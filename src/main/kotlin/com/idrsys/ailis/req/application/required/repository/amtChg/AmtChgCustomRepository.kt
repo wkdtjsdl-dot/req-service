@@ -6,6 +6,11 @@ import org.springframework.data.domain.Pageable
 
 interface AmtChgCustomRepository {
     /**
+     * 검사코드로 검사명 조회 (useYn 무관)
+     */
+    suspend fun findTstNmByTstCd(tstCd: String): String?
+
+    /**
      * 시검/취소 목록 조회
      * @param searchParam 검색 조건
      * @param pageable 페이징 정보

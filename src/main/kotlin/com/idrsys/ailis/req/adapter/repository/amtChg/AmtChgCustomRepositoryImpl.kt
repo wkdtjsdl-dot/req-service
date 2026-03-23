@@ -13,6 +13,7 @@ import com.idrsys.ailis.req.generated.jooq.tables.RbsPatient.RBS_PATIENT
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.reactor.awaitSingle
+import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.Query
@@ -137,6 +138,22 @@ class AmtChgCustomRepositoryImpl(
             .map { row, _ -> row.get(0, java.lang.Long::class.java)!!.toLong() }
             .one()
             .awaitSingle()
+    }
+
+    override suspend fun findTstNmByTstCd(tstCd: String): String? {
+        val query = dslContext.select(BTS_ITEM.TST_NM)
+            .from(BTS_ITEM)
+            .where(BTS_ITEM.TST_CD.eq(tstCd))
+            .orderBy(BTS_ITEM.START_DT.desc())
+            .limit(1)
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.get("tst_nm", String::class.java) }
+            .first()
+            .awaitSingleOrNull()
     }
 
     private fun buildConditions(

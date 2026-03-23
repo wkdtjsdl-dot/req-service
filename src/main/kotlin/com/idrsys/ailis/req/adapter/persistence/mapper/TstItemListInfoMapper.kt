@@ -14,6 +14,7 @@ internal fun Row.toTstItemListInfo(): TstItemListInfo {
         tstItemId = this.get("tst_item_id", String::class.java)!!,
         reqDivCd = this.get("req_div_cd", String::class.java),
         reqStatCd = this.get("req_stat_cd", String::class.java),
+        reqStatNm = null,  // Will be enriched later via base-service
         tstReqDt = this.get("tst_req_dt", LocalDate::class.java)!!,
         tstReqNo = this.get("tst_req_no", Long::class.javaObjectType)!!,
         custCd = this.get("cust_cd", String::class.java)!!,
@@ -21,6 +22,10 @@ internal fun Row.toTstItemListInfo(): TstItemListInfo {
         directAcctCd = this.get("direct_acct_cd", String::class.java)!!,
         directAcctNm = null,  // Will be enriched later via sales-service
         patNm = this.get("pat_nm", String::class.java)!!,
+        patBday = this.get("pat_bday", LocalDate::class.java),
+        hospChartNo = this.get("hosp_chart_no", String::class.java),
+        spcmCd = this.get("spcm_cd", String::class.java),
+        spcmNm = this.get("spcm_nm", String::class.java),
         tstCd = this.get("tst_cd", String::class.java)!!,
         tstNm = this.get("tst_nm", String::class.java)!!,
         stndPrice = this.get("stnd_price", Integer::class.javaObjectType)?.toInt() ?: 0,

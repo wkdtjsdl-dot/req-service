@@ -11,6 +11,7 @@ import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchPa
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
+import com.idrsys.ailis.req.application.dto.response.TestRequestExcelResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemResponse
 import com.idrsys.ailis.req.application.required.external.BaseServicePort
@@ -62,6 +63,7 @@ class TstItemService(
         var custCdsFromCust = emptyList<String>()
         var directAcctCdsFromCust = emptyList<String>()
         var directAcctCdsFromAutoComplete = emptyList<String>()
+        var custCdsFromSalesPic = emptyList<String>()
         var creators = emptyList<String>()
 
         // 1. directAcct autocomplete (directAcctCdNm) - 직접거래처 자동완성
@@ -71,20 +73,39 @@ class TstItemService(
             ) ?: emptyList()).mapNotNull { it.directAcctCd }.distinct()
         }
 
-        // 2. sales custmst inner (custCdNm) - 재위탁거래처 자동완성
-        if (!searchParam.custCdNm.isNullOrBlank()) {
+        // 2. sales custmst inner (custCdNm, deptCd) - 재위탁거래처/영업소 필터
+        if (!searchParam.custCdNm.isNullOrBlank() || !searchParam.deptCd.isNullOrBlank()) {
             val custIdResponses = salesServiceClient.getCustList(
                 custCdNm = searchParam.custCdNm,
+                bzoffiCd = searchParam.deptCd
             ) ?: emptyList()
             custCdsFromCust = custIdResponses.mapNotNull { it.custCd }
             directAcctCdsFromCust = custIdResponses.mapNotNull { it.directAcctCd }
         }
 
-        // 3. custMst 조건조회로 모은 custCds 취합, directAcct autocomplete + custMst 조건조회로 가져온 directAcctCds 취합
-        val allCustCds = custCdsFromCust.distinct()
+        // 3. sales salsInfo inner (empUserId, empUserIdNm) - 영업담당자 필터
+        if (!searchParam.empUserId.isNullOrBlank() || !searchParam.empUserIdNm.isNullOrBlank()) {
+            val empUserIds = mutableListOf<String>()
+            if (!searchParam.empUserIdNm.isNullOrBlank()) {
+                val salsPicAutoCompleteResponses = salesServiceClient.getSalsPicAutoCompleteList(
+                    empUserIdNm = searchParam.empUserIdNm
+                ) ?: emptyList()
+                empUserIds.addAll(salsPicAutoCompleteResponses.map { it.empUserId })
+            }
+            if (empUserIds.isNotEmpty() || !searchParam.empUserId.isNullOrBlank()) {
+                val salsPicResponses = salesServiceClient.getSalsPicList(
+                    empUserIds = empUserIds.distinct(),
+                    empUserId = searchParam.empUserId
+                ) ?: emptyList()
+                custCdsFromSalesPic = salsPicResponses.mapNotNull { it.custCd }.distinct()
+            }
+        }
+
+        // 4. custMst/salesPic 조건조회로 모은 custCds 취합, directAcct autocomplete + custMst 조건조회로 가져온 directAcctCds 취합
+        val allCustCds = (custCdsFromCust + custCdsFromSalesPic).distinct()
         val allDirectAcctCds = (directAcctCdsFromAutoComplete + directAcctCdsFromCust).distinct()
 
-        // 4. 등록자 자동완성 미선택 like 검색시 userAutoCompleteList 통해 creators 만듬
+        // 5. 등록자 자동완성 미선택 like 검색시 userAutoCompleteList 통해 creators 만듬
         if (!searchParam.creatorNm.isNullOrBlank()) {
             val userAutoCompleteResponses = baseServiceClient.getUserAutoCompleteList(
                 creatorNm = searchParam.creatorNm
@@ -92,7 +113,7 @@ class TstItemService(
             creators = userAutoCompleteResponses.mapNotNull { it.userId }.distinct()
         }
 
-        // 5. 조건이 하나라도 있으면 searchParam에 반영
+        // 6. 조건이 하나라도 있으면 searchParam에 반영
         return if (allCustCds.isEmpty() && allDirectAcctCds.isEmpty() && creators.isEmpty()) {
             searchParam
         } else {
@@ -102,6 +123,11 @@ class TstItemService(
                 creators = creators
             )
         }
+    }
+
+    private suspend fun fetchReqStatNameByCd(): Map<String, String> {
+        val systemCodes = baseServiceClient.getChildrenSystemCodes(listOf("RQST")) ?: emptyMap()
+        return systemCodes["RQST"]?.associate { it.cd to it.cdNm } ?: emptyMap()
     }
 
     // 환자 목록에 고객/영업소 정보 치환
@@ -135,7 +161,6 @@ class TstItemService(
 
         // directAcctCd -> directAcctNm, custCd -> custNm 치환
         return tstItems.map { tstItem ->
-
             tstItem.copy(
                 directAcctNm = custMap[tstItem.directAcctCd],
                 custNm = custMap[tstItem.custCd],
@@ -154,13 +179,46 @@ class TstItemService(
         // 페이징된 데이터 조회
         val tstItems = tstItemCustomRepository.findTstItems(finalSearchParam, pageable)
         val enrichedTstItems = enrichPatientsWithCustomerInfo(tstItems)
+        val reqStatNameByCd = fetchReqStatNameByCd()
 
         // PageImpl 생성 후 반환
         return PageImpl(
-            enrichedTstItems.map(tstItemMapper::toListResponse),
+            enrichedTstItems.map { item ->
+                tstItemMapper.toListResponse(item).copy(
+                    reqStatNm = item.reqStatCd?.let { reqStatNameByCd[it] ?: it }
+                )
+            },
             pageable,
             total
         )
+    }
+
+    @Transactional(readOnly = true)
+    override suspend fun getTstItemExcelList(searchParam: TstItemSearchParam): List<TestRequestExcelResponse> {
+        val finalSearchParam = enrichSearchParamWithCustCds(searchParam)
+        val tstItems = tstItemCustomRepository.findTstItems(finalSearchParam, Pageable.unpaged())
+        val enrichedTstItems = enrichPatientsWithCustomerInfo(tstItems)
+        val reqStatNameByCd = fetchReqStatNameByCd()
+
+        return enrichedTstItems.map { item ->
+            TestRequestExcelResponse(
+                tstReqStatCd = item.reqStatCd?.let { reqStatNameByCd[it] ?: it },
+                tstReqDt = item.tstReqDt,
+                tstReqNo = item.tstReqNo,
+                patNm = item.patNm,
+                directAcctNm = item.directAcctNm,
+                custNm = item.custNm,
+                custCd = item.custCd,
+                patBday = item.patBday,
+                hospChartNo = item.hospChartNo,
+                tstCd = item.tstCd,
+                tstNm = item.tstNm,
+                spcmCd = item.spcmCd,
+                spcmNm = item.spcmNm,
+                creator = item.creator,
+                createDtime = item.createDtime,
+            )
+        }
     }
 
     @Transactional(readOnly = true)

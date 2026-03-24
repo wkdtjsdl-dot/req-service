@@ -9,6 +9,7 @@ data class TstItemListResponse(
     val reqStatNm: String?,             // 단계명 (service layer에서 치환)
     val tstReqDt: String,               // 의뢰일자 (rbs_tst_item.tst_req_dt)
     val tstReqNo: Long,                 // 의뢰번호 (rbs_tst_item.tst_req_no)
+    val genomeRegNo: String? = null,    // 지놈등록번호 (yyyymmdd-영업소코드-seq)
     val custCd: String,                 // 고객코드 (rbs_patient.cust_cd)
     val custNm: String?,                // 고객명 (scs_cust_mst.cust_nm) inner
     val directAcctCd: String,           // 직접거래처 (rbs_patient.direct_acct_cd)

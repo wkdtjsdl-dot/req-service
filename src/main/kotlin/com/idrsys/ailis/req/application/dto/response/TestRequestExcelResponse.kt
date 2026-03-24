@@ -11,6 +11,8 @@ data class TestRequestExcelResponse(
     val tstReqDt: LocalDate,
     @ExcelColumn("의뢰번호")
     val tstReqNo: Long,
+    @ExcelColumn("지놈등록번호")
+    val genomeRegNo: String?,
     @ExcelColumn("수진자명")
     val patNm: String?,
     @ExcelColumn("직접거래처")

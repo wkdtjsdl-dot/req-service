@@ -28,6 +28,17 @@ import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import com.idrsys.ailis.req.shared.mapper.PatientMapper
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+private fun computeGenomeRegNo(tstReqDt: LocalDate, tstReqNo: Long): String {
+    val reqNoStr = tstReqNo.toString()
+    if (reqNoStr.length > 7) return ""
+    val datePart = tstReqDt.format(DateTimeFormatter.ofPattern("yyyyMMdd"))
+    val officeCd = reqNoStr.take(3)
+    val seq = reqNoStr.drop(3).padStart(4, '0')
+    return "$datePart-$officeCd-$seq"
+}
 
 @Service
 @Transactional(readOnly = false)
@@ -389,6 +400,7 @@ class PatientService(
                 tstReqStatCd = row.tstReqStatCd?.let { systemCodeMaps.tstReqStatNameByCd[it] ?: it },
                 tstReqDt     = row.tstReqDt,
                 tstReqNo     = row.tstReqNo,
+                genomeRegNo  = computeGenomeRegNo(row.tstReqDt, row.tstReqNo),
                 patNm        = row.patNm,
                 directAcctNm = row.directAcctNm,
                 custNm       = row.custNm,

@@ -38,8 +38,18 @@ import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 private const val LIMS_FINAL_STATUS = "RQST_F"
+
+private fun computeGenomeRegNo(tstReqDt: LocalDate, tstReqNo: Long): String {
+    val reqNoStr = tstReqNo.toString()
+    if (reqNoStr.length > 7) return ""
+    val datePart = tstReqDt.format(DateTimeFormatter.ofPattern("yyyyMMdd"))
+    val officeCd = reqNoStr.take(3)
+    val seq = reqNoStr.drop(3).padStart(4, '0')
+    return "$datePart-$officeCd-$seq"
+}
 
 @Service
 @Transactional(readOnly = false)
@@ -185,7 +195,8 @@ class TstItemService(
         return PageImpl(
             enrichedTstItems.map { item ->
                 tstItemMapper.toListResponse(item).copy(
-                    reqStatNm = item.reqStatCd?.let { reqStatNameByCd[it] ?: it }
+                    reqStatNm = item.reqStatCd?.let { reqStatNameByCd[it] ?: it },
+                    genomeRegNo = computeGenomeRegNo(item.tstReqDt, item.tstReqNo)
                 )
             },
             pageable,
@@ -205,6 +216,7 @@ class TstItemService(
                 tstReqStatCd = item.reqStatCd?.let { reqStatNameByCd[it] ?: it },
                 tstReqDt = item.tstReqDt,
                 tstReqNo = item.tstReqNo,
+                genomeRegNo = computeGenomeRegNo(item.tstReqDt, item.tstReqNo),
                 patNm = item.patNm,
                 directAcctNm = item.directAcctNm,
                 custNm = item.custNm,

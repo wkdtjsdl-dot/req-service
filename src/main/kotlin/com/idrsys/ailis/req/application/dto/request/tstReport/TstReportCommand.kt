@@ -1,6 +1,7 @@
 package com.idrsys.ailis.req.application.dto.request.tstReport
 
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 data class TstReportUpsertCommand(
     val tstReqDt: LocalDate,
@@ -10,6 +11,7 @@ data class TstReportUpsertCommand(
     val rstTxt: String? = null,
     val atchGrupId: String? = null,
     val memo: String? = null,
+    val limsRcvDtime: LocalDateTime? = null,
     val updater: String
 )
 

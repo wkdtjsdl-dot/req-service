@@ -368,7 +368,7 @@ class TstItemService(
                 worker = updater,
                 workDtime = now,
                 limsApplyYn = true,
-                limsApplyDtime = now,
+                limsApplyDtime = null,
                 tstReqDt = item.tstReqDt,
                 tstReqNo = item.tstReqNo,
                 tstCd = item.tstCd,
@@ -399,9 +399,9 @@ class TstItemService(
                 closingMemo = item.closingMemo,
                 closingUser = item.closingUser,
                 creator = updater,
-                createDtime = now,
+                createDtime = item.createDtime,
                 updater = updater,
-                updateDtime = now
+                updateDtime = item.updateDtime
         )
         tstItemHstRepository.save(hst)
 
@@ -429,7 +429,7 @@ class TstItemService(
                 worker = updater,
                 workDtime = now,
                 limsApplyYn = true,
-                limsApplyDtime = now,
+                limsApplyDtime = null,
                 tstReqDt = patient.tstReqDt,
                 tstReqNo = patient.tstReqNo,
                 tstReqPathCd = patient.tstReqPathCd,
@@ -460,7 +460,7 @@ class TstItemService(
                 creator = patient.creator,
                 createDtime = patient.createDtime,
                 updater = updater,
-                updateDtime = now
+                updateDtime = patient.updateDtime
             )
             val savedPatientHst = patientHstRepository.save(patientHst)
 
@@ -505,7 +505,7 @@ class TstItemService(
             worker = updater,
             workDtime = now,
             limsApplyYn = true,
-            limsApplyDtime = now,
+            limsApplyDtime = null,
             tstReqDt = refreshedItem.tstReqDt,
             tstReqNo = refreshedItem.tstReqNo,
             tstCd = refreshedItem.tstCd,

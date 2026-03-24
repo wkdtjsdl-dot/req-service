@@ -1,6 +1,7 @@
 package com.idrsys.ailis.req.adapter.repository.tstItem
 
 import com.idrsys.ailis.req.adapter.persistence.mapper.toBillingRequestDetail
+import com.idrsys.ailis.req.adapter.persistence.mapper.toBtsItemSimpleResponse
 import com.idrsys.ailis.req.adapter.persistence.mapper.toStandardChargeInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemListInfo
@@ -12,11 +13,13 @@ import com.idrsys.ailis.req.application.dto.query.TstItemChargeUpdate
 import com.idrsys.ailis.req.application.dto.query.TstItemInfo
 import com.idrsys.ailis.req.application.dto.query.TstItemListInfo
 import com.idrsys.ailis.req.application.dto.query.UnbilledTstItemWithStndCharge
+import com.idrsys.ailis.req.application.dto.request.btsItem.BtsItemSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
+import com.idrsys.ailis.req.application.dto.response.BtsItemSimpleResponse
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
 import com.idrsys.ailis.req.domain.model.TstItem
@@ -50,6 +53,37 @@ class TstItemCustomRepositoryImpl(
     private val databaseClient: DatabaseClient,
     private val salesServicePort: SalesServicePort
 ) : TstItemCustomRepository {
+
+    override suspend fun findBtsItemSimpleList(searchParam: BtsItemSearchParam): List<BtsItemSimpleResponse> {
+        var condition: Condition = DSL.trueCondition()
+
+        searchParam.useYn?.let {
+            condition = condition.and(BTS_ITEM.USE_YN.eq(it))
+        }
+        searchParam.tstCd?.takeIf { it.isNotBlank() }?.let {
+            condition = condition.and(BTS_ITEM.TST_CD.likeIgnoreCase("%$it%"))
+        }
+        searchParam.tstNm?.takeIf { it.isNotBlank() }?.let {
+            condition = condition.and(BTS_ITEM.TST_NM.likeIgnoreCase("%$it%"))
+        }
+
+        val query = dslContext.select(
+            BTS_ITEM.TST_CD,
+            BTS_ITEM.TST_NM
+        )
+            .from(BTS_ITEM)
+            .where(condition)
+            .orderBy(BTS_ITEM.TST_CD.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toBtsItemSimpleResponse() }
+            .all()
+            .asFlow()
+            .toList()
+    }
 
     override suspend fun findTstItemsByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): List<TstItemInfo> {
         val query = dslContext.select(
@@ -322,10 +356,12 @@ class TstItemCustomRepositoryImpl(
 
         val query = dslContext.select(
             RBS_TST_ITEM.asterisk(),
-            BTS_ITEM.TST_NM.`as`("tst_nm")
+            BTS_ITEM.TST_NM.`as`("tst_nm"),
+            BBS_SPCM.SPCM_NM.`as`("spcm_nm")
         )
             .from(RBS_TST_ITEM)
             .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(BBS_SPCM).on(RBS_TST_ITEM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
             .where(RBS_TST_ITEM.TST_ITEM_ID.`in`(ids))
             .orderBy(RBS_TST_ITEM.TST_REQ_DT.asc(), RBS_TST_ITEM.TST_REQ_NO.asc(), RBS_TST_ITEM.TST_CD.asc())
 
@@ -348,7 +384,14 @@ class TstItemCustomRepositoryImpl(
             RBS_TST_ITEM.TST_REQ_DT.eq(dt).and(RBS_TST_ITEM.TST_REQ_NO.eq(no))
         }
 
-        val query = dslContext.selectFrom(RBS_TST_ITEM)
+        val query = dslContext.select(
+            RBS_TST_ITEM.asterisk(),
+            BTS_ITEM.TST_NM.`as`("tst_nm"),
+            BBS_SPCM.SPCM_NM.`as`("spcm_nm")
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(BBS_SPCM).on(RBS_TST_ITEM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
             .where(DSL.or(conditions))
             .orderBy(RBS_TST_ITEM.TST_REQ_DT.asc(), RBS_TST_ITEM.TST_REQ_NO.asc(), RBS_TST_ITEM.TST_CD.asc())
 
@@ -954,10 +997,12 @@ class TstItemCustomRepositoryImpl(
     override suspend fun findTstItemByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): TstItemInfo? {
         val query = dslContext.select(
             RBS_TST_ITEM.asterisk(),
-            BTS_ITEM.TST_NM.`as`("tst_nm")
+            BTS_ITEM.TST_NM.`as`("tst_nm"),
+            BBS_SPCM.SPCM_NM.`as`("spcm_nm")
         )
             .from(RBS_TST_ITEM)
             .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(BBS_SPCM).on(RBS_TST_ITEM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
             .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
             .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
             .and(RBS_TST_ITEM.TST_CD.eq(tstCd))

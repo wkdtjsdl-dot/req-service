@@ -54,7 +54,7 @@ class TstReportInnerRepositoryImpl(
                 .set(TBS_TST_REPORT.TST_REQ_NO, command.tstReqNo)
                 .set(TBS_TST_REPORT.TST_CD, command.tstCd)
                 .set(TBS_TST_REPORT.MEMO, command.memo)
-                .set(TBS_TST_REPORT.LIMS_RCV_DTIME, now)
+                .set(TBS_TST_REPORT.LIMS_RCV_DTIME, command.limsRcvDtime)
                 .set(TBS_TST_REPORT.RST_SHORT, command.rstShort)
                 .set(TBS_TST_REPORT.RST_TXT, command.rstTxt)
                 .set(TBS_TST_REPORT.ATCH_GRUP_ID, command.atchGrupId)
@@ -72,7 +72,7 @@ class TstReportInnerRepositoryImpl(
         } else {
             val updateQuery = dslContext.update(TBS_TST_REPORT)
                 .set(TBS_TST_REPORT.MEMO, command.memo ?: existing.memo)
-                .set(TBS_TST_REPORT.LIMS_RCV_DTIME, now)
+                .set(TBS_TST_REPORT.LIMS_RCV_DTIME, command.limsRcvDtime ?: existing.limsRcvDtime)
                 .set(TBS_TST_REPORT.RST_SHORT, command.rstShort ?: existing.rstShort)
                 .set(TBS_TST_REPORT.RST_TXT, command.rstTxt ?: existing.rstTxt)
                 .set(TBS_TST_REPORT.ATCH_GRUP_ID, command.atchGrupId ?: existing.atchGrupId)

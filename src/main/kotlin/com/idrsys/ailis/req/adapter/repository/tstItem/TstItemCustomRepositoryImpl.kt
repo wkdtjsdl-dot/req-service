@@ -1,5 +1,6 @@
 package com.idrsys.ailis.req.adapter.repository.tstItem
 
+import com.idrsys.ailis.req.adapter.persistence.mapper.*
 import com.idrsys.ailis.req.adapter.persistence.mapper.toBillingRequestDetail
 import com.idrsys.ailis.req.adapter.persistence.mapper.toBtsItemSimpleResponse
 import com.idrsys.ailis.req.adapter.persistence.mapper.toStandardChargeInfo
@@ -7,17 +8,15 @@ import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemListInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toUnbilledDemandSummary
 import com.idrsys.ailis.req.adapter.persistence.mapper.toUnbilledTstItemWithStndCharge
+import com.idrsys.ailis.req.application.dto.query.*
 import com.idrsys.ailis.req.application.dto.query.CustomerChargeInfo
 import com.idrsys.ailis.req.application.dto.query.StandardChargeInfo
-import com.idrsys.ailis.req.application.dto.query.TstItemChargeUpdate
-import com.idrsys.ailis.req.application.dto.query.TstItemInfo
-import com.idrsys.ailis.req.application.dto.query.TstItemListInfo
-import com.idrsys.ailis.req.application.dto.query.UnbilledTstItemWithStndCharge
 import com.idrsys.ailis.req.application.dto.request.btsItem.BtsItemSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
+import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.BtsItemSimpleResponse
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
@@ -1014,5 +1013,137 @@ class TstItemCustomRepositoryImpl(
             .map { row, _ -> row.toTstItemInfo() }
             .one()
             .awaitSingleOrNull()
+    }
+
+    // --- ExternalRequest 조회용 (rbs_tst_item + rbs_patient + bts_item JOIN) ---
+
+    private fun patientJoinSelect() = dslContext.select(
+        RBS_TST_ITEM.TST_ITEM_ID,
+        RBS_TST_ITEM.TST_REQ_DT,
+        RBS_TST_ITEM.TST_REQ_NO,
+        RBS_TST_ITEM.TST_CD,
+        BTS_ITEM.TST_NM.`as`("tst_nm"),
+        RBS_TST_ITEM.CREATE_DTIME,
+        RBS_PATIENT.CUST_CD,
+        RBS_PATIENT.DIRECT_ACCT_CD,
+        RBS_PATIENT.PAT_NM,
+        RBS_PATIENT.PAT_GENDER_CD,
+        RBS_PATIENT.PAT_BDAY,
+        RBS_PATIENT.PAT_AGE,
+        RBS_PATIENT.HOSP_CHART_NO,
+        RBS_PATIENT.MEDI_SBJT_NM,
+        RBS_PATIENT.DR_NM,
+        RBS_PATIENT.SIK_ROOM,
+        RBS_PATIENT.MEMO,
+        RBS_PATIENT.SPCM_TAKE_DT,
+        RBS_PATIENT.SPCM_CNT
+    )
+        .from(RBS_TST_ITEM)
+        .innerJoin(RBS_PATIENT).on(
+            RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+        )
+        .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+
+    override suspend fun findWithPatientByTstCdAndTstReqNo(custCd: String, tstCd: String, tstReqDt: LocalDate, tstReqNo: Long): TstItemWithPatientInfo? {
+        val query = patientJoinSelect()
+            .where(RBS_TST_ITEM.TST_CD.eq(tstCd))
+                .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo)
+                .and(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+                .and(RBS_TST_ITEM.CREATOR.eq(custCd)))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemWithPatientInfo() }
+            .one()
+            .awaitSingleOrNull()
+    }
+
+    override suspend fun findWithPatientByCustCdAndTstCdAndTstReqNo(
+        custCd: String,
+        tstCd: String,
+        tstReqDt: LocalDate,
+        tstReqNo: Long
+    ): TstItemListInfo? {
+        val query = dslContext.select(
+            RBS_TST_ITEM.TST_ITEM_ID,
+            RBS_TST_ITEM.TST_REQ_DIV_CD.`as`("req_div_cd"),
+            RBS_TST_ITEM.TST_REQ_STAT_CD.`as`("req_stat_cd"),
+            RBS_TST_ITEM.TST_REQ_DT,
+            RBS_TST_ITEM.TST_REQ_NO,
+            RBS_PATIENT.CUST_CD,
+            RBS_PATIENT.DIRECT_ACCT_CD,
+            RBS_PATIENT.PAT_NM,
+            RBS_TST_ITEM.TST_CD,
+            BTS_ITEM.TST_NM,
+            RBS_TST_ITEM.STND_PRICE,
+            RBS_TST_ITEM.DEMAND_CHARGE,
+            RBS_TST_ITEM.SUPVAL,
+            RBS_TST_ITEM.ADDTAX,
+            RBS_AMT_CHG.AFTER_CHANGE_PRICE.`as`("changed_price"),
+            RBS_TST_ITEM.CHARGE_CHANGE_CD,
+            RBS_PATIENT.MEMO,
+            RBS_AMT_CHG.APPR_LVL_CD.`as`("appr_step"),
+            RBS_AMT_CHG.APPR_SUBMS_DTIME.`as`("appr_dtime"),
+            RBS_AMT_CHG.LAST_APPR_STAT_CD.`as`("appr_stat_cd"),
+            RBS_TST_ITEM.CREATOR,
+            RBS_TST_ITEM.CREATE_DTIME
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftOuterJoin(RBS_AMT_CHG).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_AMT_CHG.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_AMT_CHG.TST_REQ_NO))
+                    .and(RBS_TST_ITEM.TST_CD.eq(RBS_AMT_CHG.TST_CD))
+            )
+            .where(RBS_PATIENT.CUST_CD.eq(custCd))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+            .and(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemListInfo() }
+            .one()
+            .awaitSingleOrNull()
+    }
+
+    override suspend fun findWithPatientByApiSearchParam(searchParam: ApiRequestSearchParam): List<TstItemWithPatientInfo> {
+        val conditions = mutableListOf<Condition>()
+
+        conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.requestDataFrom, searchParam.requestDataTo))
+
+        searchParam.sample?.serial?.takeIf { it.isNotBlank() }?.let { serial ->
+            val processedSerial = if (serial.length > 8) serial.substring(8) else serial
+            runCatching { processedSerial.toLong() }.getOrNull()?.let { no ->
+                conditions.add(RBS_TST_ITEM.TST_REQ_NO.eq(no))
+            }
+        }
+        searchParam.service?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_TST_ITEM.TST_CD.eq(it)) }
+        searchParam.organization?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.CUST_CD.eq(it)) }
+        searchParam.patient?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.HOSP_CHART_NO.eq(it)) }
+        searchParam.patient?.name?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.PAT_NM.likeIgnoreCase("%$it%")) }
+        searchParam.custCd?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.CUST_CD.eq(it)) }
+
+        val query = patientJoinSelect()
+            .where(conditions)
+            .orderBy(RBS_TST_ITEM.TST_REQ_DT.desc(), RBS_TST_ITEM.TST_REQ_NO.desc(), RBS_TST_ITEM.TST_CD.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemWithPatientInfo() }
+            .all()
+            .asFlow()
+            .toList()
     }
 }

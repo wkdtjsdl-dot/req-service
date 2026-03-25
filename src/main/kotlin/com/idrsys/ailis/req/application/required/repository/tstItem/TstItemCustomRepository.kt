@@ -1,14 +1,12 @@
 package com.idrsys.ailis.req.application.required.repository.tstItem
 
-import com.idrsys.ailis.req.application.dto.query.TstItemChargeUpdate
-import com.idrsys.ailis.req.application.dto.query.TstItemInfo
-import com.idrsys.ailis.req.application.dto.query.TstItemListInfo
-import com.idrsys.ailis.req.application.dto.query.UnbilledTstItemWithStndCharge
+import com.idrsys.ailis.req.application.dto.query.*
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.btsItem.BtsItemSearchParam
+import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.BtsItemSimpleResponse
 import com.idrsys.ailis.req.domain.model.TstItem
@@ -178,4 +176,9 @@ interface TstItemCustomRepository {
     ): Int
 
     suspend fun findTstItemByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): TstItemInfo?
+
+    // --- ExternalRequest 조회용 (rbs_tst_item + rbs_patient + bts_item JOIN) ---
+    suspend fun findWithPatientByTstCdAndTstReqNo(custCd: String, tstCd: String, tstReqDt: LocalDate, tstReqNo: Long): TstItemWithPatientInfo?
+    suspend fun findWithPatientByCustCdAndTstCdAndTstReqNo(custCd: String, tstCd: String, tstReqDt: LocalDate, tstReqNo: Long): TstItemListInfo?
+    suspend fun findWithPatientByApiSearchParam(searchParam: ApiRequestSearchParam): List<TstItemWithPatientInfo>
 }

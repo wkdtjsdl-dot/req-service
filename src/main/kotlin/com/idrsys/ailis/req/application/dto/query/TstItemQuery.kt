@@ -85,6 +85,34 @@ data class TstItemListInfo(
 )
 
 /**
+ * Combined TstItem + Patient info for building RequestResponse.
+ * Used by ExternalRequestTempService when querying from rbs_tst_item + rbs_patient + bts_item.
+ */
+data class TstItemWithPatientInfo(
+    // rbs_tst_item
+    val tstItemId: String,
+    val tstReqDt: LocalDate,
+    val tstReqNo: Long,
+    val tstCd: String,
+    val tstNm: String,            // bts_item
+    val createDtime: LocalDateTime,
+    // rbs_patient
+    val custCd: String,
+    val directAcctCd: String,
+    val patNm: String?,
+    val patGenderCd: String?,
+    val patBday: LocalDate?,
+    val patAge: Int?,
+    val hospChartNo: String?,
+    val mediSbjtNm: String?,
+    val drNm: String?,
+    val sikRoom: String?,
+    val memo: String?,
+    val spcmTakeDt: LocalDate?,
+    val spcmCnt: Int?,
+)
+
+/**
  * Internal DTO for StandardCharge data from BTS_STND_CHARGE.
  * TstItemCustomRepositoryImpl에서 수가 정보 select - insert 할 때 사용.
  */

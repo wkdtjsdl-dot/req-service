@@ -58,17 +58,18 @@ class ExternalRequestTempInnerController(
         return externalRequestTempUseCase.deleteExternalRequest(custCd, custTstCd, custTstReqNo)
     }
 
-    @GetMapping("/{custTstCd}/{custTstReqNo}")
+    @GetMapping("/{custCd}/{custTstCd}/{custTstReqNo}")
     @Operation(summary = "getExternalRequestDetail", description = "연동 의뢰 단건 조회")
     suspend fun getExternalRequestDetail(
+        @PathVariable custCd: String,
         @PathVariable custTstCd: String,
         @PathVariable custTstReqNo: String,
     ): RequestResponse {
-        return externalRequestTempUseCase.getExternalRequestDetail(custTstCd, custTstReqNo)
+        return externalRequestTempUseCase.getExternalRequestDetail(custCd, custTstCd, custTstReqNo)
     }
 
-    @GetMapping("/{custCd}/{custTstCd}/{custTstReqNo}")
-    @Operation(summary = "getExternalRequestDetail", description = "연동 의뢰 내부 조회")
+    @GetMapping("/ex/{custCd}/{custTstCd}/{custTstReqNo}")
+    @Operation(summary = "getExternalRequestData", description = "연동 의뢰 내부 조회")
     suspend fun getExternalRequestData(
         @PathVariable custCd: String,
         @PathVariable custTstCd: String,
@@ -78,7 +79,7 @@ class ExternalRequestTempInnerController(
     }
 
     @PostMapping("/search")
-    @Operation(summary = "getExternalRequestDetail", description = "연동 의뢰 검색")
+    @Operation(summary = "getExternalRequestList", description = "연동 의뢰 검색")
     suspend fun getExternalRequestList(
         @RequestBody searchParam: ApiRequestSearchParam,
     ): List<RequestResponse?> {
@@ -86,7 +87,7 @@ class ExternalRequestTempInnerController(
     }
 
     @GetMapping("/{custCd}")
-    @Operation(summary = "getExternalRequestDetail", description = "연동 의뢰 거래처 체크")
+    @Operation(summary = "getExternalRequestByCustCd", description = "연동 의뢰 거래처 체크")
     suspend fun getExternalRequestByCustCd(
         @PathVariable custCd: String,
     ): Int {

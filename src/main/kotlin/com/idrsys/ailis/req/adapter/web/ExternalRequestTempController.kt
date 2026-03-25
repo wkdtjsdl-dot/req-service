@@ -33,13 +33,14 @@ class ExternalRequestTempController(
         return externalRequestTempUseCase.getExternalRequestPage(searchParam, pageable)
     }
 
-    @GetMapping("/{custTstCd}/{custTstReqNo}")
+    @GetMapping("/{custCd}/{custTstCd}/{custTstReqNo}")
     @Operation(summary = "getExternalRequestDetail", description = "연동 의뢰 단건 조회")
     suspend fun getExternalRequestDetail(
+        @PathVariable custCd: String,
         @PathVariable custTstCd: String,
         @PathVariable custTstReqNo: String,
     ): RequestResponse {
-        return externalRequestTempUseCase.getExternalRequestDetail(custTstCd, custTstReqNo)
+        return externalRequestTempUseCase.getExternalRequestDetail(custCd, custTstCd, custTstReqNo)
     }
 
     @PostMapping("/search")

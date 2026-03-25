@@ -17,6 +17,6 @@ interface ExternalRequestCustomRepository {
     suspend fun countExternalRequestByCustCd(custCd: String): Int
     suspend fun findExternalRequestInfos(searchParam: ExternalRequestSearchParam, pageable: Pageable): List<ExternalRequestListInfo>
     suspend fun findExternalRequestByIds(ids: List<String>): List<ExternalRequestInfo>
-    suspend fun updateRegistrationStatus(apiReqStgId: String, rgstCd: String, now: LocalDateTime): Int
+    suspend fun updateRegistrationStatus(apiReqStgId: String, now: LocalDateTime): Int
     suspend fun deleteExternalRequestByCustCd(custCd: String, tstCd: String, tstReqNo: String): Int
 }

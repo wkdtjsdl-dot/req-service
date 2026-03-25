@@ -2,6 +2,7 @@ package com.idrsys.ailis.req.adapter.persistence.mapper
 
 import com.idrsys.ailis.req.application.dto.query.StandardChargeInfo
 import com.idrsys.ailis.req.application.dto.query.TstItemInfo
+import com.idrsys.ailis.req.application.dto.query.TstItemWithPatientInfo
 import io.r2dbc.spi.Row
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -50,6 +51,33 @@ internal fun Row.toTstItemInfo(): TstItemInfo {
         createDtime = this.get("create_dtime", LocalDateTime::class.java)!!,
         updater = this.get("updater", String::class.java)!!,
         updateDtime = this.get("update_dtime", LocalDateTime::class.java)!!
+    )
+}
+
+/**
+ * Maps a [Row] (rbs_tst_item JOIN rbs_patient JOIN bts_item) to [TstItemWithPatientInfo].
+ */
+internal fun Row.toTstItemWithPatientInfo(): TstItemWithPatientInfo {
+    return TstItemWithPatientInfo(
+        tstItemId = this.get("tst_item_id", String::class.java)!!,
+        tstReqDt = this.get("tst_req_dt", LocalDate::class.java)!!,
+        tstReqNo = this.get("tst_req_no", Long::class.java)!!,
+        tstCd = this.get("tst_cd", String::class.java)!!,
+        tstNm = this.get("tst_nm", String::class.java)!!,
+        createDtime = this.get("create_dtime", LocalDateTime::class.java)!!,
+        custCd = this.get("cust_cd", String::class.java)!!,
+        directAcctCd = this.get("direct_acct_cd", String::class.java)!!,
+        patNm = this.get("pat_nm", String::class.java),
+        patGenderCd = this.get("pat_gender_cd", String::class.java),
+        patBday = this.get("pat_bday", LocalDate::class.java),
+        patAge = this.get("pat_age", Int::class.javaObjectType),
+        hospChartNo = this.get("hosp_chart_no", String::class.java),
+        mediSbjtNm = this.get("medi_sbjt_nm", String::class.java),
+        drNm = this.get("dr_nm", String::class.java),
+        sikRoom = this.get("sik_room", String::class.java),
+        memo = this.get("memo", String::class.java),
+        spcmTakeDt = this.get("spcm_take_dt", LocalDate::class.java),
+        spcmCnt = this.get("spcm_cnt", Int::class.javaObjectType),
     )
 }
 

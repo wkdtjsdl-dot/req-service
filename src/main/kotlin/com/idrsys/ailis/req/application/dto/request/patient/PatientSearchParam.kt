@@ -31,6 +31,7 @@ data class PatientSearchParam(
     val empUserIdNm: String? = null,        // 영업담당자
     val empUserIds: List<String> = emptyList(), // 영업담당자 like 검색 join 용 in 절
     /**/
+    val useYn: Boolean? = null,           // 사용여부
 )
 
 data class PatientHstSearchParam(

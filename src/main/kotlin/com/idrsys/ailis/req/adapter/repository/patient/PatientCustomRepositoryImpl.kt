@@ -208,6 +208,7 @@ class PatientCustomRepositoryImpl(
         searchParam.creator?.takeIf { it.isNotBlank() }?.let { conds += RBS_PATIENT.CREATOR.eq(it) }
         searchParam.creators.takeIf { it.isNotEmpty() }?.let { conds += RBS_PATIENT.CREATOR.`in`(it) }
         searchParam.hospChartNo?.takeIf { it.isNotBlank() }?.let { keyword -> conds += RBS_PATIENT.HOSP_CHART_NO.likeIgnoreCase("%$keyword%") }
+        searchParam.useYn?.let { conds += RBS_PATIENT.USE_YN.eq(it) }
         return conds
     }
 

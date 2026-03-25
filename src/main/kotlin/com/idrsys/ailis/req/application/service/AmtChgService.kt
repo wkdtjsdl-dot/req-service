@@ -13,13 +13,16 @@ import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.amtChg.AmtChgCustomRepository
 import com.idrsys.ailis.req.application.required.repository.amtChg.AmtChgRepository
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
+import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemHstRepository
 import com.idrsys.ailis.req.application.usecase.AmtChgUseCase
 import com.idrsys.ailis.req.domain.enums.AmtChgType
 import com.idrsys.ailis.req.domain.enums.ApprovalDocType
 import com.idrsys.ailis.req.domain.enums.ApprovalLevel
 import com.idrsys.ailis.req.domain.enums.ApprovalLineStatus
 import com.idrsys.ailis.req.domain.enums.ApprovalStatus
+import com.idrsys.ailis.req.domain.enums.HstCd
 import com.idrsys.ailis.req.domain.model.AmtChg
+import com.idrsys.ailis.req.domain.model.TstItemHst
 import com.idrsys.ailis.req.shared.mapper.AmtChgMapper
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
@@ -27,6 +30,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
+import java.time.LocalDateTime
 
 @Service
 @Transactional(readOnly = true)
@@ -34,6 +38,7 @@ class AmtChgService(
     private val amtChgRepository: AmtChgRepository,
     private val amtChgCustomRepository: AmtChgCustomRepository,
     private val tstItemCustomRepository: TstItemCustomRepository,
+    private val tstItemHstRepository: TstItemHstRepository,
     private val amtChgMapper: AmtChgMapper,
     private val salesServicePort: SalesServicePort,
     private val baseServicePort: BaseServicePort
@@ -503,6 +508,55 @@ class AmtChgService(
                 )
             }
         }
+
+        // 업데이트 후 최신 스냅샷 조회 → TstItemHst 삽입
+        val item = tstItemCustomRepository.findTstItemByKey(amtChg.tstReqDt, amtChg.tstReqNo, amtChg.tstCd)
+            ?: return
+        val now = LocalDateTime.now()
+        val limsApplyYn = amtChgType == AmtChgType.EXAM_TEST
+
+        tstItemHstRepository.save(TstItemHst(
+            tstItemHstId = null,
+            hstCd = HstCd.MODIFY.code,
+            hstMemo = if (limsApplyYn) "시검 결재 승인" else "취소 결재 승인",
+            worker = userId,
+            workDtime = now,
+            limsApplyYn = limsApplyYn,
+            limsApplyDtime = null,
+            tstReqDt = item.tstReqDt,
+            tstReqNo = item.tstReqNo,
+            tstCd = item.tstCd,
+            tstReqPathCd = item.tstReqPathCd,
+            tstReqDivCd = item.tstReqDivCd,
+            tstReqStatCd = item.tstReqStatCd,
+            spcmCd = item.spcmCd,
+            emerYn = item.emerYn,
+            retstNum = item.retstNum,
+            tstStat1Cd = item.tstStat1Cd,
+            tstStat2Cd = item.tstStat2Cd,
+            tstRstTypeId = item.tstRstTypeId,
+            insurePrice = item.insurePrice,
+            stndPrice = item.stndPrice,
+            crcyCd = item.crcyCd,
+            demandCharge = item.demandCharge,
+            supval = item.supval,
+            addtax = item.addtax,
+            demandPriceUpdateYn = item.demandPriceUpdateYn,
+            demandPriceUpdateDtime = item.demandPriceUpdateDtime,
+            closingCd = item.closingCd,
+            closingDtime = item.closingDtime,
+            exrtId = item.exrtId,
+            closingDemandCharge = item.closingDemandCharge,
+            closingSupval = item.closingSupval,
+            closingAddtax = item.closingAddtax,
+            chargeChangeCd = item.chargeChangeCd,
+            closingMemo = item.closingMemo,
+            closingUser = item.closingUser,
+            creator = userId,
+            createDtime = now,
+            updater = userId,
+            updateDtime = now
+        ))
     }
 
     override suspend fun getApprovalLine(userId: String, apprDocTypeCd: String): List<ApprovalLineResponse> {

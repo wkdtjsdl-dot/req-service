@@ -41,7 +41,9 @@ class ExternalRequestInfo(
     registBy: String? = null,
     createDtime: LocalDateTime,
     updateDtime: LocalDateTime,
-    rgstCd: String
+    rgstCd: String,
+    labsPrice: Long? = null,
+    genomePrice: Long? = null,
 ) : Persistable<String> {
     @Id
     @UuidGeneratedId(idFieldName = "apiReqStgId")
@@ -161,6 +163,14 @@ class ExternalRequestInfo(
     var rgstCd: String = rgstCd
         private set
 
+    @Column("labs_price")
+    var labsPrice: Long? = labsPrice
+        private set
+
+    @Column("genome_price")
+    var genomePrice: Long? = genomePrice
+        private set
+
     @Transient
     private var isNew = false
 
@@ -198,6 +208,8 @@ class ExternalRequestInfo(
         this.registDtime = source.registDtime
         this.rawReqBody = rawReqBody
         this.rgstCd = source.rgstCd
+        this.labsPrice = source.labsPrice
+        this.genomePrice = source.genomePrice
         this.updateDtime = LocalDateTime.now()
         return this
     }
@@ -239,7 +251,9 @@ class ExternalRequestInfo(
                 registBy = registBy,
                 createDtime = LocalDateTime.now(),
                 updateDtime = LocalDateTime.now(),
-                rgstCd = source.rgstCd
+                rgstCd = source.rgstCd,
+                labsPrice = source.labsPrice,
+                genomePrice = source.genomePrice
             )
         }
     }

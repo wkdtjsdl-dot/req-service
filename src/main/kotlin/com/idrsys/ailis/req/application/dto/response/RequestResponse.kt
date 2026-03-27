@@ -16,7 +16,13 @@ data class RequestResponse(
     val patient: RequestPatientResponse,
     val service: RequestServiceResponse,
     val sample: RequestSampleResponse,
-    val extensions: List<RequestExtensionResponse>? = null
+    val extensions: List<RequestExtensionResponse>? = null,
+
+    // 건협, 세브란스, GCCL
+    val requestAt: LocalDateTime? = null,
+    val completeAt: LocalDateTime? = null,
+    val reportAt: LocalDateTime? = null,
+    val pdf: String? = null,
 )
 
 data class RequestOrganizationResponse(

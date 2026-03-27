@@ -27,7 +27,7 @@ Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 
 ###연동 의뢰 단일 조회
 
-GET {{api-service}}/api/req/rbs/api-requests/W087/1234445024
+GET {{api-service}}/api/req/rbs/api-requests/F172/202601237075050
 Content-Type: application/json
 Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
@@ -41,88 +41,20 @@ Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 
 {
   "requestDataFrom": "2026-02-01",
-  "requestDataTo": "2026-03-04",
-  "sample": {
-    "serial": "202603047771230006"
-  }
+  "requestDataTo": "2026-03-09",
+  "rgstCd": "RGST_UW"
 }
 
-###연동 의뢰 등록
-
-POST {{api-service}}/api/req/rbs/api-requests
+###연동 의뢰 실 등록
+POST {{api-service}}/api/req/rbs/api-requests/register
 Content-Type: application/json
 Accept: application/json
 Cookie: accessToken={{accessToken}}; refreshToken={{refreshToken}}
 
 {
-  "userId": "G010000",
-  "rawRequest": {
-    "department": "산부인과",
-    "ward": "W01",
-    "physician": "닥터",
-    "genome_price": 90000,
-    "labs_price": 80000,
-    "memo": "테스트 의뢰",
-    "organization": {
-      "serial": "L009979"
-    },
-    "patient": {
-      "serial": "P001",
-      "name": "홍길순",
-      "sex": "F",
-      "birth": "1990-01-01",
-      "age": 35
-    },
-    "sample": {
-      "count": 2,
-      "sampling_on": "2025-01-30",
-      "type": {
-        "serial": "ST001"
-      },
-      "retest": {
-        "prev_sample_serial": "{previous_labs_sample_serial}"
-      }
-    },
-    "extensions": [
-      {
-        "code": "TA0027",
-        "value": "222.9"
-      }
-    ]
-  },
-  "requestCommand": {
-    "apiReqStgId": null,
-    "directAcctCd": "G010000",
-    "directAcctNm": "Gclabs",
-    "custCd": "G010000",
-    "custNm": "Gclabs",
-    "bizrno": "2138203521",
-    "careInstNo": null,
-    "tstReqDt": "2026-03-05",
-    "tstReqNo": "202603047771230002",
-    "custTstReqNo": "202603047771230002",
-    "custTstReqNoShort": null,
-    "patNm": "홍길순",
-    "hospChartNo": "P001",
-    "mediSbjtNm": "산부인과",
-    "sikRoom": "W01",
-    "drNm": "닥터",
-    "memo": "테스트 의뢰",
-    "patGenderCd": "GD_F",
-    "patAge": 35,
-    "patBday": "1990-01-01",
-    "tstCd": "N161",
-    "custTstCd": "W087",
-    "spcmCd": "02",
-    "spcmTakeDtime": "2025-01-30T00:00:00",
-    "registDtime": null,
-    "createDtime": "2026-03-05T14:00:38.717785300",
-    "rgstCd": "RGST_IW"
-  },
-  "extensions": [
-    {
-      "refCd": "TA0027",
-      "refCont": "222.9"
-    }
+  "apiRequestIds": [
+    "aa0019c2-dd06-4a88-a1fa-203b4dc9caa0",
+    "e6c9476f-f5de-467c-88ca-d0a56f7469a9",
+    "2a26807c-46da-4427-967c-22613ca95ad5"
   ]
 }

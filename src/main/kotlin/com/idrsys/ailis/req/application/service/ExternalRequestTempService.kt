@@ -11,15 +11,19 @@ import com.idrsys.ailis.req.application.dto.request.tstRequest.RefItemSaveComman
 import com.idrsys.ailis.req.application.dto.request.tstRequest.SpcmSaveCommand
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstItemSaveCommand
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
+import com.idrsys.ailis.req.application.dto.query.TstReportInfo
 import com.idrsys.ailis.req.application.dto.response.*
+import com.idrsys.ailis.req.application.required.external.BaseServicePort
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.external.TstServicePort
 import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestCustomRepository
+import com.idrsys.ailis.req.application.required.repository.reqNoMst.ReqNoMstRepository
 import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestHstRepository
 import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestRefCustomRepository
 import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestRepository
 import com.idrsys.ailis.req.application.required.repository.refItem.RefItemCustomRepository
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
+import com.idrsys.ailis.req.application.required.repository.tstReport.TstReportInnerRepository
 import com.idrsys.ailis.req.application.usecase.ExternalRequestTempUseCase
 import com.idrsys.ailis.req.application.usecase.TstRequestUseCase
 import com.idrsys.ailis.req.domain.model.ExternalRequestInfo
@@ -46,7 +50,10 @@ class ExternalRequestTempService(
     private val externalRequestRefCustomRepository: ExternalRequestRefCustomRepository,
     private val tstItemCustomRepository: TstItemCustomRepository,
     private val refItemCustomRepository: RefItemCustomRepository,
+    private val tstReportInnerRepository: TstReportInnerRepository,
     private val salesServiceClient: SalesServicePort,
+    private val baseServicePort: BaseServicePort,
+    private val reqNoMstRepository: ReqNoMstRepository,
     private val tstServiceClient: TstServicePort,
     private val externalRequestInfoMapper: ExternalRequestInfoMapper,
     private val tstRequestUseCase: TstRequestUseCase,
@@ -77,11 +84,31 @@ class ExternalRequestTempService(
             throw ResponseStatusException(HttpStatus.CONFLICT, "중복된 의뢰가 있습니다.")
         }
 
+        val resolvedCommand = if (externalRequest.type == "other") {
+            val tstReqDt = LocalDate.now()
+            val custInfo = salesServiceClient.getCustList(custCds = listOf(externalRequest.requestCommand.custCd))
+                ?.firstOrNull()
+                ?: throw UserDefinedException("CUST_NOT_FOUND", "고객(${externalRequest.requestCommand.custCd})을 찾을 수 없습니다.")
+            val bzoffiCd = custInfo.bzoffiCd
+                ?: throw UserDefinedException("BZOFFI_CD_NOT_FOUND", "고객(${externalRequest.requestCommand.custCd})의 영업소코드를 찾을 수 없습니다.")
+            val dept = baseServicePort.findDepartmentById(bzoffiCd)
+                ?: throw UserDefinedException("DEPT_NOT_FOUND", "부서($bzoffiCd)를 찾을 수 없습니다.")
+            val branchBcd = dept.branchBcd
+                ?: throw UserDefinedException("BRANCH_BCD_NOT_FOUND", "부서($bzoffiCd)의 영업소 3자리 코드를 찾을 수 없습니다.")
+            val tstReqNo = reqNoMstRepository.getNextTstReqNo(tstReqDt, branchBcd)
+            externalRequest.requestCommand.copy(
+                tstReqDt = tstReqDt,
+                tstReqNo = tstReqNo
+            )
+        } else {
+            externalRequest.requestCommand
+        }
+
         val jsonString = om.writeValueAsString(externalRequest.rawRequest)
         val rawBodyString = Json.of(jsonString)
 
         val entityToSave = ExternalRequestInfo.create(
-            externalRequest.requestCommand,
+            resolvedCommand,
             rawBodyString,
             externalRequest.userId
         ).apply { setNew() }
@@ -89,7 +116,7 @@ class ExternalRequestTempService(
         val savedEntity = externalRequestRepository.save(entityToSave)
 
         val entityHst = ExternalRequestInfoHst.create(
-            externalRequest.requestCommand,
+            resolvedCommand,
             rawBodyString
         )
 
@@ -142,6 +169,7 @@ class ExternalRequestTempService(
                 directAcctCd = stgEntity.directAcctCd,
                 tstReqDt = stgEntity.tstReqDt,
                 tstReqNo = stgEntity.tstReqNo % 10000000,
+                tstReqPathCd = "RITP_API",
                 tstReqDivCd = "RQDV_NR",
                 tstReqStatCd = "RQST_S",
                 patNm = stgEntity.patNm,
@@ -268,8 +296,9 @@ class ExternalRequestTempService(
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "의뢰를 찾을 수 없습니다.")
 
         val extensions = refItemCustomRepository.findRefItemsByTstReqDtAndTstReqNo(info.tstReqDt, info.tstReqNo)
+        val report = tstReportInnerRepository.findByKey(info.tstReqDt, info.tstReqNo, info.tstCd)
 
-        return toRequestResponse(info, extensions)
+        return toRequestResponse(info, extensions, report)
     }
 
     override suspend fun getExternalRequestData(custCd: String, custTstCd: String, custTstReqNo: String): ExternalRequestResponse? {
@@ -283,7 +312,8 @@ class ExternalRequestTempService(
 
         return infos.map { info ->
             val extensions = refItemCustomRepository.findRefItemsByTstReqDtAndTstReqNo(info.tstReqDt, info.tstReqNo)
-            toRequestResponse(info, extensions)
+            val report = tstReportInnerRepository.findByKey(info.tstReqDt, info.tstReqNo, info.tstCd)
+            toRequestResponse(info, extensions, report)
         }
     }
 
@@ -293,8 +323,15 @@ class ExternalRequestTempService(
 
     private fun toRequestResponse(
         info: TstItemWithPatientInfo,
-        extensions: List<com.idrsys.ailis.req.application.dto.query.RefItemInfo>
+        extensions: List<com.idrsys.ailis.req.application.dto.query.RefItemInfo>,
+        report: TstReportInfo? = null
     ): RequestResponse {
+        val tstReqDtNo = info.tstReqDt.format(DateTimeFormatter.ofPattern("yyyyMMdd")) +
+                info.tstReqNo.toString().padStart(7, '0')
+        val pdfPath = if (report?.atchGrupId != null) {
+            "/samples/$tstReqDtNo/services/${info.tstCd}/files/$tstReqDtNo.pdf"
+        } else null
+
         return RequestResponse(
             id = info.tstItemId,
             department = info.mediSbjtNm?.takeIf { it.isNotBlank() },
@@ -330,7 +367,11 @@ class ExternalRequestTempService(
                     nameKr = it.refNm.takeIf { nm -> nm.isNotBlank() },
                     value = it.refCont.takeIf { cont -> cont.isNotBlank() }
                 )
-            }
+            },
+            requestAt = info.createDtime,
+            reportAt = report?.limsRcvDtime,
+            completeAt = report?.deliveryDtime,
+            pdf = pdfPath
         )
     }
 

@@ -5,6 +5,7 @@ import java.time.LocalDateTime
 
 data class SaveExternalRequestWrapper(
     val userId: String,
+    val type: String,
     val rawRequest: Any,
     val requestCommand: ExternalRequestCommand,
     val extensions: List<Extensions>? = emptyList()
@@ -42,6 +43,8 @@ data class ExternalRequestCommand(
     val registDtime: LocalDateTime?,
     val createDtime: LocalDateTime?,
     val rgstCd: String,
+    val labsPrice: Long?,
+    val genomePrice: Long?,
     val rawRequest: Any? = null
 )
 

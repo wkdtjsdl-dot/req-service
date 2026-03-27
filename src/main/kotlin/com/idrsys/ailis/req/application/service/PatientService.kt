@@ -4,10 +4,12 @@ import com.idrsys.ailis.req.application.dto.query.PatientDocumentStatusInfo
 import com.idrsys.ailis.req.application.dto.query.PatientHstListInfo
 import com.idrsys.ailis.req.application.dto.query.PatientListInfo
 import com.idrsys.ailis.req.application.dto.query.TestRequestExcelInfo
+import com.idrsys.ailis.req.application.dto.request.patient.PatientBatchLookupKey
 import com.idrsys.ailis.req.application.dto.request.patient.PatientDocumentSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientHstSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
+import com.idrsys.ailis.req.application.dto.response.PatientBatchLookupResult
 import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
 import com.idrsys.ailis.req.application.dto.response.PatientDocumentFileDto
 import com.idrsys.ailis.req.application.dto.response.PatientDocumentStatusResponse
@@ -418,6 +420,14 @@ class PatientService(
         val systemCodes = baseServiceClient.getChildrenSystemCodes(listOf("RQST")) ?: emptyMap()
         val tstReqStatNameByCd = systemCodes["RQST"]?.associate { it.cd to it.cdNm } ?: emptyMap()
         return SystemCodeMaps(tstReqStatNameByCd)
+    }
+
+    @Transactional(readOnly = true)
+    override suspend fun batchLookupPatients(keys: List<PatientBatchLookupKey>): List<PatientBatchLookupResult> {
+        if (keys.isEmpty()) return emptyList()
+        val pairs = keys.map { Pair(it.tstReqDt, it.tstReqNo) }
+        val patients = patientCustomRepository.findPatientsByTstReqDtAndTstReqNoPairs(pairs)
+        return patients.map { PatientBatchLookupResult(it.tstReqDt, it.tstReqNo, it.patientId, it.atchFileGrupId) }
     }
 
     data class SystemCodeMaps(

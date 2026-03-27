@@ -3,6 +3,11 @@ package com.idrsys.ailis.req.application.dto.response
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+data class TstSubRstItemResponse(
+    val tstSubCd: String,
+    val tstRst: String?
+)
+
 data class TstReportResponse(
     val tstReportId: String,
     val tstReqDt: LocalDate,
@@ -22,7 +27,8 @@ data class TstReportResponse(
     val creator: String,
     val createDtime: LocalDateTime,
     val updater: String,
-    val updateDtime: LocalDateTime
+    val updateDtime: LocalDateTime,
+    val subResults: List<TstSubRstItemResponse>?
 )
 
 data class TstItemStatusResponse(

@@ -1,9 +1,11 @@
 package com.idrsys.ailis.req.application.usecase
 
+import com.idrsys.ailis.req.application.dto.request.patient.PatientBatchLookupKey
 import com.idrsys.ailis.req.application.dto.request.patient.PatientDocumentSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientHstSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
+import com.idrsys.ailis.req.application.dto.response.PatientBatchLookupResult
 import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
 import com.idrsys.ailis.req.application.dto.response.PatientDocumentStatusResponse
 import com.idrsys.ailis.req.application.dto.response.PatientHstListResponse
@@ -25,4 +27,6 @@ interface PatientUseCase {
     suspend fun getPatientHstPage(searchParam: PatientHstSearchParam, pageable: Pageable): Page<PatientHstListResponse>
 
     suspend fun getTestRequestExcelList(searchParam: PatientSearchParam, auth: AuthenticationAdmin): List<TestRequestExcelResponse>
+
+    suspend fun batchLookupPatients(keys: List<PatientBatchLookupKey>): List<PatientBatchLookupResult>
 }

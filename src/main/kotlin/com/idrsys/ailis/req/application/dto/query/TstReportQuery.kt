@@ -3,6 +3,11 @@ package com.idrsys.ailis.req.application.dto.query
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+data class TstSubRstInfo(
+    val tstSubCd: String,
+    val tstRst: String?
+)
+
 data class TstReportInfo(
     val tstReportId: String,
     val tstReqDt: LocalDate,

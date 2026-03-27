@@ -1,9 +1,11 @@
 package com.idrsys.ailis.req.adapter.web
 
+import com.idrsys.ailis.req.application.dto.request.patient.PatientBatchLookupKey
 import com.idrsys.ailis.req.application.dto.request.patient.PatientDocumentSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientFileGroupUpdateCommand
 import com.idrsys.ailis.req.application.dto.request.patient.PatientSearchParam
 import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
+import com.idrsys.ailis.req.application.dto.response.PatientBatchLookupResult
 import com.idrsys.ailis.req.application.dto.response.PatientDetailResponse
 import com.idrsys.ailis.req.application.dto.response.PatientDocumentStatusResponse
 import com.idrsys.ailis.req.application.dto.response.PatientFileGroupUpdateResponse
@@ -21,6 +23,7 @@ import org.springframework.data.web.PageableDefault
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -78,6 +81,14 @@ class PatientController(
     ): PatientFileGroupUpdateResponse {
         val updatedPatientId = patientUseCase.updatePatientFileGroup(patientId, command.fileGroupId, auth.adminId)
         return PatientFileGroupUpdateResponse(updatedPatientId)
+    }
+
+    @PostMapping("/batch-lookup")
+    @Operation(summary = "batchLookupPatients", description = "일괄 업로드용 수진자 조회")
+    suspend fun batchLookupPatients(
+        @RequestBody keys: List<PatientBatchLookupKey>
+    ): List<PatientBatchLookupResult> {
+        return patientUseCase.batchLookupPatients(keys)
     }
 
     @GetMapping("/document-status")

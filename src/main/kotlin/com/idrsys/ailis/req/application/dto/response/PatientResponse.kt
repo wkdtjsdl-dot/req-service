@@ -112,3 +112,10 @@ data class PatientDocumentFileDto(
     val addInfoCd: String             // 파일유형코드 (동의서, 의뢰서)
 )
 
+data class PatientBatchLookupResult(
+    val tstReqDt: LocalDate,
+    val tstReqNo: Long,
+    val patientId: String,
+    val atchFileGrupId: String?
+)
+

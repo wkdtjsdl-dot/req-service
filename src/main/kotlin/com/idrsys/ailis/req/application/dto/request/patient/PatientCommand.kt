@@ -33,3 +33,8 @@ data class PatientUpdateCommand(
 data class PatientFileGroupUpdateCommand(
     val fileGroupId: String?
 )
+
+data class PatientBatchLookupKey(
+    val tstReqDt: java.time.LocalDate,
+    val tstReqNo: Long
+)

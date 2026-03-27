@@ -1,0 +1,108 @@
+package com.idrsys.ailis.req.adapter.web
+
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
+import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingReleaseRequest
+import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingReleaseResponse
+import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingRequest
+import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingResponse
+import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
+import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
+import com.idrsys.ailis.req.application.usecase.TstItemUseCase
+import com.idrsys.ailis.req.application.dto.request.tstReport.TstItemStatusPatchCommand
+import com.idrsys.ailis.req.application.dto.request.tstReport.TstItemTatPatchCommand
+import com.idrsys.ailis.req.application.dto.response.TstItemStatusResponse
+import com.idrsys.ailis.req.shared.util.parseTstReqDtNo
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.tags.Tag
+import kotlinx.coroutines.flow.Flow
+import org.springdoc.core.annotations.ParameterObject
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
+
+@RestController
+@RequestMapping("/api/inner/rbs/tst-items")
+@Tag(name = "TstItemInnerController", description = "검사항목 Inner API Controller (for sales-service)")
+class TstItemInnerController(
+    private val tstItemUseCase: TstItemUseCase
+) {
+
+    @Operation(summary = "미청구 수요 집계 조회 (Inner API for sales-service)")
+    @GetMapping("/unbilled-demands")
+    suspend fun getUnbilledDemandSummary(
+        @ParameterObject searchParam: UnbilledDemandSearchParam
+    ): Flow<UnbilledDemandSummary> {
+        return tstItemUseCase.getUnbilledDemandSummary(searchParam)
+    }
+
+    @Operation(summary = "청구 대상 의뢰내역 조회 (Inner API for sales-service)")
+    @GetMapping("/billing-requests")
+    fun getBillingRequests(
+        @ParameterObject searchParam: BillingRequestSearchParam
+    ): Flow<BillingRequestDetail> {
+        return tstItemUseCase.getBillingRequests(searchParam)
+    }
+
+    @Operation(summary = "검사항목 마감 처리 (Inner API for sales-service)")
+    @PostMapping("/closing")
+    suspend fun updateClosingInfo(
+        @RequestBody request: TstItemClosingRequest,
+        @RequestHeader("X-Closing-User") closingUser: String
+    ): TstItemClosingResponse {
+        return tstItemUseCase.updateClosingInfo(request, closingUser)
+    }
+
+    @Operation(summary = "검사항목 마감 해제 (Inner API for sales-service)")
+    @PostMapping("/closing/release")
+    suspend fun releaseClosingInfo(
+        @RequestBody request: TstItemClosingReleaseRequest,
+        @RequestHeader("X-Updater") updater: String
+    ): TstItemClosingReleaseResponse {
+        return tstItemUseCase.releaseClosingInfo(request, updater)
+    }
+
+    @Operation(summary = "검사항목 의뢰상태 조회 (Inner API for ex-gateway LIMS)")
+    @GetMapping("/{tstReqDtNo}/{tstCd}/status")
+    suspend fun getTstItemStatus(
+        @PathVariable tstReqDtNo: String,
+        @PathVariable tstCd: String
+    ): TstItemStatusResponse {
+        val (tstReqDt, tstReqNo) = parseTstReqDtNo(tstReqDtNo)
+        val statusCd = tstItemUseCase.getTstItemStatus(tstReqDt, tstReqNo, tstCd)
+        return TstItemStatusResponse(tstReqStatCd = statusCd)
+    }
+
+    @Operation(summary = "검사항목 의뢰상태 변경 (Inner API for ex-gateway LIMS)")
+    @PatchMapping("/{tstReqDtNo}/{tstCd}/status")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    suspend fun updateTstItemStatus(
+        @PathVariable tstReqDtNo: String,
+        @PathVariable tstCd: String,
+        @RequestBody command: TstItemStatusPatchCommand
+    ) {
+        val (tstReqDt, tstReqNo) = parseTstReqDtNo(tstReqDtNo)
+        tstItemUseCase.updateTstItemStatus(tstReqDt, tstReqNo, tstCd, command.statusCd, command.updater)
+    }
+
+    @Operation(summary = "검사항목 tat 변경 (Inner API for ex-gateway LIMS)")
+    @PatchMapping("/{tstReqDtNo}/{tstCd}/tat")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    suspend fun updateTstItemTat(
+        @PathVariable tstReqDtNo: String,
+        @PathVariable tstCd: String,
+        @RequestBody command: TstItemTatPatchCommand
+    ) {
+        val (tstReqDt, tstReqNo) = parseTstReqDtNo(tstReqDtNo)
+        tstItemUseCase.updateTstItemTat(tstReqDt, tstReqNo, tstCd, command.tat, command.updater)
+    }
+
+}

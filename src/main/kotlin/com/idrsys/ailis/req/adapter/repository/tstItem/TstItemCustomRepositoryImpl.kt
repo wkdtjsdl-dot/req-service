@@ -1,0 +1,1149 @@
+package com.idrsys.ailis.req.adapter.repository.tstItem
+
+import com.idrsys.ailis.req.adapter.persistence.mapper.*
+import com.idrsys.ailis.req.adapter.persistence.mapper.toBillingRequestDetail
+import com.idrsys.ailis.req.adapter.persistence.mapper.toBtsItemSimpleResponse
+import com.idrsys.ailis.req.adapter.persistence.mapper.toStandardChargeInfo
+import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemInfo
+import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemListInfo
+import com.idrsys.ailis.req.adapter.persistence.mapper.toUnbilledDemandSummary
+import com.idrsys.ailis.req.adapter.persistence.mapper.toUnbilledTstItemWithStndCharge
+import com.idrsys.ailis.req.application.dto.query.*
+import com.idrsys.ailis.req.application.dto.query.CustomerChargeInfo
+import com.idrsys.ailis.req.application.dto.query.StandardChargeInfo
+import com.idrsys.ailis.req.application.dto.request.btsItem.BtsItemSearchParam
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
+import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
+import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
+import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
+import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
+import com.idrsys.ailis.req.application.dto.response.BtsItemSimpleResponse
+import com.idrsys.ailis.req.application.required.external.SalesServicePort
+import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
+import com.idrsys.ailis.req.domain.model.TstItem
+import com.idrsys.ailis.req.generated.jooq.tables.BbsSpcm.BBS_SPCM
+import com.idrsys.ailis.req.generated.jooq.tables.BtsItem.BTS_ITEM
+import com.idrsys.ailis.req.generated.jooq.tables.RbsPatient.RBS_PATIENT
+import com.idrsys.ailis.req.generated.jooq.tables.BtsStndCharge.BTS_STND_CHARGE
+import com.idrsys.ailis.req.generated.jooq.tables.RbsTstItem.RBS_TST_ITEM
+import com.idrsys.ailis.req.generated.jooq.tables.RbsAmtChg.RBS_AMT_CHG
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.reactive.asFlow
+import kotlinx.coroutines.reactor.awaitSingle
+import kotlinx.coroutines.reactor.awaitSingleOrNull
+import org.jooq.Condition
+import org.jooq.DSLContext
+import org.jooq.impl.DSL
+import org.jooq.Record
+import org.jooq.Query
+import org.jooq.SelectLimitStep
+import org.springframework.data.domain.Pageable
+import org.springframework.r2dbc.core.DatabaseClient
+import org.springframework.stereotype.Repository
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+@Repository
+class TstItemCustomRepositoryImpl(
+    private val dslContext: DSLContext,
+    private val databaseClient: DatabaseClient,
+    private val salesServicePort: SalesServicePort
+) : TstItemCustomRepository {
+
+    override suspend fun findBtsItemSimpleList(searchParam: BtsItemSearchParam): List<BtsItemSimpleResponse> {
+        var condition: Condition = DSL.trueCondition()
+
+        searchParam.useYn?.let {
+            condition = condition.and(BTS_ITEM.USE_YN.eq(it))
+        }
+        searchParam.tstCd?.takeIf { it.isNotBlank() }?.let {
+            condition = condition.and(BTS_ITEM.TST_CD.likeIgnoreCase("%$it%"))
+        }
+        searchParam.tstNm?.takeIf { it.isNotBlank() }?.let {
+            condition = condition.and(BTS_ITEM.TST_NM.likeIgnoreCase("%$it%"))
+        }
+
+        val query = dslContext.select(
+            BTS_ITEM.TST_CD,
+            BTS_ITEM.TST_NM
+        )
+            .from(BTS_ITEM)
+            .where(condition)
+            .orderBy(BTS_ITEM.TST_CD.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toBtsItemSimpleResponse() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
+    override suspend fun findTstItemsByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): List<TstItemInfo> {
+        val query = dslContext.select(
+            RBS_TST_ITEM.asterisk(),
+            BTS_ITEM.TST_NM.`as`("tst_nm"),
+            BBS_SPCM.SPCM_NM.`as`("spcm_nm")
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(BBS_SPCM).on(RBS_TST_ITEM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .orderBy(RBS_TST_ITEM.TST_CD.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemInfo() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
+    override suspend fun countTstItems(searchParam: TstItemSearchParam): Long {
+        val conditions = buildConditions(searchParam)
+
+        val query = dslContext.selectCount()
+            .from(RBS_TST_ITEM)
+            .innerJoin(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftOuterJoin(RBS_AMT_CHG).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_AMT_CHG.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_AMT_CHG.TST_REQ_NO))
+                    .and(RBS_TST_ITEM.TST_CD.eq(RBS_AMT_CHG.TST_CD))
+            )
+            .where(conditions)
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.get(0, java.lang.Long::class.java)!!.toLong() }
+            .one()
+            .awaitSingle()
+    }
+
+    override suspend fun findTstItems(
+        searchParam: TstItemSearchParam,
+        pageable: Pageable
+    ): List<TstItemListInfo> {
+        val conditions = buildConditions(searchParam)
+
+        val query = dslContext.select(
+            RBS_TST_ITEM.TST_ITEM_ID,
+            RBS_TST_ITEM.TST_REQ_DIV_CD.`as`("req_div_cd"),
+            RBS_TST_ITEM.TST_REQ_STAT_CD.`as`("req_stat_cd"),
+            RBS_TST_ITEM.TST_REQ_DT,
+            RBS_TST_ITEM.TST_REQ_NO,
+            RBS_PATIENT.CUST_CD,
+            RBS_PATIENT.DIRECT_ACCT_CD,
+            RBS_PATIENT.PAT_NM,
+            RBS_PATIENT.PAT_BDAY,
+            RBS_PATIENT.HOSP_CHART_NO,
+            RBS_TST_ITEM.SPCM_CD,
+            BBS_SPCM.SPCM_NM.`as`("spcm_nm"),
+            RBS_TST_ITEM.TST_CD,
+            BTS_ITEM.TST_NM,
+            RBS_TST_ITEM.STND_PRICE,
+            RBS_TST_ITEM.DEMAND_CHARGE,
+            RBS_TST_ITEM.SUPVAL,
+            RBS_TST_ITEM.ADDTAX,
+            RBS_AMT_CHG.AFTER_CHANGE_PRICE.`as`("changed_price"),
+            RBS_TST_ITEM.CHARGE_CHANGE_CD,
+            RBS_PATIENT.MEMO,
+            RBS_AMT_CHG.APPR_LVL_CD.`as`("appr_step"),
+            RBS_AMT_CHG.APPR_SUBMS_DTIME.`as`("appr_dtime"),
+            RBS_AMT_CHG.LAST_APPR_STAT_CD.`as`("appr_stat_cd"),
+            RBS_TST_ITEM.CREATOR,
+            RBS_TST_ITEM.CREATE_DTIME
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(BBS_SPCM).on(RBS_TST_ITEM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
+            .leftOuterJoin(RBS_AMT_CHG).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_AMT_CHG.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_AMT_CHG.TST_REQ_NO))
+                    .and(RBS_TST_ITEM.TST_CD.eq(RBS_AMT_CHG.TST_CD))
+            )
+            .where(conditions)
+            .orderBy(
+                RBS_TST_ITEM.TST_REQ_DT.desc(),
+                RBS_TST_ITEM.TST_REQ_NO.desc(),
+                RBS_TST_ITEM.TST_CD.asc()
+            )
+            .let { applyPaging(it, pageable) }
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemListInfo() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
+    override suspend fun deleteByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): Int {
+        val query = dslContext.deleteFrom(RBS_TST_ITEM)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
+    override suspend fun deleteByTstReqDtAndTstReqNoAndTstCd(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String
+    ): Int {
+        val query = dslContext.deleteFrom(RBS_TST_ITEM)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
+    override suspend fun deleteByTstReqDtAndTstReqNoAndTstCds(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCds: List<String>
+    ): Int {
+        // Handle empty list edge case
+        if (tstCds.isEmpty()) {
+            return 0
+        }
+
+        val query = dslContext.deleteFrom(RBS_TST_ITEM)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.`in`(tstCds))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
+    private fun buildConditions(searchParam: TstItemSearchParam): List<Condition> {
+        val conds = mutableListOf<Condition>()
+
+        // 0. 의뢰일자, 의뢰번호 정확히 일치 (우선 적용)
+        searchParam.tstReqDt?.takeIf { it.isNotBlank() }?.let {
+            val reqDt = LocalDate.parse(it)
+            conds += RBS_TST_ITEM.TST_REQ_DT.eq(reqDt)
+        }
+        searchParam.tstReqNo?.let {
+            conds += RBS_TST_ITEM.TST_REQ_NO.eq(it)
+        }
+
+        // 1. 의뢰일자 범위
+        searchParam.startTstReqDt?.takeIf { it.isNotBlank() }?.let {
+            val startDate = LocalDate.parse(it)
+            conds += RBS_TST_ITEM.TST_REQ_DT.ge(startDate)
+        }
+        searchParam.endTstReqDt?.takeIf { it.isNotBlank() }?.let {
+            val endDate = LocalDate.parse(it)
+            conds += RBS_TST_ITEM.TST_REQ_DT.le(endDate)
+        }
+
+        // 2. 등록일자 범위 (RBS_AMT_CHG.CREATE_DTIME)
+        searchParam.startCreateDt?.takeIf { it.isNotBlank() }?.let {
+            val startDateTime = LocalDate.parse(it).atStartOfDay()
+            conds += RBS_AMT_CHG.CREATE_DTIME.ge(startDateTime)
+        }
+        searchParam.endCreateDt?.takeIf { it.isNotBlank() }?.let {
+            val endDateTime = LocalDate.parse(it).atTime(23, 59, 59, 999999999)
+            conds += RBS_AMT_CHG.CREATE_DTIME.lessOrEqual(endDateTime)
+        }
+
+        // 3. 의뢰번호 범위
+        searchParam.startTstReqNo?.let {
+            conds += RBS_TST_ITEM.TST_REQ_NO.ge(it)
+        }
+        searchParam.endTstReqNo?.let {
+            conds += RBS_TST_ITEM.TST_REQ_NO.le(it)
+        }
+
+        // 4. 고객코드 (재위탁거래처)
+        searchParam.custCd?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_PATIENT.CUST_CD.eq(it)
+        }
+        if (searchParam.custCds.isNotEmpty()) {
+            conds += RBS_PATIENT.CUST_CD.`in`(searchParam.custCds)
+        }
+
+        // 5. 직접거래처코드
+        searchParam.directAcctCd?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_PATIENT.DIRECT_ACCT_CD.eq(it)
+        }
+        if (searchParam.directAcctCds.isNotEmpty()) {
+            conds += RBS_PATIENT.DIRECT_ACCT_CD.`in`(searchParam.directAcctCds)
+        }
+
+        // 6. 등록자
+        searchParam.creator?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_AMT_CHG.CREATOR.eq(it)
+        }
+        if (searchParam.creators.isNotEmpty()) {
+            conds += RBS_AMT_CHG.CREATOR.`in`(searchParam.creators)
+        }
+
+        // 7. 수진자명 (like)
+        searchParam.patNm?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_PATIENT.PAT_NM.likeIgnoreCase("%$it%")
+        }
+
+        // 7-1. 차트번호 (like)
+        searchParam.hospChartNo?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_PATIENT.HOSP_CHART_NO.likeIgnoreCase("%$it%")
+        }
+
+        // 8. 구분 (의뢰구분코드)
+        searchParam.reqDivCd?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_TST_ITEM.TST_REQ_DIV_CD.eq(it)
+        }
+
+        // 9. 변경사유코드
+        searchParam.chargeChangeCd?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_TST_ITEM.CHARGE_CHANGE_CD.eq(it)
+        }
+
+        // 10. 승인단계
+        searchParam.apprStep?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_AMT_CHG.APPR_LVL_CD.eq(it)
+        }
+
+        return conds
+    }
+
+    private fun applyPaging(
+        q: SelectLimitStep<out Record>,
+        pageable: Pageable
+    ): Query {
+        return if (pageable.isUnpaged) {
+            q
+        } else {
+            q.limit(pageable.pageSize).offset(pageable.offset)
+        }
+    }
+
+    override suspend fun findTstItemsByIds(ids: List<String>): List<TstItemInfo> {
+        if (ids.isEmpty()) {
+            return emptyList()
+        }
+
+        val query = dslContext.select(
+            RBS_TST_ITEM.asterisk(),
+            BTS_ITEM.TST_NM.`as`("tst_nm"),
+            BBS_SPCM.SPCM_NM.`as`("spcm_nm")
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(BBS_SPCM).on(RBS_TST_ITEM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
+            .where(RBS_TST_ITEM.TST_ITEM_ID.`in`(ids))
+            .orderBy(RBS_TST_ITEM.TST_REQ_DT.asc(), RBS_TST_ITEM.TST_REQ_NO.asc(), RBS_TST_ITEM.TST_CD.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemInfo() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
+    override suspend fun findTstItemsByTstReqDtAndTstReqNoPairs(tstReqDtAndTstReqNoPairs: List<Pair<LocalDate, Long>>): List<TstItemInfo> {
+        if (tstReqDtAndTstReqNoPairs.isEmpty()) {
+            return emptyList()
+        }
+
+        val conditions = tstReqDtAndTstReqNoPairs.map { (dt, no) ->
+            RBS_TST_ITEM.TST_REQ_DT.eq(dt).and(RBS_TST_ITEM.TST_REQ_NO.eq(no))
+        }
+
+        val query = dslContext.select(
+            RBS_TST_ITEM.asterisk(),
+            BTS_ITEM.TST_NM.`as`("tst_nm"),
+            BBS_SPCM.SPCM_NM.`as`("spcm_nm")
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(BBS_SPCM).on(RBS_TST_ITEM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
+            .where(DSL.or(conditions))
+            .orderBy(RBS_TST_ITEM.TST_REQ_DT.asc(), RBS_TST_ITEM.TST_REQ_NO.asc(), RBS_TST_ITEM.TST_CD.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemInfo() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
+    // --- Unbilled Demand (Inner API) ---
+    override fun findUnbilledDemandSummary(
+        searchParam: UnbilledDemandSearchParam
+    ): Flow<UnbilledDemandSummary> {
+        val conditions = buildUnbilledDemandConditions(searchParam)
+
+        val query = dslContext.select(
+            RBS_PATIENT.DIRECT_ACCT_CD.`as`("direct_acct_cd"),
+            DSL.sum(RBS_TST_ITEM.STND_PRICE).`as`("stnd_price"),
+            DSL.sum(RBS_TST_ITEM.SUPVAL).`as`("supval"),
+            DSL.sum(RBS_TST_ITEM.ADDTAX).`as`("addtax"),
+            DSL.sum(RBS_TST_ITEM.DEMAND_CHARGE).`as`("demand_charge"),
+            DSL.count().`as`("request_count")
+        )
+            .from(RBS_TST_ITEM)
+            .join(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .where(conditions)
+            .groupBy(RBS_PATIENT.DIRECT_ACCT_CD)
+            .orderBy(RBS_PATIENT.DIRECT_ACCT_CD.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .fetch()
+            .all()
+            .map { row -> row.toUnbilledDemandSummary() }
+            .asFlow()
+    }
+
+    private fun buildUnbilledDemandConditions(
+        searchParam: UnbilledDemandSearchParam
+    ): List<Condition> {
+        val conditions = mutableListOf<Condition>()
+
+        // Unbilled condition: closingCd = "CLCD_N"
+        conditions.add(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_N"))
+
+        // Date range filter
+        conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.startDt, searchParam.endDt))
+
+        // Customer code filter (optional)
+        searchParam.directAcctCds?.takeIf { it.isNotEmpty() }?.let {
+            conditions.add(RBS_PATIENT.DIRECT_ACCT_CD.`in`(it))
+        }
+
+        return conditions
+    }
+
+
+    // tstItem + 수가 조회 (기준수가 + 고객수가 적용)
+    override suspend fun fetchAndApplyCharges(tstItems: List<TstItem>, custCd: String, tstReqDt: LocalDate) {
+        if (tstItems.isEmpty()) return
+
+        // Step 1: tstCds distinct
+        val tstCds = tstItems.map { it.tstCd }.distinct()
+
+        // Step 2: ALWAYS fetch standard charges (for stnd_price and insure_price)
+        val standardChargeMap = fetchActiveCharges(tstCds)
+
+        // Step 3: Conditionally fetch customer charges (for override)
+        val customerChargeMap = fetchCustomerCharges(custCd, tstCds, tstReqDt)
+
+        // Step 4: Apply charges in two steps
+        tstItems.forEach { tstItem ->
+            val standardCharge = standardChargeMap[tstItem.tstCd]
+
+            // First: Apply standard charge (base values)
+            if (standardCharge != null) {
+                applyStandardCharge(tstItem, standardCharge)
+
+                // Second: Override with customer charge if exists
+                val customerCharge = customerChargeMap[tstItem.tstCd]
+                if (customerCharge != null) {
+                    applyCustomerChargeOverride(tstItem, customerCharge)
+                }
+            }
+            // If no standard charge found, skip (retain initial values)
+        }
+    }
+
+    /**
+     * Returns map of tstCd -> StandardChargeInfo 오늘자 유효한 수가.
+     * WHERE apply_end_dt >= now() AND apply_start_dt <= now()
+     * 여러 개 검색 된다면 최신값 group by.
+     */
+    private suspend fun fetchActiveCharges(tstCds: List<String>): Map<String, StandardChargeInfo> {
+        if (tstCds.isEmpty()) return emptyMap()
+
+        val today = LocalDate.now()
+
+        val query = dslContext.select(
+            BTS_STND_CHARGE.TST_CD,
+            BTS_STND_CHARGE.STND_PRICE, // 기준수가
+            BTS_STND_CHARGE.INSURE_PRICE, // 보험수가
+            BTS_STND_CHARGE.SUPVAL, // 공급가액
+            BTS_STND_CHARGE.ADDTAX // 부가세
+        )
+            .from(BTS_STND_CHARGE)
+            .where(BTS_STND_CHARGE.TST_CD.`in`(tstCds))
+            .and(BTS_STND_CHARGE.APPLY_START_DT.lessOrEqual(today))
+            .and(BTS_STND_CHARGE.APPLY_END_DT.greaterOrEqual(today))
+            .orderBy(
+                BTS_STND_CHARGE.TST_CD.asc(),
+                BTS_STND_CHARGE.APPLY_START_DT.desc(),
+                BTS_STND_CHARGE.APPLY_END_DT.desc()
+            )
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        val allCharges = sql
+            .map { row, _ -> row.toStandardChargeInfo() }
+            .all()
+            .asFlow()
+            .toList()
+
+        // Group by tstCd, take first (most recent) for each
+        return allCharges
+            .groupBy { it.tstCd }
+            .mapValues { (_, charges) -> charges.first() }
+    }
+
+    /**
+     * Query customer charges via sales-service
+     */
+    private suspend fun fetchCustomerCharges(
+        custCd: String,
+        tstCds: List<String>,
+        tstReqDt: LocalDate
+    ): Map<String, CustomerChargeInfo> {
+        if (tstCds.isEmpty()) return emptyMap()
+
+        val custCharges = try {
+            salesServicePort.getCustCharges(
+                custCds = listOf(custCd),
+                tstCds = tstCds,
+                startDt = tstReqDt,
+                endDt = tstReqDt
+            ) ?: emptyList()
+        } catch (e: Exception) {
+            // If sales-service is unavailable, continue with standard charges only
+            emptyList()
+        }
+
+        return custCharges
+            .filter { it.tstCd != null }
+            .associate { charge ->
+                charge.tstCd!! to CustomerChargeInfo(
+                    custCd = charge.custCd,
+                    tstCd = charge.tstCd,
+                    crcyCd = charge.crcyCd ?: "",
+                    specialCharge = charge.specialCharge?.toBigDecimal() ?: java.math.BigDecimal.ZERO,
+                    supval = charge.supval?.toBigDecimal() ?: java.math.BigDecimal.ZERO,
+                    addtax = charge.addtax?.toBigDecimal() ?: java.math.BigDecimal.ZERO
+                )
+            }
+    }
+
+    /**
+     * Apply standard charge to TstItem (base values)
+     */
+    private fun applyStandardCharge(tstItem: TstItem, charge: StandardChargeInfo) {
+        tstItem.applyCharges(
+            stndPrice = charge.stndPrice,
+            insurePrice = charge.insurePrice,
+            crcyCd = "CRCY_KRW", // Standard charge is always KRW
+            demandCharge = charge.stndPrice, // demand_charge = stnd_price for standard
+            supval = charge.supval,
+            addtax = charge.addtax
+        )
+    }
+
+    /**
+     * Override specific fields with customer charge
+     */
+    private fun applyCustomerChargeOverride(tstItem: TstItem, charge: CustomerChargeInfo) {
+        tstItem.applyCustomerChargeOverride(
+            crcyCd = charge.crcyCd,
+            demandCharge = charge.specialCharge,
+            supval = charge.supval,
+            addtax = charge.addtax
+        )
+    }
+
+    // --- Billing Request (Inner API) ---
+    override fun findBillingRequests(
+        searchParam: BillingRequestSearchParam
+    ): Flow<BillingRequestDetail> {
+        val conditions = buildBillingRequestConditions(searchParam)
+
+        val query = dslContext.select(
+            RBS_TST_ITEM.TST_REQ_DT,
+            RBS_TST_ITEM.TST_REQ_NO,
+            RBS_PATIENT.CUST_CD,
+            RBS_PATIENT.PAT_NM,
+            RBS_PATIENT.HOSP_CHART_NO,
+            BTS_ITEM.TST_MEDIUM_CATE_CD,
+            RBS_TST_ITEM.TST_CD,
+            BTS_ITEM.TST_NM,
+            RBS_TST_ITEM.STND_PRICE,
+            RBS_TST_ITEM.SUPVAL,
+            RBS_TST_ITEM.ADDTAX,
+            RBS_TST_ITEM.DEMAND_CHARGE,
+            RBS_TST_ITEM.CRCY_CD,
+            RBS_TST_ITEM.EXRT_PRICE,
+            RBS_TST_ITEM.CLOSING_CD,
+            RBS_TST_ITEM.CLOSING_SUPVAL,
+            RBS_TST_ITEM.CLOSING_ADDTAX,
+            RBS_TST_ITEM.CLOSING_DEMAND_CHARGE.`as`("closing_special_charge"),
+            RBS_TST_ITEM.CREATOR,
+            RBS_TST_ITEM.CREATE_DTIME,
+            RBS_TST_ITEM.CLOSING_MEMO
+        )
+            .from(RBS_TST_ITEM)
+            .join(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .join(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .where(conditions)
+            .orderBy(
+                RBS_TST_ITEM.TST_REQ_DT.desc(),
+                RBS_TST_ITEM.TST_REQ_NO.desc(),
+                RBS_TST_ITEM.TST_CD.asc()
+            )
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .fetch()
+            .all()
+            .map { row -> row.toBillingRequestDetail() }
+            .asFlow()
+    }
+
+    private fun buildBillingRequestConditions(
+        searchParam: BillingRequestSearchParam
+    ): List<Condition> {
+        val conditions = mutableListOf<Condition>()
+
+        // Direct account code filter (required)
+        conditions.add(RBS_PATIENT.DIRECT_ACCT_CD.eq(searchParam.directAcctCd))
+
+        // Date range filter
+        conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.startDt, searchParam.endDt))
+
+        // Closing code filter (optional)
+        searchParam.closingCd?.takeIf { it.isNotBlank() }?.let {
+            conditions.add(RBS_TST_ITEM.CLOSING_CD.eq(it))
+        }
+
+        return conditions
+    }
+
+    // --- Billing Recalculation ---
+    override suspend fun findUnbilledTstItemsWithStndCharge(
+        custCd: String?,
+        directAcctCd: String?,
+        startDt: LocalDate,
+        endDt: LocalDate
+    ): List<UnbilledTstItemWithStndCharge> {
+        val conditions = mutableListOf<Condition>()
+
+        // 미청구 조건
+        conditions.add(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_N"))
+
+        // 날짜 범위
+        conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
+
+        // 의뢰구분이 "정상" 인 의뢰내역이 대상
+        conditions.add(RBS_TST_ITEM.TST_REQ_DIV_CD.eq("RQDV_NR"))
+
+        // 의뢰상태가 "취소" 인 의뢰내역은 대상에서 제외
+        conditions.add(RBS_TST_ITEM.TST_REQ_STAT_CD.ne("RQST_C"))
+
+        // 거래처코드 (선택)
+        custCd?.takeIf { it.isNotBlank() }?.let {
+            conditions.add(RBS_PATIENT.CUST_CD.eq(it))
+        }
+
+        // 직접거래처코드 (선택)
+        directAcctCd?.takeIf { it.isNotBlank() }?.let {
+            conditions.add(RBS_PATIENT.DIRECT_ACCT_CD.eq(it))
+        }
+
+        val query = dslContext.select(
+            RBS_TST_ITEM.TST_ITEM_ID,
+            RBS_TST_ITEM.TST_REQ_DT,
+            RBS_TST_ITEM.TST_REQ_NO,
+            RBS_TST_ITEM.TST_CD,
+            RBS_PATIENT.CUST_CD,
+            RBS_PATIENT.DIRECT_ACCT_CD,
+            RBS_TST_ITEM.CRCY_CD,
+            RBS_TST_ITEM.STND_PRICE.`as`("current_stnd_price"),
+            RBS_TST_ITEM.SUPVAL.`as`("current_supval"),
+            RBS_TST_ITEM.ADDTAX.`as`("current_addtax"),
+            RBS_TST_ITEM.DEMAND_CHARGE.`as`("current_demand_charge"),
+            BTS_STND_CHARGE.STND_PRICE.`as`("stnd_charge_stnd_price"),
+            BTS_STND_CHARGE.SUPVAL.`as`("stnd_charge_supval"),
+            BTS_STND_CHARGE.ADDTAX.`as`("stnd_charge_addtax")
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .leftOuterJoin(BTS_STND_CHARGE).on(
+                RBS_TST_ITEM.TST_CD.eq(BTS_STND_CHARGE.TST_CD)
+                    .and(RBS_TST_ITEM.TST_REQ_DT.between(
+                        BTS_STND_CHARGE.APPLY_START_DT,
+                        BTS_STND_CHARGE.APPLY_END_DT
+                    ))
+            )
+            .where(conditions)
+            .orderBy(RBS_TST_ITEM.TST_REQ_DT.asc(), RBS_TST_ITEM.TST_REQ_NO.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toUnbilledTstItemWithStndCharge() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
+    override suspend fun bulkUpdateCharges(
+        updates: List<TstItemChargeUpdate>,
+        updater: String
+    ): Int {
+        if (updates.isEmpty()) return 0
+
+        var totalUpdated = 0
+        val now = LocalDateTime.now()
+
+        for (update in updates) {
+            val query = dslContext.update(RBS_TST_ITEM)
+                .set(RBS_TST_ITEM.STND_PRICE, update.stndPrice)
+                .set(RBS_TST_ITEM.SUPVAL, update.supval)
+                .set(RBS_TST_ITEM.ADDTAX, update.addtax)
+                .set(RBS_TST_ITEM.CRCY_CD, update.crcyCd)
+                .set(RBS_TST_ITEM.DEMAND_CHARGE, update.demandCharge)
+                .set(RBS_TST_ITEM.UPDATER, updater)
+                .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+                .where(RBS_TST_ITEM.TST_ITEM_ID.eq(update.tstItemId))
+
+            var sql = databaseClient.sql(query.sql)
+            query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+            totalUpdated += sql.fetch().rowsUpdated().awaitSingle().toInt()
+        }
+
+        return totalUpdated
+    }
+
+    // --- TstItem Closing (Inner API) ---
+    override suspend fun bulkUpdateClosingInfo(
+        directAcctCd: String,
+        startDt: LocalDate,
+        endDt: LocalDate,
+        exrtId: Long?,
+        stndExrt: BigDecimal?,
+        closingMemo: String?,
+        closingUser: String
+    ): Int {
+        val now = LocalDateTime.now()
+        val exchangeRate = stndExrt ?: BigDecimal.ONE
+
+        // Subquery to get tst_item_ids that match the criteria
+        val subquery = dslContext.select(RBS_TST_ITEM.TST_ITEM_ID)
+            .from(RBS_TST_ITEM)
+            .innerJoin(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .where(RBS_PATIENT.DIRECT_ACCT_CD.eq(directAcctCd))
+            .and(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
+            .and(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_N"))
+
+        // Build the update query
+        var updateBuilder = dslContext.update(RBS_TST_ITEM)
+            .set(RBS_TST_ITEM.CLOSING_CD, "CLCD_Y")
+            .set(RBS_TST_ITEM.CLOSING_DTIME, now)
+            .set(RBS_TST_ITEM.CLOSING_SUPVAL, DSL.round(RBS_TST_ITEM.SUPVAL.mul(exchangeRate)).coerce(RBS_TST_ITEM.CLOSING_SUPVAL))
+            .set(RBS_TST_ITEM.CLOSING_ADDTAX, DSL.round(RBS_TST_ITEM.ADDTAX.mul(exchangeRate)).coerce(RBS_TST_ITEM.CLOSING_ADDTAX))
+            .set(RBS_TST_ITEM.CLOSING_DEMAND_CHARGE, DSL.round(RBS_TST_ITEM.DEMAND_CHARGE.mul(exchangeRate)).coerce(RBS_TST_ITEM.CLOSING_DEMAND_CHARGE))
+            .set(RBS_TST_ITEM.EXRT_ID, exrtId)
+            .set(RBS_TST_ITEM.EXRT_PRICE, exchangeRate)
+            .set(RBS_TST_ITEM.CLOSING_USER, closingUser)
+            .set(RBS_TST_ITEM.UPDATER, closingUser)
+            .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+
+        // Set optional fields
+        if (exrtId != null) {
+            updateBuilder = updateBuilder.set(RBS_TST_ITEM.EXRT_ID, exrtId)
+        }
+        if (closingMemo != null) {
+            updateBuilder = updateBuilder.set(RBS_TST_ITEM.CLOSING_MEMO, closingMemo)
+        }
+
+        val query = updateBuilder
+            .where(RBS_TST_ITEM.TST_ITEM_ID.`in`(subquery))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v ->
+            sql = if (v == null) {
+                sql.bindNull(i, Any::class.java)
+            } else {
+                sql.bind(i, v)
+            }
+        }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
+    override suspend fun bulkReleaseClosingInfo(
+        directAcctCd: String,
+        startDt: LocalDate,
+        endDt: LocalDate,
+        updater: String
+    ): Int {
+        val now = LocalDateTime.now()
+
+        // Subquery to get tst_item_ids that match the criteria
+        val subquery = dslContext.select(RBS_TST_ITEM.TST_ITEM_ID)
+            .from(RBS_TST_ITEM)
+            .innerJoin(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .where(RBS_PATIENT.DIRECT_ACCT_CD.eq(directAcctCd))
+            .and(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
+            .and(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_Y"))
+
+        // Build the update query - reset closing fields
+        val query = dslContext.update(RBS_TST_ITEM)
+            .set(RBS_TST_ITEM.CLOSING_CD, "CLCD_N")
+            .setNull(RBS_TST_ITEM.CLOSING_DTIME)
+            .setNull(RBS_TST_ITEM.CLOSING_SUPVAL)
+            .setNull(RBS_TST_ITEM.CLOSING_ADDTAX)
+            .setNull(RBS_TST_ITEM.CLOSING_DEMAND_CHARGE)
+            .setNull(RBS_TST_ITEM.CLOSING_USER)
+            .setNull(RBS_TST_ITEM.EXRT_ID)
+            .setNull(RBS_TST_ITEM.EXRT_PRICE)
+            .setNull(RBS_TST_ITEM.CLOSING_MEMO)
+            .set(RBS_TST_ITEM.UPDATER, updater)
+            .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+            .where(RBS_TST_ITEM.TST_ITEM_ID.`in`(subquery))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v ->
+            sql = if (v == null) {
+                sql.bindNull(i, Any::class.java)
+            } else {
+                sql.bind(i, v)
+            }
+        }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
+    override suspend fun updateForExamTestApproval(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        demandCharge: BigDecimal,
+        supval: BigDecimal,
+        addtax: BigDecimal,
+        updater: String
+    ): Int {
+        val now = LocalDateTime.now()
+
+        val query = dslContext.update(RBS_TST_ITEM)
+            .set(RBS_TST_ITEM.TST_REQ_DIV_CD, "RQDV_NC")  // 시검
+            .set(RBS_TST_ITEM.DEMAND_CHARGE, demandCharge)
+            .set(RBS_TST_ITEM.SUPVAL, supval)
+            .set(RBS_TST_ITEM.ADDTAX, addtax)
+            .set(RBS_TST_ITEM.DEMAND_PRICE_UPDATE_YN, true)
+            .set(RBS_TST_ITEM.DEMAND_PRICE_UPDATE_DTIME, now)
+            .set(RBS_TST_ITEM.UPDATER, updater)
+            .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
+    override suspend fun updateForCancelApproval(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        demandCharge: BigDecimal,
+        supval: BigDecimal,
+        addtax: BigDecimal,
+        updater: String
+    ): Int {
+        val now = LocalDateTime.now()
+
+        val query = dslContext.update(RBS_TST_ITEM)
+            .set(RBS_TST_ITEM.TST_REQ_STAT_CD, "RQST_C")  // 취소
+            .set(RBS_TST_ITEM.DEMAND_CHARGE, demandCharge)
+            .set(RBS_TST_ITEM.SUPVAL, supval)
+            .set(RBS_TST_ITEM.ADDTAX, addtax)
+            .set(RBS_TST_ITEM.DEMAND_PRICE_UPDATE_YN, true)
+            .set(RBS_TST_ITEM.DEMAND_PRICE_UPDATE_DTIME, now)
+            .set(RBS_TST_ITEM.UPDATER, updater)
+            .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
+    // --- LIMS 상태 조회/변경 (Inner API) ---
+
+    override suspend fun findTstItemStatusByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): String? {
+        val query = dslContext.select(RBS_TST_ITEM.TST_REQ_STAT_CD)
+            .from(RBS_TST_ITEM)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.get("tst_req_stat_cd", String::class.java) }
+            .one()
+            .awaitSingleOrNull()
+    }
+
+    override suspend fun updateTstItemStatusByKey(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        statusCd: String,
+        updater: String
+    ): Int {
+        val now = LocalDateTime.now()
+
+        val query = dslContext.update(RBS_TST_ITEM)
+            .set(RBS_TST_ITEM.TST_REQ_STAT_CD, statusCd)
+            .set(RBS_TST_ITEM.UPDATER, updater)
+            .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+    override suspend fun updateTstItemTatByKey(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        tat: LocalDate,
+        updater: String
+    ): Int {
+        val now = LocalDateTime.now()
+
+        val query = dslContext.update(RBS_TST_ITEM)
+            .set(RBS_TST_ITEM.LIMS_TAT_DT, tat)
+            .set(RBS_TST_ITEM.UPDATER, updater)
+            .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
+    override suspend fun findTstItemByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): TstItemInfo? {
+        val query = dslContext.select(
+            RBS_TST_ITEM.asterisk(),
+            BTS_ITEM.TST_NM.`as`("tst_nm"),
+            BBS_SPCM.SPCM_NM.`as`("spcm_nm")
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(BBS_SPCM).on(RBS_TST_ITEM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
+            .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemInfo() }
+            .one()
+            .awaitSingleOrNull()
+    }
+
+    // --- ExternalRequest 조회용 (rbs_tst_item + rbs_patient + bts_item JOIN) ---
+
+    private fun patientJoinSelect() = dslContext.select(
+        RBS_TST_ITEM.TST_ITEM_ID,
+        RBS_TST_ITEM.TST_REQ_DT,
+        RBS_TST_ITEM.TST_REQ_NO,
+        RBS_TST_ITEM.TST_CD,
+        BTS_ITEM.TST_NM.`as`("tst_nm"),
+        RBS_TST_ITEM.CREATE_DTIME,
+        RBS_PATIENT.CUST_CD,
+        RBS_PATIENT.DIRECT_ACCT_CD,
+        RBS_PATIENT.PAT_NM,
+        RBS_PATIENT.PAT_GENDER_CD,
+        RBS_PATIENT.PAT_BDAY,
+        RBS_PATIENT.PAT_AGE,
+        RBS_PATIENT.HOSP_CHART_NO,
+        RBS_PATIENT.MEDI_SBJT_NM,
+        RBS_PATIENT.DR_NM,
+        RBS_PATIENT.SIK_ROOM,
+        RBS_PATIENT.MEMO,
+        RBS_PATIENT.SPCM_TAKE_DT,
+        RBS_PATIENT.SPCM_CNT
+    )
+        .from(RBS_TST_ITEM)
+        .innerJoin(RBS_PATIENT).on(
+            RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+        )
+        .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+
+    override suspend fun findWithPatientByTstCdAndTstReqNo(custCd: String, tstCd: String, tstReqDt: LocalDate, tstReqNo: Long): TstItemWithPatientInfo? {
+        val query = patientJoinSelect()
+            .where(RBS_TST_ITEM.TST_CD.eq(tstCd))
+                .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo)
+                .and(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+                .and(RBS_TST_ITEM.CREATOR.eq(custCd)))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemWithPatientInfo() }
+            .one()
+            .awaitSingleOrNull()
+    }
+
+    override suspend fun findWithPatientByCustCdAndTstCdAndTstReqNo(
+        custCd: String,
+        tstCd: String,
+        tstReqDt: LocalDate,
+        tstReqNo: Long
+    ): TstItemListInfo? {
+        val query = dslContext.select(
+            RBS_TST_ITEM.TST_ITEM_ID,
+            RBS_TST_ITEM.TST_REQ_DIV_CD.`as`("req_div_cd"),
+            RBS_TST_ITEM.TST_REQ_STAT_CD.`as`("req_stat_cd"),
+            RBS_TST_ITEM.TST_REQ_DT,
+            RBS_TST_ITEM.TST_REQ_NO,
+            RBS_PATIENT.CUST_CD,
+            RBS_PATIENT.DIRECT_ACCT_CD,
+            RBS_PATIENT.PAT_NM,
+            RBS_TST_ITEM.TST_CD,
+            BTS_ITEM.TST_NM,
+            RBS_TST_ITEM.STND_PRICE,
+            RBS_TST_ITEM.DEMAND_CHARGE,
+            RBS_TST_ITEM.SUPVAL,
+            RBS_TST_ITEM.ADDTAX,
+            RBS_AMT_CHG.AFTER_CHANGE_PRICE.`as`("changed_price"),
+            RBS_TST_ITEM.CHARGE_CHANGE_CD,
+            RBS_PATIENT.MEMO,
+            RBS_AMT_CHG.APPR_LVL_CD.`as`("appr_step"),
+            RBS_AMT_CHG.APPR_SUBMS_DTIME.`as`("appr_dtime"),
+            RBS_AMT_CHG.LAST_APPR_STAT_CD.`as`("appr_stat_cd"),
+            RBS_TST_ITEM.CREATOR,
+            RBS_TST_ITEM.CREATE_DTIME
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftOuterJoin(RBS_AMT_CHG).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_AMT_CHG.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_AMT_CHG.TST_REQ_NO))
+                    .and(RBS_TST_ITEM.TST_CD.eq(RBS_AMT_CHG.TST_CD))
+            )
+            .where(RBS_PATIENT.CUST_CD.eq(custCd))
+            .and(RBS_TST_ITEM.TST_CD.eq(tstCd))
+            .and(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemListInfo() }
+            .one()
+            .awaitSingleOrNull()
+    }
+
+    override suspend fun findWithPatientByApiSearchParam(searchParam: ApiRequestSearchParam): List<TstItemWithPatientInfo> {
+        val conditions = mutableListOf<Condition>()
+
+        conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.requestDataFrom, searchParam.requestDataTo))
+
+        searchParam.sample?.serial?.takeIf { it.isNotBlank() }?.let { serial ->
+            val processedSerial = if (serial.length > 8) serial.substring(8) else serial
+            runCatching { processedSerial.toLong() }.getOrNull()?.let { no ->
+                conditions.add(RBS_TST_ITEM.TST_REQ_NO.eq(no))
+            }
+        }
+        searchParam.service?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_TST_ITEM.TST_CD.eq(it)) }
+        searchParam.organization?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.CUST_CD.eq(it)) }
+        searchParam.patient?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.HOSP_CHART_NO.eq(it)) }
+        searchParam.patient?.name?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.PAT_NM.likeIgnoreCase("%$it%")) }
+        searchParam.custCd?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.CUST_CD.eq(it)) }
+
+        val query = patientJoinSelect()
+            .where(conditions)
+            .orderBy(RBS_TST_ITEM.TST_REQ_DT.desc(), RBS_TST_ITEM.TST_REQ_NO.desc(), RBS_TST_ITEM.TST_CD.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemWithPatientInfo() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+}

@@ -1,0 +1,95 @@
+package com.idrsys.ailis.req.adapter.web
+
+import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
+import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
+import com.idrsys.ailis.req.application.dto.response.TestRequestExcelResponse
+import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
+import com.idrsys.ailis.req.application.dto.response.TstItemResponse
+import com.idrsys.ailis.req.application.usecase.TstItemUseCase
+import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
+import com.idrsys.reactive.excel.ReactiveExcelWriter
+import com.idrsys.web.annotation.JwtAuthorization
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.Parameter
+import io.swagger.v3.oas.annotations.tags.Tag
+import jakarta.validation.Valid
+import kotlinx.coroutines.flow.Flow
+import org.springdoc.core.annotations.ParameterObject
+import org.springframework.core.io.buffer.DataBuffer
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
+import org.springframework.data.web.PageableDefault
+import org.springframework.http.HttpHeaders
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
+import java.time.LocalDate
+import java.time.LocalDate.now
+import java.time.format.DateTimeFormatter
+
+@RestController
+@RequestMapping("/api/rbs/tst-items")
+@Tag(name = "TstItemController", description = "검사항목 Controller")
+class TstItemController(
+    private val tstItemUseCase: TstItemUseCase,
+    private val excelWriter: ReactiveExcelWriter
+) {
+
+    @GetMapping
+    @Operation(summary = "getTstItemPage", description = "접수 검사목록 조회")
+    suspend fun getTstItemList(
+        @ParameterObject @Parameter(hidden = true) searchParam: TstItemSearchParam,
+        @PageableDefault(page = 0, size = 15) pageable: Pageable
+    ): Page<TstItemListResponse> {
+        return tstItemUseCase.getTstItemPage(searchParam, pageable)
+    }
+
+    @GetMapping("/excel")
+    @Operation(summary = "downloadTstItemExcel", description = "검사의뢰 목록 Excel 다운로드 (검사항목 기준)")
+    suspend fun downloadTstItemExcel(
+        @ParameterObject @Parameter(hidden = true) searchParam: TstItemSearchParam,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
+    ): ResponseEntity<Flow<DataBuffer>> {
+        val data = tstItemUseCase.getTstItemExcelList(searchParam)
+        val filename = "검사의뢰목록_${now().format(DateTimeFormatter.ofPattern("yyyyMMdd"))}.xlsx"
+        val encodedFilename = URLEncoder.encode(filename, StandardCharsets.UTF_8.toString())
+        val excelFlow = excelWriter.generateExcel(data, TestRequestExcelResponse::class, "검사의뢰목록")
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''${encodedFilename}")
+            .header(HttpHeaders.CONTENT_TYPE, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            .header("Access-Control-Expose-Headers", "Content-Disposition")
+            .body(excelFlow)
+    }
+
+    @GetMapping("/{tstReqDt}/{tstReqNo}")
+    @Operation(summary = "getTstItemsByPatient", description = "의뢰일자, 의뢰번호로 검사항목 목록 조회")
+    suspend fun getTstItemsByPatient(
+        @PathVariable tstReqDt: LocalDate,
+        @PathVariable tstReqNo: Long
+    ): List<TstItemResponse> {
+        return tstItemUseCase.getTstItemsByPatient(tstReqDt, tstReqNo)
+    }
+
+    @DeleteMapping("/{tstReqDt}/{tstReqNo}")
+    @Operation(summary = "deleteTstItemsAndSpcmsByTstReqDtAndTstReqNoAndTstCds", description = "의뢰일자, 의뢰번호 검사항목 및 검체 삭제")
+    suspend fun deleteTstItemsAndSpcmsByTstReqDtAndTstReqNoAndTstCds(
+        @PathVariable tstReqDt: LocalDate,
+        @PathVariable tstReqNo: Long,
+        @Valid @RequestBody command: TstItemDeleteCommand,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
+    ) {
+        tstItemUseCase.deleteTstItemsAndSpcmsByTstReqDtAndTstReqNoAndTstCds(
+            tstReqDt = tstReqDt,
+            tstReqNo = tstReqNo,
+            command = command,
+            worker = auth.adminId
+        )
+    }
+
+}

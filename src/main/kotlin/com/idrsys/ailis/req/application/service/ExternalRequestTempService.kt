@@ -1,0 +1,428 @@
+package com.idrsys.ailis.req.application.service
+
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.idrsys.ailis.req.application.dto.payload.SaveExternalRequestWrapper
+import com.idrsys.ailis.req.application.dto.payload.SaveRequestByExternalRequestId
+import com.idrsys.ailis.req.application.dto.query.ExternalRequestListInfo
+import com.idrsys.ailis.req.application.dto.query.TstItemWithPatientInfo
+import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
+import com.idrsys.ailis.req.application.dto.request.linkInfo.ExternalRequestSearchParam
+import com.idrsys.ailis.req.application.dto.request.tstRequest.RefItemSaveCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.SpcmSaveCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstItemSaveCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
+import com.idrsys.ailis.req.application.dto.query.TstReportInfo
+import com.idrsys.ailis.req.application.dto.response.*
+import com.idrsys.ailis.req.application.required.external.BaseServicePort
+import com.idrsys.ailis.req.application.required.external.SalesServicePort
+import com.idrsys.ailis.req.application.required.external.TstServicePort
+import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestCustomRepository
+import com.idrsys.ailis.req.application.required.repository.reqNoMst.ReqNoMstRepository
+import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestHstRepository
+import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestRefCustomRepository
+import com.idrsys.ailis.req.application.required.repository.externalRequest.ExternalRequestRepository
+import com.idrsys.ailis.req.application.required.repository.refItem.RefItemCustomRepository
+import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
+import com.idrsys.ailis.req.application.required.repository.tstReport.TstReportInnerRepository
+import com.idrsys.ailis.req.application.usecase.ExternalRequestTempUseCase
+import com.idrsys.ailis.req.application.usecase.TstRequestUseCase
+import com.idrsys.ailis.req.domain.model.ExternalRequestInfo
+import com.idrsys.ailis.req.domain.model.ExternalRequestInfoHst
+import com.idrsys.ailis.req.shared.mapper.ExternalRequestInfoMapper
+import com.idrsys.web.exception.UserDefinedException
+import io.r2dbc.postgresql.codec.Json
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageImpl
+import org.springframework.data.domain.Pageable
+import org.springframework.http.HttpStatus
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.server.ResponseStatusException
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
+@Service
+class ExternalRequestTempService(
+    private val externalRequestRepository: ExternalRequestRepository,
+    private val externalRequestHstRepository: ExternalRequestHstRepository,
+    private val externalRequestCustomRepository: ExternalRequestCustomRepository,
+    private val externalRequestRefCustomRepository: ExternalRequestRefCustomRepository,
+    private val tstItemCustomRepository: TstItemCustomRepository,
+    private val refItemCustomRepository: RefItemCustomRepository,
+    private val tstReportInnerRepository: TstReportInnerRepository,
+    private val salesServiceClient: SalesServicePort,
+    private val baseServicePort: BaseServicePort,
+    private val reqNoMstRepository: ReqNoMstRepository,
+    private val tstServiceClient: TstServicePort,
+    private val externalRequestInfoMapper: ExternalRequestInfoMapper,
+    private val tstRequestUseCase: TstRequestUseCase,
+    private val om: ObjectMapper
+) : ExternalRequestTempUseCase {
+    override suspend fun getExternalRequestPage(searchParam: ExternalRequestSearchParam, pageable: Pageable): Page<ExternalRequestResponse> {
+        val total = externalRequestCustomRepository.countExternalRequestInfos(searchParam)
+        if (total == 0L) return PageImpl(emptyList(), pageable, 0)
+
+        val externalRequestInfos = externalRequestCustomRepository.findExternalRequestInfos(searchParam, pageable)
+        val enrichedWithCustomer = enrichRequestWithCustomerInfo(externalRequestInfos)
+        val enrichedWithTestItem = enrichRequestWithTestItemInfo(enrichedWithCustomer)
+
+        return PageImpl(
+            enrichedWithTestItem.map(externalRequestInfoMapper::toListResponse),
+            pageable,
+            total
+        )
+    }
+
+    @Transactional
+    override suspend fun saveExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse {
+        val existing = externalRequestCustomRepository.findExternalRequestDetail(
+            externalRequest.requestCommand.custTstCd,
+            externalRequest.requestCommand.custTstReqNo
+        )
+        if (existing != null) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "중복된 의뢰가 있습니다.")
+        }
+
+        val resolvedCommand = if (externalRequest.type == "other") {
+            val tstReqDt = LocalDate.now()
+            val custInfo = salesServiceClient.getCustList(custCds = listOf(externalRequest.requestCommand.custCd))
+                ?.firstOrNull()
+                ?: throw UserDefinedException("CUST_NOT_FOUND", "고객(${externalRequest.requestCommand.custCd})을 찾을 수 없습니다.")
+            val bzoffiCd = custInfo.bzoffiCd
+                ?: throw UserDefinedException("BZOFFI_CD_NOT_FOUND", "고객(${externalRequest.requestCommand.custCd})의 영업소코드를 찾을 수 없습니다.")
+            val dept = baseServicePort.findDepartmentById(bzoffiCd)
+                ?: throw UserDefinedException("DEPT_NOT_FOUND", "부서($bzoffiCd)를 찾을 수 없습니다.")
+            val branchBcd = dept.branchBcd
+                ?: throw UserDefinedException("BRANCH_BCD_NOT_FOUND", "부서($bzoffiCd)의 영업소 3자리 코드를 찾을 수 없습니다.")
+            val tstReqNo = reqNoMstRepository.getNextTstReqNo(tstReqDt, branchBcd)
+            externalRequest.requestCommand.copy(
+                tstReqDt = tstReqDt,
+                tstReqNo = tstReqNo
+            )
+        } else {
+            externalRequest.requestCommand
+        }
+
+        val jsonString = om.writeValueAsString(externalRequest.rawRequest)
+        val rawBodyString = Json.of(jsonString)
+
+        val entityToSave = ExternalRequestInfo.create(
+            resolvedCommand,
+            rawBodyString,
+            externalRequest.userId
+        ).apply { setNew() }
+
+        val savedEntity = externalRequestRepository.save(entityToSave)
+
+        val entityHst = ExternalRequestInfoHst.create(
+            resolvedCommand,
+            rawBodyString
+        )
+
+        externalRequestHstRepository.save(entityHst)
+
+        externalRequest.extensions?.let { extensions ->
+            if (extensions.isNotEmpty()) {
+                externalRequestRefCustomRepository.saveExtensions(
+                    custCd = savedEntity.custCd,
+                    custTstReqNo = savedEntity.custTstReqNo,
+                    extensions = extensions
+                )
+            }
+        }
+
+        return externalRequestInfoMapper.toInfoResponse(savedEntity)
+    }
+
+    @Transactional
+    override suspend fun saveAndRegisterExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse {
+        val savedTemp = saveExternalRequest(externalRequest)
+
+        val registerResult = saveRequestByExternalRequest(
+            SaveRequestByExternalRequestId(apiRequestIds = listOf(savedTemp.apiReqStgId)),
+            externalRequest.userId
+        )
+
+        return registerResult.first()
+    }
+
+    @Transactional
+    override suspend fun saveRequestByExternalRequest(stgIds: SaveRequestByExternalRequestId, adminId: String): List<ExternalRequestResponse> {
+        val stgEntities = externalRequestCustomRepository.findExternalRequestByIds(stgIds.apiRequestIds)
+        if (stgEntities.isEmpty()) {
+            throw ResponseStatusException(HttpStatus.NOT_FOUND, "등록할 데이터를 찾을 수 없습니다.")
+        }
+
+        val results = mutableListOf<ExternalRequestResponse>()
+
+        for (stgEntity in stgEntities) {
+            val extensions = externalRequestRefCustomRepository.findExtensions(stgEntity.custCd, stgEntity.custTstReqNo)
+
+            val rawJson = stgEntity.rawReqBody?.let {
+                if (it is String) om.readTree(it)
+                else om.valueToTree(it)
+            }
+
+            val saveCommand = TstRequestSaveCommand(
+                custCd = stgEntity.custCd,
+                directAcctCd = stgEntity.directAcctCd,
+                tstReqDt = stgEntity.tstReqDt,
+                tstReqNo = stgEntity.tstReqNo % 10000000,
+                tstReqPathCd = "RITP_API",
+                tstReqDivCd = "RQDV_NR",
+                tstReqStatCd = "RQST_S",
+                patNm = stgEntity.patNm,
+                patGenderCd = stgEntity.patGenderCd,
+                patBday = stgEntity.patBday,
+                patAge = stgEntity.patAge,
+                hospChartNo = stgEntity.hospChartNo,
+                memo = stgEntity.memo,
+                reportLanCd = "LG_KO",
+                mediSbjtNm = stgEntity.mediSbjtNm,
+                drNm = stgEntity.drNm,
+                sikRoom = stgEntity.sikRoom,
+                spcmTakeDt = stgEntity.spcmTakeDtime?.toLocalDate(),
+                spcmCnt = rawJson?.at("/sample/count")?.asInt() ?: 1,
+                tstItems = listOf(TstItemSaveCommand(tstCd = stgEntity.tstCd, spcmCd = stgEntity.spcmCd)),
+                specimens = listOf(SpcmSaveCommand(
+                    spcmNo = 1,
+                    spcmCd = stgEntity.spcmCd,
+                    spcmStatCd = "SPCM_ST_S00",
+                    spcmTakeDt = stgEntity.spcmTakeDtime?.toLocalDate()
+                )),
+                refItems = extensions.map { RefItemSaveCommand(refCd = it.refCd, refCont = it.refCont) },
+                hstCd = "HST_C",
+                hstMemo = "연동검사의뢰등록"
+            )
+
+            tstRequestUseCase.saveTstRequest(saveCommand, adminId)
+
+            val now = LocalDateTime.now()
+            externalRequestCustomRepository.updateRegistrationStatus(
+                stgEntity.apiReqStgId!!,
+                now
+            )
+
+            stgEntity.markAsCompleted(now)
+            results.add(externalRequestInfoMapper.toInfoResponse(stgEntity))
+        }
+
+        return results
+    }
+
+    @Transactional
+    override suspend fun updateExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse {
+        val info = externalRequestCustomRepository.findExternalRequestData(
+            externalRequest.userId,
+            externalRequest.requestCommand.custTstCd,
+            externalRequest.requestCommand.custTstReqNo
+        ) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "수정 대상 의뢰를 찾을 수 없습니다 192")
+
+        val jsonString = om.writeValueAsString(externalRequest.rawRequest)
+        val rawBodyString = Json.of(jsonString)
+
+        info.update(externalRequest.requestCommand, rawBodyString)
+
+        val savedEntity = externalRequestRepository.save(info)
+
+        val entityHst = ExternalRequestInfoHst.create(
+            externalRequest.requestCommand.copy(
+                apiReqStgId = savedEntity.apiReqStgId,
+                createDtime = externalRequest.requestCommand.createDtime ?: savedEntity.createDtime
+            ),
+            rawBodyString
+        )
+
+        externalRequestHstRepository.save(entityHst)
+
+        externalRequestRefCustomRepository.deleteExtensions(savedEntity.custCd, savedEntity.custTstReqNo)
+
+        externalRequest.extensions?.let { extensions ->
+            if (extensions.isNotEmpty()) {
+                externalRequestRefCustomRepository.saveExtensions(
+                    custCd = savedEntity.custCd,
+                    custTstReqNo = savedEntity.custTstReqNo,
+                    extensions = extensions
+                )
+            }
+        }
+
+        return externalRequestInfoMapper.toInfoResponse(savedEntity)
+    }
+
+    @Transactional
+    override suspend fun updateAndRegisterExternalRequest(
+        externalRequest: SaveExternalRequestWrapper
+    ): ExternalRequestResponse {
+        val updatedTemp = updateExternalRequest(externalRequest)
+
+        externalRequestCustomRepository.updateRegistrationStatus(
+            updatedTemp.apiReqStgId,
+            LocalDateTime.now()
+        )
+
+        val registerResult = saveRequestByExternalRequest(
+            SaveRequestByExternalRequestId(apiRequestIds = listOf(updatedTemp.apiReqStgId)),
+            externalRequest.userId
+        )
+
+        return registerResult.first()
+    }
+
+    @Transactional
+    override suspend fun deleteExternalRequest(custCd: String, custTstCd: String, custTstReqNo: String) {
+        val info = externalRequestCustomRepository.findExternalRequestDetail(custTstCd, custTstReqNo)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "삭제 대상 의뢰를 찾을 수 없습니다")
+
+        try {
+            externalRequestHstRepository.delete(info.apiReqStgId!!)
+            externalRequestRefCustomRepository.deleteExtensions(custCd, custTstReqNo)
+            val deletedCount = externalRequestCustomRepository.deleteExternalRequestByCustCd(custCd, custTstCd, custTstReqNo)
+
+            if (deletedCount == 0) {
+                throw ResponseStatusException(HttpStatus.NOT_FOUND, "삭제할 데이터가 없습니다.")
+            }
+        } catch (e: Exception) {
+            throw UserDefinedException("${e.message}")
+        }
+    }
+
+    override suspend fun getExternalRequestDetail(custCd: String, custTstCd: String, custTstReqNo: String): RequestResponse {
+        val tstReqDt = LocalDate.parse(custTstReqNo.substring(0, 8), DateTimeFormatter.ofPattern("yyyyMMdd"))
+        val tstReqNo = custTstReqNo.substring(8).toLong()
+
+        val info = tstItemCustomRepository.findWithPatientByTstCdAndTstReqNo(custCd, custTstCd, tstReqDt, tstReqNo)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "의뢰를 찾을 수 없습니다.")
+
+        val extensions = refItemCustomRepository.findRefItemsByTstReqDtAndTstReqNo(info.tstReqDt, info.tstReqNo)
+        val report = tstReportInnerRepository.findByKey(info.tstReqDt, info.tstReqNo, info.tstCd)
+
+        return toRequestResponse(info, extensions, report)
+    }
+
+    override suspend fun getExternalRequestData(custCd: String, custTstCd: String, custTstReqNo: String): ExternalRequestResponse? {
+        val info = externalRequestCustomRepository.findExternalRequestData(custCd, custTstCd, custTstReqNo)
+            ?: return null
+        return externalRequestInfoMapper.toInfoResponse(info)
+    }
+
+    override suspend fun getExternalRequestDetailList(searchParam: ApiRequestSearchParam): List<RequestResponse> {
+        val infos = tstItemCustomRepository.findWithPatientByApiSearchParam(searchParam)
+
+        return infos.map { info ->
+            val extensions = refItemCustomRepository.findRefItemsByTstReqDtAndTstReqNo(info.tstReqDt, info.tstReqNo)
+            val report = tstReportInnerRepository.findByKey(info.tstReqDt, info.tstReqNo, info.tstCd)
+            toRequestResponse(info, extensions, report)
+        }
+    }
+
+    override suspend fun getExternalRequestByCustCd(custCd: String): Int {
+        return externalRequestCustomRepository.countExternalRequestByCustCd(custCd)
+    }
+
+    private fun toRequestResponse(
+        info: TstItemWithPatientInfo,
+        extensions: List<com.idrsys.ailis.req.application.dto.query.RefItemInfo>,
+        report: TstReportInfo? = null
+    ): RequestResponse {
+        val tstReqDtNo = info.tstReqDt.format(DateTimeFormatter.ofPattern("yyyyMMdd")) +
+                info.tstReqNo.toString().padStart(7, '0')
+        val pdfPath = if (report?.atchGrupId != null) {
+            "/samples/$tstReqDtNo/services/${info.tstCd}/files/$tstReqDtNo.pdf"
+        } else null
+
+        return RequestResponse(
+            id = info.tstItemId,
+            department = info.mediSbjtNm?.takeIf { it.isNotBlank() },
+            ward = info.sikRoom?.takeIf { it.isNotBlank() },
+            physician = info.drNm?.takeIf { it.isNotBlank() },
+            memo = info.memo?.takeIf { it.isNotBlank() },
+            createAt = info.createDtime,
+            organization = RequestOrganizationResponse(
+                serial = info.custCd,
+                name = null  // 필요 시 salesServiceClient 호출로 enrichment 가능
+            ),
+            patient = RequestPatientResponse(
+                serial = info.hospChartNo,
+                name = info.patNm ?: "",
+                sex = info.patGenderCd?.toGenderCode(),
+                birth = info.patBday,
+                age = info.patAge
+            ),
+            service = RequestServiceResponse(
+                code = info.tstCd,
+                serial = info.tstCd,
+                nameKr = info.tstNm.takeIf { it.isNotBlank() }
+            ),
+            sample = RequestSampleResponse(
+                serial = info.tstReqNo.toString(),
+                count = info.spcmCnt,
+                samplingOn = info.spcmTakeDt,
+                age = null
+            ),
+            extensions = extensions.map {
+                RequestExtensionResponse(
+                    code = it.refCd,
+                    nameKr = it.refNm.takeIf { nm -> nm.isNotBlank() },
+                    value = it.refCont.takeIf { cont -> cont.isNotBlank() }
+                )
+            },
+            requestAt = info.createDtime,
+            reportAt = report?.limsRcvDtime,
+            completeAt = report?.deliveryDtime,
+            pdf = pdfPath
+        )
+    }
+
+    private suspend fun enrichRequestWithCustomerInfo(requestsInfo: List<ExternalRequestListInfo>): List<ExternalRequestListInfo> {
+        if (requestsInfo.isEmpty()) return emptyList()
+
+        val allCustCds = (requestsInfo.map { it.directAcctCd } + requestsInfo.map { it.custCd }).distinct()
+
+        val custResponses = if (allCustCds.isNotEmpty()) {
+            salesServiceClient.getCustList(custCds = allCustCds) ?: emptyList()
+        } else {
+            emptyList()
+        }
+
+        val custMap = custResponses.associate { it.custCd to it.custNm }
+
+        return requestsInfo.map { requestInfo ->
+            requestInfo.copy(
+                directAcctNm = custMap[requestInfo.directAcctCd]
+            )
+        }
+    }
+
+    private suspend fun enrichRequestWithTestItemInfo(requestsInfo: List<ExternalRequestListInfo>): List<ExternalRequestListInfo> {
+        if (requestsInfo.isEmpty()) return emptyList()
+
+        val allTstCds = requestsInfo.map { it.tstCd }.distinct()
+
+        val tstResponses = if (allTstCds.isNotEmpty()) {
+            tstServiceClient.getSpecimensByTstCds(tstCds = allTstCds) ?: emptyList()
+        } else {
+            emptyList()
+        }
+
+        val tstMap = tstResponses.flatMap { response ->
+            response.specimens.map { specimen ->
+                (response.tstCd to specimen.spcmCd) to specimen.spcmNm
+            }
+        }.toMap()
+
+        return requestsInfo.map { requestInfo ->
+            requestInfo.copy(
+                spcmNm = tstMap[requestInfo.tstCd to requestInfo.spcmCd] ?: requestInfo.spcmNm,
+            )
+        }
+    }
+
+    private fun String.toGenderCode(): String =
+        when (this) {
+            "GD_M" -> "M"
+            "GD_F" -> "F"
+            else -> this
+        }
+}

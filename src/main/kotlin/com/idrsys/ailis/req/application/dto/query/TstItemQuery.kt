@@ -1,0 +1,138 @@
+package com.idrsys.ailis.req.application.dto.query
+
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+data class TstItemInfo(
+    val tstItemId: String,
+    val tstReqDt: LocalDate,
+    val tstReqNo: Long,
+    val tstCd: String,
+    val tstNm: String,          // bts_item.tst_nm
+    val tstReqPathCd: String?,
+    val tstReqDivCd: String?,
+    val tstReqStatCd: String?,
+    val spcmCd: String?,
+    val spcmNm: String?,        // bbs_spcm.spcm_nm
+    val emerYn: Boolean,
+    val retstNum: Int,
+    val tstStat1Cd: String,
+    val tstStat2Cd: String,
+    val tstRstTypeId: String,
+    val insurePrice: BigDecimal,
+    val stndPrice: BigDecimal,
+    val crcyCd: String,
+    val demandCharge: BigDecimal,
+    val supval: BigDecimal,
+    val addtax: BigDecimal,
+    val demandPriceUpdateYn: Boolean,
+    val demandPriceUpdateDtime: LocalDateTime?,
+    val closingCd: String?,
+    val closingDtime: LocalDateTime?,
+    val exrtId: Long?,
+    val closingDemandCharge: BigDecimal?,
+    val closingSupval: BigDecimal?,
+    val closingAddtax: BigDecimal?,
+    val chargeChangeCd: String?,
+    val closingMemo: String?,
+    val closingUser: String?,
+    val awbNo: String?,
+    val awbCom: String?,
+    val creator: String,
+    val createDtime: LocalDateTime,
+    val updater: String,
+    val updateDtime: LocalDateTime
+)
+
+data class TstItemDeleteInfo(
+    val tstCd: String,
+    val spcmCd: String
+)
+
+data class TstItemListInfo(
+    val tstItemId: String,
+    val reqDivCd: String?,              // 구분 (rbs_tst_item.tst_req_div_cd)
+    val reqStatCd: String?,             // 단계 코드 (rbs_tst_item.tst_req_stat_cd)
+    val reqStatNm: String?,             // 단계명 (service layer에서 치환)
+    val tstReqDt: LocalDate,            // 의뢰일자 (rbs_tst_item.tst_req_dt)
+    val tstReqNo: Long,                 // 의뢰번호 (rbs_tst_item.tst_req_no)
+    val custCd: String,                 // 고객코드 (rbs_patient.cust_cd)
+    val custNm: String?,                // 고객명 (scs_cust_mst.cust_nm) inner
+    val directAcctCd: String,           // 직접거래처 (rbs_patient.direct_acct_cd)
+    val directAcctNm: String?,          // 직접거래처명 (scs_cust_mst.cust_nm) inner
+    val patNm: String,                  // 수진자 (rbs_patient.pat_nm)
+    val patBday: LocalDate?,            // 생년월일 (rbs_patient.pat_bday)
+    val hospChartNo: String?,           // 차트번호 (rbs_patient.hosp_chart_no)
+    val spcmCd: String?,                // 검체코드 (rbs_tst_item.spcm_cd)
+    val spcmNm: String?,                // 검체명 (bbs_spcm.spcm_nm)
+    val tstCd: String,                  // 검사코드 (rbs_tst_item.tst_cd)
+    val tstNm: String,                  // 검사명 (bts_item.tst_nm)
+    val stndPrice: Int,                 // 기준수가 (rbs_tst_item.stnd_price)
+    val demandCharge: Int,              // 청구수가 (rbs_tst_item.demand_charge)
+    val supval: Int,                    // 공급가액 (rbs_tst_item.supval)
+    val addtax: Int,                    // 부가세 (rbs_tst_item.addtax)
+    val changedPrice: Int?,             // 변경수가 (rbs_amt_chg.after_change_price)
+    val chargeChangeCd: String?,        // 변경사유 (rbs_tst_item.charge_change_cd)
+    val memo: String?,                  // 메모 (rbs_patient.memo)
+    val relTstReqNo: Long?,             // 관련의뢰번호 (추후 추가)
+    val relTstReqDt: LocalDate?,        // 관련의뢰일자 (추후 추가)
+    val apprStep: String?,              // 승인단계 (rbs_amt_chg.appr_lvl_cd)
+    val apprDtime: LocalDateTime?,      // 승인일자 (승인 테이블 필요)
+    val apprStatCd: String?,            // 승인상태 (rbs_amt_chg.last_appr_stat_cd)
+    val creator: String?,               // 등록자 (rbs_amt_chg.creator) - nullable for LEFT OUTER JOIN
+    val createDtime: LocalDateTime?     // 등록일시 (rbs_amt_chg.create_dtime) - nullable for LEFT OUTER JOIN
+)
+
+/**
+ * Combined TstItem + Patient info for building RequestResponse.
+ * Used by ExternalRequestTempService when querying from rbs_tst_item + rbs_patient + bts_item.
+ */
+data class TstItemWithPatientInfo(
+    // rbs_tst_item
+    val tstItemId: String,
+    val tstReqDt: LocalDate,
+    val tstReqNo: Long,
+    val tstCd: String,
+    val tstNm: String,            // bts_item
+    val createDtime: LocalDateTime,
+    // rbs_patient
+    val custCd: String,
+    val directAcctCd: String,
+    val patNm: String?,
+    val patGenderCd: String?,
+    val patBday: LocalDate?,
+    val patAge: Int?,
+    val hospChartNo: String?,
+    val mediSbjtNm: String?,
+    val drNm: String?,
+    val sikRoom: String?,
+    val memo: String?,
+    val spcmTakeDt: LocalDate?,
+    val spcmCnt: Int?,
+)
+
+/**
+ * Internal DTO for StandardCharge data from BTS_STND_CHARGE.
+ * TstItemCustomRepositoryImpl에서 수가 정보 select - insert 할 때 사용.
+ */
+internal data class StandardChargeInfo(
+    val tstCd: String,
+    val stndPrice: BigDecimal,
+    val insurePrice: BigDecimal,
+    val supval: BigDecimal,
+    val addtax: BigDecimal
+)
+
+/**
+ * Internal DTO for CustomerCharge data from SCS_CUST_CHARGE (via sales-service).
+ * TstItemCustomRepositoryImpl에서 고객 수가 정보 조회 시 사용.
+ */
+internal data class CustomerChargeInfo(
+    val custCd: String,
+    val tstCd: String,
+    val crcyCd: String,
+    val specialCharge: BigDecimal,
+    val supval: BigDecimal,
+    val addtax: BigDecimal
+)

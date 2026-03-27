@@ -1,0 +1,184 @@
+package com.idrsys.ailis.req.application.required.repository.tstItem
+
+import com.idrsys.ailis.req.application.dto.query.*
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
+import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
+import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
+import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
+import com.idrsys.ailis.req.application.dto.request.btsItem.BtsItemSearchParam
+import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
+import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
+import com.idrsys.ailis.req.application.dto.response.BtsItemSimpleResponse
+import com.idrsys.ailis.req.domain.model.TstItem
+import kotlinx.coroutines.flow.Flow
+import org.springframework.data.domain.Pageable
+import java.math.BigDecimal
+import java.time.LocalDate
+
+interface TstItemCustomRepository {
+    // SELECT operations
+
+    suspend fun findBtsItemSimpleList(searchParam: BtsItemSearchParam): List<BtsItemSimpleResponse>
+
+    suspend fun findTstItemsByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): List<TstItemInfo>
+    suspend fun findTstItemsByTstReqDtAndTstReqNoPairs(tstReqDtAndTstReqNoPairs: List<Pair<LocalDate, Long>>): List<TstItemInfo>
+    suspend fun findTstItemsByIds(ids: List<String>): List<TstItemInfo>
+    suspend fun countTstItems(searchParam: TstItemSearchParam): Long
+    suspend fun findTstItems(searchParam: TstItemSearchParam, pageable: Pageable = Pageable.unpaged()): List<TstItemListInfo>
+
+    // DELETE operations
+    suspend fun deleteByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): Int
+    suspend fun deleteByTstReqDtAndTstReqNoAndTstCd(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): Int
+    suspend fun deleteByTstReqDtAndTstReqNoAndTstCds(tstReqDt: LocalDate, tstReqNo: Long, tstCds: List<String>): Int
+
+    // Charge enrichment
+    suspend fun fetchAndApplyCharges(tstItems: List<TstItem>, custCd: String, tstReqDt: LocalDate)
+
+    // --- Unbilled Demand (Inner API) ---
+    /**
+     * Find unbilled demand summary grouped by customer
+     *
+     * Business Rules:
+     * - Only includes test items with closingCd = "CLCD_N" (unbilled)
+     * - Aggregates amounts per customer
+     * - Counts number of test requests per customer
+     */
+    fun findUnbilledDemandSummary(
+        searchParam: UnbilledDemandSearchParam
+    ): Flow<UnbilledDemandSummary>
+
+    // --- Billing Request (Inner API) ---
+    /**
+     * Find billing request details (non-aggregated)
+     *
+     * Business Rules:
+     * - Returns individual test item records (no GROUP BY)
+     * - Joins rbs_tst_item, rbs_patient, bts_item tables
+     * - Filters by directAcctCd and date range
+     * - Optionally filters by closingCd
+     */
+    fun findBillingRequests(
+        searchParam: BillingRequestSearchParam
+    ): Flow<BillingRequestDetail>
+
+    // --- Billing Recalculation ---
+    /**
+     * Find unbilled test items with standard charge information
+     *
+     * Business Rules:
+     * - Only includes test items with closingCd = "CLCD_N" (unbilled)
+     * - LEFT OUTER JOIN with bts_stnd_charge for standard charge info
+     * - Filters by date range and optionally by custCd/directAcctCd
+     */
+    suspend fun findUnbilledTstItemsWithStndCharge(
+        custCd: String?,
+        directAcctCd: String?,
+        startDt: LocalDate,
+        endDt: LocalDate
+    ): List<UnbilledTstItemWithStndCharge>
+
+    /**
+     * Bulk update test item charges
+     *
+     * Business Rules:
+     * - Updates stnd_price, supval, addtax, demand_charge
+     * - Sets demand_price_update_yn = true
+     * - Updates demand_price_update_dtime, updater, update_dtime
+     */
+    suspend fun bulkUpdateCharges(
+        updates: List<TstItemChargeUpdate>,
+        updater: String
+    ): Int
+
+    // --- TstItem Closing (Inner API) ---
+    /**
+     * Bulk update closing information for test items
+     *
+     * Business Rules:
+     * - Only updates test items with closingCd = "CLCD_N" (unbilled)
+     * - Sets closingCd = "CLCD_Y", closing_dtime, closing_supval, closing_addtax, etc.
+     * - Filters by directAcctCd (via RBS_PATIENT join) and date range
+     */
+    suspend fun bulkUpdateClosingInfo(
+        directAcctCd: String,
+        startDt: LocalDate,
+        endDt: LocalDate,
+        exrtId: Long?,
+        stndExrt: BigDecimal?,
+        closingMemo: String?,
+        closingUser: String
+    ): Int
+
+    /**
+     * Bulk release closing information for test items
+     *
+     * Business Rules:
+     * - Only releases test items with closingCd = "CLCD_Y" (billed)
+     * - Sets closingCd = "CLCD_N", clears closing_dtime and closing fields
+     * - Filters by directAcctCd (via RBS_PATIENT join) and date range
+     */
+    suspend fun bulkReleaseClosingInfo(
+        directAcctCd: String,
+        startDt: LocalDate,
+        endDt: LocalDate,
+        updater: String
+    ): Int
+
+    /**
+     * 시검 승인 완료 시 rbs_tst_item 업데이트
+     * - tst_req_div_cd = 'RQDV_NC' (시검)
+     * - demand_charge, supval, addtax 업데이트
+     * - demand_price_update_yn = true
+     */
+    suspend fun updateForExamTestApproval(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        demandCharge: BigDecimal,
+        supval: BigDecimal,
+        addtax: BigDecimal,
+        updater: String
+    ): Int
+
+    /**
+     * 취소 승인 완료 시 rbs_tst_item 업데이트
+     * - tst_req_stat_cd = 'RQST_C' (취소)
+     * - demand_charge, supval, addtax 업데이트
+     * - demand_price_update_yn = true
+     */
+    suspend fun updateForCancelApproval(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        demandCharge: BigDecimal,
+        supval: BigDecimal,
+        addtax: BigDecimal,
+        updater: String
+    ): Int
+
+    // --- LIMS 상태 조회/변경 (Inner API) ---
+    suspend fun findTstItemStatusByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): String?
+
+    suspend fun updateTstItemStatusByKey(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        statusCd: String,
+        updater: String
+    ): Int
+
+    suspend fun updateTstItemTatByKey(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        tstCd: String,
+        tat: LocalDate,
+        updater: String
+    ): Int
+
+    suspend fun findTstItemByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): TstItemInfo?
+
+    // --- ExternalRequest 조회용 (rbs_tst_item + rbs_patient + bts_item JOIN) ---
+    suspend fun findWithPatientByTstCdAndTstReqNo(custCd: String, tstCd: String, tstReqDt: LocalDate, tstReqNo: Long): TstItemWithPatientInfo?
+    suspend fun findWithPatientByCustCdAndTstCdAndTstReqNo(custCd: String, tstCd: String, tstReqDt: LocalDate, tstReqNo: Long): TstItemListInfo?
+    suspend fun findWithPatientByApiSearchParam(searchParam: ApiRequestSearchParam): List<TstItemWithPatientInfo>
+}

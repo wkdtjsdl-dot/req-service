@@ -21,7 +21,7 @@ interface PatientHstMapper {
         Mapping(target = "hstMemo", source = "hstMemo"),
         Mapping(target = "worker", source = "worker"),
         Mapping(target = "workDtime", source = "workDtime"),
-        Mapping(target = "limsApplyYn", constant = "false"),
+        Mapping(target = "limsApplyCd", constant = "LACD_DRAFT"),
         Mapping(target = "limsApplyDtime", ignore = true),
         Mapping(target = "tstReqDt", source = "patient.tstReqDt"),
         Mapping(target = "tstReqNo", source = "patient.tstReqNo"),

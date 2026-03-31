@@ -513,15 +513,13 @@ class AmtChgService(
         val item = tstItemCustomRepository.findTstItemByKey(amtChg.tstReqDt, amtChg.tstReqNo, amtChg.tstCd)
             ?: return
         val now = LocalDateTime.now()
-        val limsApplyYn = amtChgType == AmtChgType.EXAM_TEST
-
         tstItemHstRepository.save(TstItemHst(
             tstItemHstId = null,
             hstCd = HstCd.MODIFY.code,
-            hstMemo = if (limsApplyYn) "시검 결재 승인" else "취소 결재 승인",
+            hstMemo = if (amtChgType == AmtChgType.EXAM_TEST) "시검 결재 승인" else "취소 결재 승인",
             worker = userId,
             workDtime = now,
-            limsApplyYn = limsApplyYn,
+            limsApplyCd = "LACD_DRAFT",
             limsApplyDtime = null,
             tstReqDt = item.tstReqDt,
             tstReqNo = item.tstReqNo,

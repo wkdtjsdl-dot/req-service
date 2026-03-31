@@ -9,7 +9,6 @@ import com.idrsys.ailis.req.generated.jooq.tables.TbsTstSubRst.TBS_TST_SUB_RST
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactor.awaitSingle
-import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.jooq.DSLContext
 import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.stereotype.Repository
@@ -47,52 +46,34 @@ class TstSubRstInnerRepositoryImpl(
         updater: String
     ) {
         val now = LocalDateTime.now()
+
+        val deleteQuery = dslContext.deleteFrom(TBS_TST_SUB_RST)
+            .where(TBS_TST_SUB_RST.TST_REQ_DT.eq(tstReqDt))
+            .and(TBS_TST_SUB_RST.TST_REQ_NO.eq(tstReqNo))
+            .and(TBS_TST_SUB_RST.TST_CD.eq(tstCd))
+
+        var deleteSql = databaseClient.sql(deleteQuery.sql)
+        deleteQuery.bindValues.forEachIndexed { i, v -> deleteSql = deleteSql.bind(i, v) }
+        deleteSql.fetch().rowsUpdated().awaitSingle()
+
         for (item in items) {
-            val existsQuery = dslContext.selectOne()
-                .from(TBS_TST_SUB_RST)
-                .where(TBS_TST_SUB_RST.TST_REQ_DT.eq(tstReqDt))
-                .and(TBS_TST_SUB_RST.TST_REQ_NO.eq(tstReqNo))
-                .and(TBS_TST_SUB_RST.TST_CD.eq(tstCd))
-                .and(TBS_TST_SUB_RST.TST_SUB_CD.eq(item.tstSubCd))
+            val insertQuery = dslContext.insertInto(TBS_TST_SUB_RST)
+                .set(TBS_TST_SUB_RST.TST_SUB_RST_ID, UUID.randomUUID().toString())
+                .set(TBS_TST_SUB_RST.TST_REQ_DT, tstReqDt)
+                .set(TBS_TST_SUB_RST.TST_REQ_NO, tstReqNo)
+                .set(TBS_TST_SUB_RST.TST_CD, tstCd)
+                .set(TBS_TST_SUB_RST.TST_SUB_CD, item.tstSubCd)
+                .set(TBS_TST_SUB_RST.TST_RST, item.tstRst)
+                .set(TBS_TST_SUB_RST.CREATOR, updater)
+                .set(TBS_TST_SUB_RST.CREATE_DTIME, now)
+                .set(TBS_TST_SUB_RST.UPDATER, updater)
+                .set(TBS_TST_SUB_RST.UPDATE_DTIME, now)
 
-            var existsSql = databaseClient.sql(existsQuery.sql)
-            existsQuery.bindValues.forEachIndexed { i, v -> existsSql = existsSql.bind(i, v) }
-            val exists = existsSql.fetch().one().awaitSingleOrNull() != null
-
-            if (!exists) {
-                val insertQuery = dslContext.insertInto(TBS_TST_SUB_RST)
-                    .set(TBS_TST_SUB_RST.TST_SUB_RST_ID, UUID.randomUUID().toString())
-                    .set(TBS_TST_SUB_RST.TST_REQ_DT, tstReqDt)
-                    .set(TBS_TST_SUB_RST.TST_REQ_NO, tstReqNo)
-                    .set(TBS_TST_SUB_RST.TST_CD, tstCd)
-                    .set(TBS_TST_SUB_RST.TST_SUB_CD, item.tstSubCd)
-                    .set(TBS_TST_SUB_RST.TST_RST, item.tstRst)
-                    .set(TBS_TST_SUB_RST.CREATOR, updater)
-                    .set(TBS_TST_SUB_RST.CREATE_DTIME, now)
-                    .set(TBS_TST_SUB_RST.UPDATER, updater)
-                    .set(TBS_TST_SUB_RST.UPDATE_DTIME, now)
-
-                var insertSql = databaseClient.sql(insertQuery.sql)
-                insertQuery.bindValues.forEachIndexed { i, v ->
-                    insertSql = if (v != null) insertSql.bind(i, v) else insertSql.bindNull(i, String::class.java)
-                }
-                insertSql.fetch().rowsUpdated().awaitSingle()
-            } else {
-                val updateQuery = dslContext.update(TBS_TST_SUB_RST)
-                    .set(TBS_TST_SUB_RST.TST_RST, item.tstRst)
-                    .set(TBS_TST_SUB_RST.UPDATER, updater)
-                    .set(TBS_TST_SUB_RST.UPDATE_DTIME, now)
-                    .where(TBS_TST_SUB_RST.TST_REQ_DT.eq(tstReqDt))
-                    .and(TBS_TST_SUB_RST.TST_REQ_NO.eq(tstReqNo))
-                    .and(TBS_TST_SUB_RST.TST_CD.eq(tstCd))
-                    .and(TBS_TST_SUB_RST.TST_SUB_CD.eq(item.tstSubCd))
-
-                var updateSql = databaseClient.sql(updateQuery.sql)
-                updateQuery.bindValues.forEachIndexed { i, v ->
-                    updateSql = if (v != null) updateSql.bind(i, v) else updateSql.bindNull(i, String::class.java)
-                }
-                updateSql.fetch().rowsUpdated().awaitSingle()
+            var insertSql = databaseClient.sql(insertQuery.sql)
+            insertQuery.bindValues.forEachIndexed { i, v ->
+                insertSql = if (v != null) insertSql.bind(i, v) else insertSql.bindNull(i, String::class.java)
             }
+            insertSql.fetch().rowsUpdated().awaitSingle()
         }
     }
 

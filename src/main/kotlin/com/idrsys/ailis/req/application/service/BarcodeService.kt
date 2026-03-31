@@ -22,6 +22,12 @@ class BarcodeService(
     private val patientCustomRepository: PatientCustomRepository
 ) : BarcodeUseCase {
 
+    private val koreanFont: Font by lazy {
+        BarcodeService::class.java
+            .getResourceAsStream("/fonts/NanumGothic.ttf")!!
+            .use { Font.createFont(Font.TRUETYPE_FONT, it).deriveFont(26f) }
+    }
+
     override suspend fun generateBarcodes(request: BarcodeRequest): BarcodeResponse {
         val patientIds = request.patients.map { it.patientId }
         val copiesMap = request.patients.associate { it.patientId to it.copies }
@@ -119,7 +125,7 @@ class BarcodeService(
         g.color = Color.WHITE
         g.fillRect(0, 0, width, height)
         g.color = Color.BLACK
-        g.font = Font("Malgun Gothic", Font.PLAIN, 26)
+        g.font = koreanFont
         g.drawString(text, 2, 32)
         g.dispose()
 

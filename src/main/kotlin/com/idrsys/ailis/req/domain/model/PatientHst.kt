@@ -14,7 +14,7 @@ class PatientHst(
     hstMemo: String? = null,
     worker: String,
     workDtime: LocalDateTime,
-    limsApplyCd: String,
+    limsApplyCd: String?,
     limsApplyDtime: LocalDateTime?,
     tstReqDt: LocalDate,
     tstReqNo: Long,
@@ -67,7 +67,7 @@ class PatientHst(
     val workDtime: LocalDateTime = workDtime
 
     @Column("lims_apply_cd")
-    val limsApplyCd: String = limsApplyCd
+    val limsApplyCd: String? = limsApplyCd
 
     @Column("lims_apply_dtime")
     val limsApplyDtime: LocalDateTime? = limsApplyDtime

@@ -45,6 +45,7 @@ import org.springframework.stereotype.Repository
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 @Repository
 class TstItemCustomRepositoryImpl(
@@ -1119,14 +1120,22 @@ class TstItemCustomRepositoryImpl(
     override suspend fun findWithPatientByApiSearchParam(searchParam: ApiRequestSearchParam): List<TstItemWithPatientInfo> {
         val conditions = mutableListOf<Condition>()
 
-        conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.requestDataFrom, searchParam.requestDataTo))
-
         searchParam.sample?.serial?.takeIf { it.isNotBlank() }?.let { serial ->
-            val processedSerial = if (serial.length > 8) serial.substring(8) else serial
-            runCatching { processedSerial.toLong() }.getOrNull()?.let { no ->
-                conditions.add(RBS_TST_ITEM.TST_REQ_NO.eq(no))
+            if (serial.length == 15) {
+                runCatching {
+                    val tstReqDt = LocalDate.parse(serial.substring(0, 8), DateTimeFormatter.ofPattern("yyyyMMdd"))
+                    val tstReqNo = serial.substring(8).toLong()
+                    conditions.add(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
+                    conditions.add(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
+                }
+            } else {
+                conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.requestDataFrom, searchParam.requestDataTo))
+                val processedSerial = if (serial.length > 8) serial.substring(8) else serial
+                runCatching { processedSerial.toLong() }.getOrNull()?.let { no ->
+                    conditions.add(RBS_TST_ITEM.TST_REQ_NO.eq(no))
+                }
             }
-        }
+        } ?: conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.requestDataFrom, searchParam.requestDataTo))
         searchParam.service?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_TST_ITEM.TST_CD.eq(it)) }
         searchParam.organization?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.CUST_CD.eq(it)) }
         searchParam.patient?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.HOSP_CHART_NO.eq(it)) }

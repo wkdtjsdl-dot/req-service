@@ -182,14 +182,14 @@ class ExternalRequestTempService(
                 mediSbjtNm = stgEntity.mediSbjtNm,
                 drNm = stgEntity.drNm,
                 sikRoom = stgEntity.sikRoom,
-                spcmTakeDt = stgEntity.spcmTakeDtime?.toLocalDate(),
+                spcmTakeDt = stgEntity.spcmTakeDt,
                 spcmCnt = rawJson?.at("/sample/count")?.asInt() ?: 1,
                 tstItems = listOf(TstItemSaveCommand(tstCd = stgEntity.tstCd, spcmCd = stgEntity.spcmCd)),
                 specimens = listOf(SpcmSaveCommand(
                     spcmNo = 1,
                     spcmCd = stgEntity.spcmCd,
                     spcmStatCd = "SPCM_ST_S00",
-                    spcmTakeDt = stgEntity.spcmTakeDtime?.toLocalDate()
+                    spcmTakeDt = stgEntity.spcmTakeDt
                 )),
                 refItems = extensions.map { RefItemSaveCommand(refCd = it.refCd, refCont = it.refCont) },
                 hstCd = "HST_C",

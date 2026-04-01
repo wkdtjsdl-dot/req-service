@@ -39,7 +39,7 @@ data class ExternalRequestCommand(
     val tstCd: String,
     val custTstCd: String,
     val spcmCd: String,
-    val spcmTakeDtime: LocalDateTime?,
+    val spcmTakeDt: LocalDate?,
     val registDtime: LocalDateTime?,
     val createDtime: LocalDateTime?,
     val rgstCd: String,

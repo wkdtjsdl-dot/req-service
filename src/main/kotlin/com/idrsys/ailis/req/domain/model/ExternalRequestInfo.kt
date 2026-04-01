@@ -35,7 +35,7 @@ class ExternalRequestInfo(
     tstCd: String,
     custTstCd: String,
     spcmCd: String,
-    spcmTakeDtime: LocalDateTime? = null,
+    spcmTakeDt: LocalDate? = null,
     registDtime: LocalDateTime? = null,
     rawReqBody: Any? = null,
     registBy: String? = null,
@@ -135,8 +135,8 @@ class ExternalRequestInfo(
     var spcmCd: String = spcmCd
         private set
 
-    @Column("spcm_take_dtime")
-    var spcmTakeDtime: LocalDateTime? = spcmTakeDtime
+    @Column("spcm_take_dt")
+    var spcmTakeDt: LocalDate? = spcmTakeDt
         private set
 
     @Column("regist_dtime")
@@ -204,7 +204,7 @@ class ExternalRequestInfo(
         this.tstCd = source.tstCd
         this.custTstCd = source.custTstCd
         this.spcmCd = source.spcmCd
-        this.spcmTakeDtime = source.spcmTakeDtime
+        this.spcmTakeDt = source.spcmTakeDt
         this.registDtime = source.registDtime
         this.rawReqBody = rawReqBody
         this.rgstCd = source.rgstCd
@@ -245,7 +245,7 @@ class ExternalRequestInfo(
                 tstCd = source.tstCd,
                 custTstCd = source.custTstCd,
                 spcmCd = source.spcmCd,
-                spcmTakeDtime = source.spcmTakeDtime,
+                spcmTakeDt = source.spcmTakeDt,
                 registDtime = source.registDtime,
                 rawReqBody = rawReqBody,
                 registBy = registBy,

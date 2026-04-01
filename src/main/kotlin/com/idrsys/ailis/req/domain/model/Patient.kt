@@ -38,6 +38,7 @@ class Patient(
     spcmTakeDt: LocalDate?,
     spcmCnt: Int?,
     atchFileGrupId: String?,
+    limsApplyCd: String?,
     useYn: Boolean = true,
     creator: String,
     createDtime: LocalDateTime,
@@ -154,6 +155,10 @@ class Patient(
 
     @Column("atch_file_grup_id")
     var atchFileGrupId: String? = atchFileGrupId
+        private set
+
+    @Column("lims_apply_cd")
+    var limsApplyCd: String? = limsApplyCd
         private set
 
     @Column("use_yn")

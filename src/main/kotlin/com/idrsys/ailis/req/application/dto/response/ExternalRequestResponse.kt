@@ -28,7 +28,7 @@ data class ExternalRequestResponse(
     val custTstCd: String,
     val spcmCd: String,
     val spcmNm: String?,
-    val spcmTakeDtime: LocalDateTime?,
+    val spcmTakeDt: LocalDate?,
     val registDtime: LocalDateTime?,
     val createDtime: LocalDateTime,
     val rgstCd: String,

@@ -84,24 +84,29 @@ class ExternalRequestTempService(
             throw ResponseStatusException(HttpStatus.CONFLICT, "중복된 의뢰가 있습니다.")
         }
 
+        val custInfo = salesServiceClient.getCustList(custCds = listOf(externalRequest.requestCommand.custCd))
+            ?.firstOrNull()
+            ?: throw UserDefinedException("CUST_NOT_FOUND", "고객(${externalRequest.requestCommand.custCd})을 찾을 수 없습니다.")
+        val bzoffiCd = custInfo.bzoffiCd
+            ?: throw UserDefinedException("BZOFFI_CD_NOT_FOUND", "고객(${externalRequest.requestCommand.custCd})의 영업소코드를 찾을 수 없습니다.")
+        val dept = baseServicePort.findDepartmentById(bzoffiCd)
+            ?: throw UserDefinedException("DEPT_NOT_FOUND", "부서($bzoffiCd)를 찾을 수 없습니다.")
+        val branchBcd = dept.branchBcd
+            ?: throw UserDefinedException("BRANCH_BCD_NOT_FOUND", "부서($bzoffiCd)의 영업소 3자리 코드를 찾을 수 없습니다.")
+
         val resolvedCommand = if (externalRequest.type == "other") {
             val tstReqDt = LocalDate.now()
-            val custInfo = salesServiceClient.getCustList(custCds = listOf(externalRequest.requestCommand.custCd))
-                ?.firstOrNull()
-                ?: throw UserDefinedException("CUST_NOT_FOUND", "고객(${externalRequest.requestCommand.custCd})을 찾을 수 없습니다.")
-            val bzoffiCd = custInfo.bzoffiCd
-                ?: throw UserDefinedException("BZOFFI_CD_NOT_FOUND", "고객(${externalRequest.requestCommand.custCd})의 영업소코드를 찾을 수 없습니다.")
-            val dept = baseServicePort.findDepartmentById(bzoffiCd)
-                ?: throw UserDefinedException("DEPT_NOT_FOUND", "부서($bzoffiCd)를 찾을 수 없습니다.")
-            val branchBcd = dept.branchBcd
-                ?: throw UserDefinedException("BRANCH_BCD_NOT_FOUND", "부서($bzoffiCd)의 영업소 3자리 코드를 찾을 수 없습니다.")
             val tstReqNo = reqNoMstRepository.getNextTstReqNo(tstReqDt, branchBcd)
             externalRequest.requestCommand.copy(
                 tstReqDt = tstReqDt,
                 tstReqNo = tstReqNo
             )
         } else {
-            externalRequest.requestCommand
+            val tstReqDt = externalRequest.requestCommand.tstReqDt
+            val tstReqNo = reqNoMstRepository.getNextTstReqNo(tstReqDt, "171")
+            externalRequest.requestCommand.copy(
+                tstReqNo = tstReqNo
+            )
         }
 
         val jsonString = om.writeValueAsString(externalRequest.rawRequest)

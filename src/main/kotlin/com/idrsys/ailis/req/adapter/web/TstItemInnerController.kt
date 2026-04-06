@@ -8,6 +8,8 @@ import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingRequest
 import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingResponse
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
+import com.idrsys.ailis.req.application.dto.query.LimsDraftItemInfo
+import com.idrsys.ailis.req.application.dto.request.tstItem.LimsApplyBulkCommand
 import com.idrsys.ailis.req.application.usecase.TstItemUseCase
 import com.idrsys.ailis.req.application.dto.request.tstReport.TstItemStatusPatchCommand
 import com.idrsys.ailis.req.application.dto.request.tstReport.TstItemTatPatchCommand
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestHeader
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
@@ -103,6 +106,22 @@ class TstItemInnerController(
     ) {
         val (tstReqDt, tstReqNo) = parseTstReqDtNo(tstReqDtNo)
         tstItemUseCase.updateTstItemTat(tstReqDt, tstReqNo, tstCd, command.tat, command.updater)
+    }
+
+    @Operation(summary = "LIMS 미전송 검사항목 조회 (Inner API for data-coll-service batch)")
+    @GetMapping("/lims-draft")
+    fun getLimsDraftItems(): Flow<LimsDraftItemInfo> {
+        return tstItemUseCase.getLimsDraftItems()
+    }
+
+    @Operation(summary = "LIMS 적용 코드 벌크 업데이트 (Inner API for data-coll-service batch)")
+    @PatchMapping("/lims-apply")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    suspend fun bulkUpdateLimsApplyCd(
+        @RequestBody command: LimsApplyBulkCommand,
+        @RequestHeader("X-Updater") updater: String
+    ) {
+        tstItemUseCase.bulkUpdateLimsApplyCd(command, updater)
     }
 
 }

@@ -8,6 +8,8 @@ import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingReleaseR
 import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingResponse
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
+import com.idrsys.ailis.req.application.dto.query.LimsDraftItemInfo
+import com.idrsys.ailis.req.application.dto.request.tstItem.LimsApplyBulkCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.TestRequestExcelResponse
@@ -91,4 +93,16 @@ interface TstItemUseCase {
     suspend fun updateTstItemStatus(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String, statusCd: String, updater: String)
 
     suspend fun updateTstItemTat(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String, tat: LocalDate, updater: String)
+
+    // --- LIMS 배치 전송 (Inner API for data-coll-service) ---
+    /**
+     * LIMS 미전송(LACD_DRAFT) 검사항목 조회
+     * rbs_tst_item + rbs_patient + bts_item + bbs_spcm + rbs_ref_item(서브쿼리) JOIN
+     */
+    fun getLimsDraftItems(): Flow<LimsDraftItemInfo>
+
+    /**
+     * LIMS 적용 코드 벌크 업데이트 (LACD_SEND / LACD_FAIL)
+     */
+    suspend fun bulkUpdateLimsApplyCd(command: LimsApplyBulkCommand, updater: String): Int
 }

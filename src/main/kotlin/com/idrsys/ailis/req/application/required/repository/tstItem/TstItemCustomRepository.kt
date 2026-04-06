@@ -1,6 +1,7 @@
 package com.idrsys.ailis.req.application.required.repository.tstItem
 
 import com.idrsys.ailis.req.application.dto.query.*
+import com.idrsys.ailis.req.application.dto.request.tstItem.LimsApplyBulkCommand
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
@@ -176,6 +177,20 @@ interface TstItemCustomRepository {
     ): Int
 
     suspend fun findTstItemByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): TstItemInfo?
+
+    // --- LIMS 배치 전송 (Inner API for data-coll-service) ---
+    /**
+     * LIMS 미전송 검사항목 조회 (lims_apply_cd = 'LACD_DRAFT')
+     * rbs_tst_item + rbs_patient + bts_item + bbs_spcm JOIN
+     * ref_items: rbs_ref_item 코릴레이트 서브쿼리로 JSON 집계
+     */
+    fun findLimsDraftItems(): Flow<LimsDraftItemInfo>
+
+    /**
+     * LIMS 적용 코드 벌크 업데이트
+     * lims_apply_cd 및 lims_apply_dtime 갱신
+     */
+    suspend fun bulkUpdateLimsApplyCd(command: LimsApplyBulkCommand, updater: String): Int
 
     // --- ExternalRequest 조회용 (rbs_tst_item + rbs_patient + bts_item JOIN) ---
     suspend fun findWithPatientByTstCdAndTstReqNo(custCd: String, tstCd: String, tstReqDt: LocalDate, tstReqNo: Long): TstItemWithPatientInfo?

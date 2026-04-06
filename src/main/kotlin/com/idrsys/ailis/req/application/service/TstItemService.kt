@@ -9,6 +9,8 @@ import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingReleaseR
 import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingResponse
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
+import com.idrsys.ailis.req.application.dto.query.LimsDraftItemInfo
+import com.idrsys.ailis.req.application.dto.request.tstItem.LimsApplyBulkCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.TestRequestExcelResponse
@@ -488,6 +490,72 @@ class TstItemService(
                 )
             )
         }
+    }
+
+    // --- LIMS 배치 전송 (Inner API for data-coll-service) ---
+
+    @Transactional(readOnly = true)
+    override fun getLimsDraftItems(): Flow<LimsDraftItemInfo> {
+        return tstItemCustomRepository.findLimsDraftItems()
+    }
+
+    @Transactional
+    override suspend fun bulkUpdateLimsApplyCd(command: LimsApplyBulkCommand, updater: String): Int {
+        val count = tstItemCustomRepository.bulkUpdateLimsApplyCd(command, updater)
+
+        val idToLimsApplyCd = command.updates.associate { it.tstItemId to it.limsApplyCd }
+        val items = tstItemCustomRepository.findTstItemsByIds(command.updates.map { it.tstItemId })
+        val now = LocalDateTime.now()
+
+        val hsts = items.mapNotNull { item ->
+            val limsApplyCd = idToLimsApplyCd[item.tstItemId] ?: return@mapNotNull null
+            TstItemHst(
+                tstItemHstId = null,
+                hstCd = HstCd.LIMS.code,
+                hstMemo = "LIMS 적용코드 변경",
+                worker = updater,
+                workDtime = now,
+                limsApplyCd = limsApplyCd,
+                limsApplyDtime = null,
+                tstReqDt = item.tstReqDt,
+                tstReqNo = item.tstReqNo,
+                tstCd = item.tstCd,
+                tstReqPathCd = item.tstReqPathCd,
+                tstReqDivCd = item.tstReqDivCd,
+                tstReqStatCd = item.tstReqStatCd,
+                spcmCd = item.spcmCd,
+                emerYn = item.emerYn,
+                retstNum = item.retstNum,
+                tstStat1Cd = item.tstStat1Cd,
+                tstStat2Cd = item.tstStat2Cd,
+                tstRstTypeId = item.tstRstTypeId,
+                insurePrice = item.insurePrice,
+                stndPrice = item.stndPrice,
+                crcyCd = item.crcyCd,
+                demandCharge = item.demandCharge,
+                supval = item.supval,
+                addtax = item.addtax,
+                demandPriceUpdateYn = item.demandPriceUpdateYn,
+                demandPriceUpdateDtime = item.demandPriceUpdateDtime,
+                closingCd = item.closingCd,
+                closingDtime = item.closingDtime,
+                exrtId = item.exrtId,
+                closingDemandCharge = item.closingDemandCharge,
+                closingSupval = item.closingSupval,
+                closingAddtax = item.closingAddtax,
+                chargeChangeCd = item.chargeChangeCd,
+                closingMemo = item.closingMemo,
+                closingUser = item.closingUser,
+                creator = item.creator,
+                createDtime = item.createDtime,
+                updater = updater,
+                updateDtime = now
+            )
+        }
+
+        tstItemHstRepository.saveAll(hsts)
+
+        return count
     }
 
     @Transactional

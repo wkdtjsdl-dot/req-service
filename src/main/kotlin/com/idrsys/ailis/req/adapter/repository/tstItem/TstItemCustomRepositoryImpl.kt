@@ -2,6 +2,7 @@ package com.idrsys.ailis.req.adapter.repository.tstItem
 
 import com.idrsys.ailis.req.adapter.persistence.mapper.*
 import com.idrsys.ailis.req.adapter.persistence.mapper.toBillingRequestDetail
+import com.idrsys.ailis.req.adapter.persistence.mapper.toLimsDraftItemInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toBtsItemSimpleResponse
 import com.idrsys.ailis.req.adapter.persistence.mapper.toStandardChargeInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemInfo
@@ -9,6 +10,7 @@ import com.idrsys.ailis.req.adapter.persistence.mapper.toTstItemListInfo
 import com.idrsys.ailis.req.adapter.persistence.mapper.toUnbilledDemandSummary
 import com.idrsys.ailis.req.adapter.persistence.mapper.toUnbilledTstItemWithStndCharge
 import com.idrsys.ailis.req.application.dto.query.*
+import com.idrsys.ailis.req.application.dto.request.tstItem.LimsApplyBulkCommand
 import com.idrsys.ailis.req.application.dto.query.CustomerChargeInfo
 import com.idrsys.ailis.req.application.dto.query.StandardChargeInfo
 import com.idrsys.ailis.req.application.dto.request.btsItem.BtsItemSearchParam
@@ -23,6 +25,8 @@ import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
 import com.idrsys.ailis.req.domain.model.TstItem
 import com.idrsys.ailis.req.generated.jooq.tables.BbsSpcm.BBS_SPCM
+import com.idrsys.ailis.req.generated.jooq.tables.RbsSpcm.RBS_SPCM
+import com.idrsys.ailis.req.generated.jooq.tables.RbsRefItem.RBS_REF_ITEM
 import com.idrsys.ailis.req.generated.jooq.tables.BtsItem.BTS_ITEM
 import com.idrsys.ailis.req.generated.jooq.tables.RbsPatient.RBS_PATIENT
 import com.idrsys.ailis.req.generated.jooq.tables.BtsStndCharge.BTS_STND_CHARGE
@@ -1014,6 +1018,93 @@ class TstItemCustomRepositoryImpl(
             .map { row, _ -> row.toTstItemInfo() }
             .one()
             .awaitSingleOrNull()
+    }
+
+    // --- LIMS 배치 전송 (Inner API for data-coll-service) ---
+
+    override fun findLimsDraftItems(): Flow<LimsDraftItemInfo> {
+        val query = dslContext.select(
+            RBS_TST_ITEM.TST_ITEM_ID,
+            RBS_TST_ITEM.TST_REQ_DT,
+            RBS_TST_ITEM.TST_REQ_NO,
+            RBS_TST_ITEM.TST_CD,
+            RBS_TST_ITEM.LIMS_TAT_DT,
+            BTS_ITEM.TST_NM,
+            BBS_SPCM.SPCM_NM.`as`("spcm_nm"),
+            RBS_PATIENT.CUST_CD,
+            RBS_PATIENT.PAT_NM,
+            RBS_PATIENT.PAT_GENDER_CD,
+            RBS_PATIENT.PAT_BDAY,
+            RBS_PATIENT.PAT_AGE,
+            RBS_PATIENT.HOSP_CHART_NO,
+            RBS_PATIENT.MEDI_SBJT_NM,
+            RBS_PATIENT.DR_NM,
+            RBS_PATIENT.SIK_ROOM,
+            RBS_SPCM.SPCM_TAKE_DT,
+            RBS_PATIENT.REMARK,
+            RBS_PATIENT.MEMO,
+            DSL.field(
+                "(SELECT COALESCE(json_agg(json_build_object('refCd', ri.ref_cd, 'refCont', ri.ref_cont))::text, '[]')" +
+                    " FROM tst_scm.rbs_ref_item ri" +
+                    " WHERE ri.tst_req_dt = tst_scm.rbs_tst_item.tst_req_dt" +
+                    " AND ri.tst_req_no = tst_scm.rbs_tst_item.tst_req_no)",
+                String::class.java
+            ).`as`("ref_items_json")
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(BBS_SPCM).on(RBS_TST_ITEM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
+            .leftJoin(RBS_SPCM).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_SPCM.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_SPCM.TST_REQ_NO))
+                    .and(RBS_TST_ITEM.SPCM_CD.eq(RBS_SPCM.SPCM_CD))
+            )
+            .where(RBS_TST_ITEM.LIMS_APPLY_CD.eq("LACD_DRAFT"))
+            .orderBy(
+                RBS_TST_ITEM.TST_REQ_DT.asc(),
+                RBS_TST_ITEM.TST_REQ_NO.asc(),
+                RBS_TST_ITEM.TST_CD.asc()
+            )
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .fetch()
+            .all()
+            .map { row -> row.toLimsDraftItemInfo() }
+            .asFlow()
+    }
+
+    override suspend fun bulkUpdateLimsApplyCd(command: LimsApplyBulkCommand, updater: String): Int {
+        if (command.updates.isEmpty()) return 0
+
+        val now = LocalDateTime.now()
+        var totalUpdated = 0
+
+        // limsApplyCd 값으로 그룹핑하여 IN 절 bulk update
+        val grouped = command.updates.groupBy { it.limsApplyCd }
+
+        for ((applyCd, items) in grouped) {
+            val ids = items.map { it.tstItemId }
+            val query = dslContext.update(RBS_TST_ITEM)
+                .set(RBS_TST_ITEM.LIMS_APPLY_CD, applyCd)
+                .set(RBS_TST_ITEM.LIMS_APPLY_DTIME, now)
+                .set(RBS_TST_ITEM.UPDATER, updater)
+                .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+                .where(RBS_TST_ITEM.TST_ITEM_ID.`in`(ids))
+
+            var sql = databaseClient.sql(query.sql)
+            query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+            totalUpdated += sql.fetch().rowsUpdated().awaitSingle().toInt()
+        }
+
+        return totalUpdated
     }
 
     // --- ExternalRequest 조회용 (rbs_tst_item + rbs_patient + bts_item JOIN) ---

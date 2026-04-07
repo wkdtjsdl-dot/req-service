@@ -69,6 +69,20 @@ class ExternalRequestInfoCustomRepositoryImpl(
             .awaitOneOrNull()
     }
 
+    override suspend fun findExternalRequestDataByTstCd(custCd: String, tstCd: String, custTstReqNo: String): ExternalRequestInfo? {
+        val query = dslContext.selectFrom(RUP_API_REQ_STG)
+            .where(RUP_API_REQ_STG.TST_CD.eq(tstCd)
+                .and(RUP_API_REQ_STG.DIRECT_ACCT_CD.eq(custCd))
+                .and(RUP_API_REQ_STG.CUST_TST_REQ_NO.eq(custTstReqNo)))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toExternalRequestInfo() }
+            .awaitOneOrNull()
+    }
+
     override suspend fun findExternalRequestDetailList(searchParam: ApiRequestSearchParam): List<ExternalRequestInfo> {
         val conditions = mutableListOf<Condition>()
         conditions.add(RUP_API_REQ_STG.TST_REQ_DT.between(searchParam.requestDataFrom, searchParam.requestDataTo))

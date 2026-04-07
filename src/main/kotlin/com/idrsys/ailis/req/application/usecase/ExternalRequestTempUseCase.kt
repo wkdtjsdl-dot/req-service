@@ -24,7 +24,7 @@ interface ExternalRequestTempUseCase {
 
     suspend fun deleteExternalRequest(custCd: String, custTstCd: String, custTstReqNo: String)
 
-    suspend fun getExternalRequestDetail(custCd: String, custTstCd: String, custTstReqNo: String): RequestResponse
+    suspend fun getExternalRequestDetail(custCd: String, tstCd: String, custTstReqNo: String): RequestResponse
 
     suspend fun getExternalRequestData(custCd: String, custTstCd: String, custTstReqNo: String): ExternalRequestResponse?
 

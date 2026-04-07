@@ -1137,10 +1137,10 @@ class TstItemCustomRepositoryImpl(
             }
         } ?: conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.requestDataFrom, searchParam.requestDataTo))
         searchParam.service?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_TST_ITEM.TST_CD.eq(it)) }
-        searchParam.organization?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.CUST_CD.eq(it)) }
+        searchParam.organization?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.CUST_CD.eq("L0$it")) }
         searchParam.patient?.serial?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.HOSP_CHART_NO.eq(it)) }
         searchParam.patient?.name?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.PAT_NM.likeIgnoreCase("%$it%")) }
-        searchParam.custCd?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.CUST_CD.eq(it)) }
+        searchParam.custCd?.takeIf { it.isNotBlank() }?.let { conditions.add(RBS_PATIENT.DIRECT_ACCT_CD.eq(it)) }
 
         val query = patientJoinSelect()
             .where(conditions)

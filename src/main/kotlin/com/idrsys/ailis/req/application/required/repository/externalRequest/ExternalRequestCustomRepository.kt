@@ -12,6 +12,7 @@ interface ExternalRequestCustomRepository {
     suspend fun findExternalApiRequest(custCd: String, tstReqDt: LocalDate, tstReqNo: Long): ExternalRequestInfo?
     suspend fun findExternalRequestDetail(custTstCd: String, custTstReqNo: String): ExternalRequestInfo?
     suspend fun findExternalRequestData(custCd: String, custTstCd: String, custTstReqNo: String): ExternalRequestInfo?
+    suspend fun findExternalRequestDataByTstCd(custCd: String, tstCd: String, custTstReqNo: String): ExternalRequestInfo?
     suspend fun findExternalRequestDetailList(searchParam: ApiRequestSearchParam): List<ExternalRequestInfo>
     suspend fun countExternalRequestInfos(searchParam: ExternalRequestSearchParam): Long
     suspend fun countExternalRequestByCustCd(custCd: String): Int

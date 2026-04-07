@@ -293,11 +293,14 @@ class ExternalRequestTempService(
         }
     }
 
-    override suspend fun getExternalRequestDetail(custCd: String, custTstCd: String, custTstReqNo: String): RequestResponse {
-        val tstReqDt = LocalDate.parse(custTstReqNo.substring(0, 8), DateTimeFormatter.ofPattern("yyyyMMdd"))
-        val tstReqNo = custTstReqNo.substring(8).toLong()
+    override suspend fun getExternalRequestDetail(custCd: String, tstCd: String, custTstReqNo: String): RequestResponse {
+        val exInfo = externalRequestCustomRepository.findExternalRequestDataByTstCd(custCd, tstCd, custTstReqNo)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "의뢰를 찾을 수 없습니다.")
 
-        val info = tstItemCustomRepository.findWithPatientByTstCdAndTstReqNo(custCd, custTstCd, tstReqDt, tstReqNo)
+        val tstReqDt = exInfo.tstReqDt
+        val tstReqNo = exInfo.tstReqNo
+
+        val info = tstItemCustomRepository.findWithPatientByTstCdAndTstReqNo(custCd, tstCd, tstReqDt, tstReqNo)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "의뢰를 찾을 수 없습니다.")
 
         val extensions = refItemCustomRepository.findRefItemsByTstReqDtAndTstReqNo(info.tstReqDt, info.tstReqNo)

@@ -58,14 +58,14 @@ class ExternalRequestTempInnerController(
         return externalRequestTempUseCase.deleteExternalRequest(custCd, custTstCd, custTstReqNo)
     }
 
-    @GetMapping("/{custCd}/{custTstCd}/{custTstReqNo}")
+    @GetMapping("/{custCd}/{tstCd}/{custTstReqNo}")
     @Operation(summary = "getExternalRequestDetail", description = "연동 의뢰 단건 조회")
     suspend fun getExternalRequestDetail(
         @PathVariable custCd: String,
-        @PathVariable custTstCd: String,
+        @PathVariable tstCd: String,
         @PathVariable custTstReqNo: String,
     ): RequestResponse {
-        return externalRequestTempUseCase.getExternalRequestDetail(custCd, custTstCd, custTstReqNo)
+        return externalRequestTempUseCase.getExternalRequestDetail(custCd, tstCd, custTstReqNo)
     }
 
     @GetMapping("/ex/{custCd}/{custTstCd}/{custTstReqNo}")

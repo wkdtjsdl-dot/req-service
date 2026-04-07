@@ -113,6 +113,49 @@ data class TstItemWithPatientInfo(
 )
 
 /**
+ * LIMS 전송 대상 검사항목 정보 (rbs_tst_item + rbs_patient + bbs_spcm + bts_item JOIN)
+ * lims_apply_cd = 'LACD_DRAFT' 인 미전송 항목을 배치로 전송할 때 사용
+ */
+data class LimsDraftItemInfo(
+    val tstItemId: String,
+    val tstReqDt: LocalDate,
+    val tstReqNo: Long,
+    val tstCd: String,                  // = service
+    val limsTatDt: LocalDate?,          // = date_due
+    val tstNm: String?,                 // bts_item.tst_nm = service_name
+    val spcmNm: String?,                // bbs_spcm.spcm_nm = sample_type
+    val custCd: String,                 // = customer_code
+    val patNm: String?,                 // = patient_name
+    val patGenderCd: String?,           // = sex (GD_M→M, GD_F→F)
+    val patBday: LocalDate?,            // = birth
+    val patAge: Int?,                   // = age
+    val hospChartNo: String?,           // = mrn
+    val mediSbjtNm: String?,            // = customer_dept_name
+    val drNm: String?,                  // = physician
+    val sikRoom: String?,               // = ward
+    val spcmTakeDt: LocalDate?,         // = date_sampling
+    val remark: String?,                // = remark
+    val memo: String?,                  // = info
+    val refItems: List<RefItemSimpleInfo>  // = request_info (TA0093 포함)
+)
+
+/**
+ * rbs_ref_item 의 참조항목 단순 DTO
+ */
+data class RefItemSimpleInfo(
+    val refCd: String,
+    val refCont: String?
+)
+
+/**
+ * LIMS 적용 코드 벌크 업데이트용 DTO
+ */
+data class LimsApplyUpdate(
+    val tstItemId: String,
+    val limsApplyCd: String
+)
+
+/**
  * Internal DTO for StandardCharge data from BTS_STND_CHARGE.
  * TstItemCustomRepositoryImpl에서 수가 정보 select - insert 할 때 사용.
  */

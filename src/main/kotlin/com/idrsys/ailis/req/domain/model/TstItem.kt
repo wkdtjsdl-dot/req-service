@@ -41,6 +41,8 @@ class TstItem(
     chargeChangeCd: String?,
     closingMemo: String?,
     closingUser: String?,
+    limsApplyCd: String = "LACD_DRAFT",
+    limsApplyDtime: LocalDateTime? = null,
     creator: String,
     createDtime: LocalDateTime,
     updater: String,
@@ -165,6 +167,14 @@ class TstItem(
     var closingUser: String? = closingUser
         private set
 
+    @Column("lims_apply_cd")
+    var limsApplyCd: String = limsApplyCd
+        private set
+
+    @Column("lims_apply_dtime")
+    var limsApplyDtime: LocalDateTime? = limsApplyDtime
+        private set
+
     @Column("creator")
     var creator: String = creator
         private set
@@ -208,6 +218,13 @@ class TstItem(
         this.chargeChangeCd = command.chargeChangeCd
         this.closingMemo = command.closingMemo
         this.closingUser = command.closingUser
+        this.updater = updater
+        this.updateDtime = LocalDateTime.now()
+    }
+
+    fun updateLimsApply(limsApplyCd: String, updater: String) {
+        this.limsApplyCd = limsApplyCd
+        this.limsApplyDtime = LocalDateTime.now()
         this.updater = updater
         this.updateDtime = LocalDateTime.now()
     }

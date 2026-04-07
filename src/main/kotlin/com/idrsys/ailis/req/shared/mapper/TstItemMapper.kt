@@ -53,6 +53,8 @@ interface TstItemMapper {
         Mapping(target = "chargeChangeCd", ignore = true),
         Mapping(target = "closingMemo", ignore = true),
         Mapping(target = "closingUser", ignore = true),
+        Mapping(target = "limsApplyCd", constant = "LACD_DRAFT"),
+        Mapping(target = "limsApplyDtime", ignore = true),
         Mapping(target = "creator", source = "creator"),
         Mapping(target = "createDtime", source = "now"),
         Mapping(target = "updater", source = "creator"),

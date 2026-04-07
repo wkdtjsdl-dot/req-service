@@ -71,7 +71,7 @@ class ExcelTransformService(
                     }
                 }
                 "CT_TST" -> {
-                    tstItems.add(mapOf("tstCd" to finalValue, "spcmCd" to ""))
+                    tstItems.add(mapOf("tstCd" to finalValue))
                 }
             }
         }

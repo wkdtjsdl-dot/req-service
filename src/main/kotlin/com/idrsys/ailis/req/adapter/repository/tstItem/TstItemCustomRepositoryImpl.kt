@@ -1065,9 +1065,9 @@ class TstItemCustomRepositoryImpl(
             )
             .where(RBS_TST_ITEM.LIMS_APPLY_CD.eq("LACD_DRAFT"))
             .orderBy(
+                RBS_TST_ITEM.TST_CD.asc(),
                 RBS_TST_ITEM.TST_REQ_DT.asc(),
-                RBS_TST_ITEM.TST_REQ_NO.asc(),
-                RBS_TST_ITEM.TST_CD.asc()
+                RBS_TST_ITEM.TST_REQ_NO.asc()
             )
 
         var sql = databaseClient.sql(query.sql)

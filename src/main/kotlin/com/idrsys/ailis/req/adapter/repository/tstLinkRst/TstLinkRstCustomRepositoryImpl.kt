@@ -31,6 +31,16 @@ class TstLinkRstCustomRepositoryImpl(
             .set(TBS_TST_LINK_RST.CREATE_DTIME, now)
             .set(TBS_TST_LINK_RST.UPDATER, command.creator)
             .set(TBS_TST_LINK_RST.UPDATE_DTIME, now)
+            .onConflict(
+                TBS_TST_LINK_RST.TST_REQ_DT,
+                TBS_TST_LINK_RST.TST_REQ_NO,
+                TBS_TST_LINK_RST.TST_CD,
+                TBS_TST_LINK_RST.URL
+            )
+            .doUpdate()
+            .set(TBS_TST_LINK_RST.FILE_SIZE, command.fileSize)
+            .set(TBS_TST_LINK_RST.UPDATER, command.creator)
+            .set(TBS_TST_LINK_RST.UPDATE_DTIME, now)
 
         var sql = databaseClient.sql(query.sql)
         query.bindValues.forEachIndexed { i, v ->

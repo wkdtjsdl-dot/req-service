@@ -204,71 +204,61 @@ class TstRequestService(
             )
         }
 
-        // 2. 검사항목 (추가 전용 delta — RQST_X 제외)
-        if (!command.tstItems.isNullOrEmpty() && tstReqStatCd != "RQST_X") {
-            val existingTstCds = tstItemCustomRepository
+        // 2 & 3. 검사항목/검체항목 (추가 전용 delta — 청구마감된 항목 있으면 제외)
+        if (!command.tstItems.isNullOrEmpty()) {
+            val existingTstItems = tstItemCustomRepository
                 .findTstItemsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
-                .map { it.tstCd }.toSet()
+            val isBillingClosed = existingTstItems.any { it.closingCd == "CLCD_Y" }
 
-            // 기존에 없는 검사만 INSERT
-            val newTstItemCmds = command.tstItems.filter { it.tstCd !in existingTstCds }
-            if (newTstItemCmds.isNotEmpty()) {
-                val newTstItems = newTstItemCmds.map { cmd ->
-                    tstItemMapper.toDomain(cmd, tstReqDt, tstReqNo, command.tstReqPathCd, tstReqDivCd, tstReqStatCd, creator, now)
+            if (!isBillingClosed) {
+                // 2. 검사항목
+                val existingTstCds = existingTstItems.map { it.tstCd }.toSet()
+                val newTstItemCmds = command.tstItems.filter { it.tstCd !in existingTstCds }
+                if (newTstItemCmds.isNotEmpty()) {
+                    val newTstItems = newTstItemCmds.map { cmd ->
+                        tstItemMapper.toDomain(cmd, tstReqDt, tstReqNo, command.tstReqPathCd, tstReqDivCd, tstReqStatCd, creator, now)
+                    }
+                    tstItemCustomRepository.fetchAndApplyCharges(newTstItems, command.custCd, tstReqDt)
+                    val savedTstItems = tstItemRepository.saveAll(newTstItems)
+                    changeTracker = changeTracker.copy(tstItemsInserted = savedTstItems)
                 }
 
-                // 2-1: 수가적용 (기준수가 + 고객수가)
-                tstItemCustomRepository.fetchAndApplyCharges(newTstItems, command.custCd, tstReqDt)
+                // 3. 검체항목
+                val existingSpcms = spcmCustomRepository
+                    .findSpcmsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+                val existingSpcmCds = existingSpcms.map { it.spcmCd }.toSet()
+                val newSpcmCds = command.tstItems
+                    .mapNotNull { it.spcmCd }
+                    .distinct()
+                    .filter { it !in existingSpcmCds }
 
-                // 2-2: insert
-                val savedTstItems = tstItemRepository.saveAll(newTstItems)
-
-                // Track for history
-                changeTracker = changeTracker.copy(tstItemsInserted = savedTstItems)
-            }
-        }
-
-        // 3. 검체항목 (추가 전용 delta — RQST_X 제외)
-        if (!command.tstItems.isNullOrEmpty() && tstReqStatCd != "RQST_X") {
-            val existingSpcms = spcmCustomRepository
-                .findSpcmsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
-            val existingSpcmCds = existingSpcms.map { it.spcmCd }.toSet()
-
-            // 신규 추가된 검사의 spcmCd 중 기존에 없는 것만 INSERT
-            val newSpcmCds = command.tstItems
-                .mapNotNull { it.spcmCd }
-                .distinct()
-                .filter { it !in existingSpcmCds }
-
-            if (newSpcmCds.isNotEmpty()) {
-                val maxSpcmNo = existingSpcms.maxOfOrNull { it.spcmNo } ?: 0
-                val newSpcms = newSpcmCds.mapIndexed { index, spcmCd ->
-                    com.idrsys.ailis.req.domain.model.Spcm(
-                        spcmId = null,
-                        tstReqDt = tstReqDt,
-                        tstReqNo = tstReqNo,
-                        spcmNo = maxSpcmNo + index + 1,
-                        parentTstReqSpcmId = null,
-                        spcmCd = spcmCd,
-                        spcmStatCd = command.spcmStatCd,
-                        spcmMemo = null,
-                        spcmTakeDt = command.spcmTakeDt,
-                        spcmStrgDtime = null,
-                        removeYn = false,
-                        rackCd = null,
-                        rackPositRow = null,
-                        rackPositCol = null,
-                        creator = creator,
-                        createDtime = now,
-                        updater = creator,
-                        updateDtime = now
-                    )
+                if (newSpcmCds.isNotEmpty()) {
+                    val maxSpcmNo = existingSpcms.maxOfOrNull { it.spcmNo } ?: 0
+                    val newSpcms = newSpcmCds.mapIndexed { index, spcmCd ->
+                        com.idrsys.ailis.req.domain.model.Spcm(
+                            spcmId = null,
+                            tstReqDt = tstReqDt,
+                            tstReqNo = tstReqNo,
+                            spcmNo = maxSpcmNo + index + 1,
+                            parentTstReqSpcmId = null,
+                            spcmCd = spcmCd,
+                            spcmStatCd = command.spcmStatCd,
+                            spcmMemo = null,
+                            spcmTakeDt = command.spcmTakeDt,
+                            spcmStrgDtime = null,
+                            removeYn = false,
+                            rackCd = null,
+                            rackPositRow = null,
+                            rackPositCol = null,
+                            creator = creator,
+                            createDtime = now,
+                            updater = creator,
+                            updateDtime = now
+                        )
+                    }
+                    val savedSpcms = spcmRepository.saveAll(newSpcms).toList()
+                    changeTracker = changeTracker.copy(spcmsInserted = savedSpcms)
                 }
-
-                val savedSpcms = spcmRepository.saveAll(newSpcms).toList()
-
-                // Track for history
-                changeTracker = changeTracker.copy(spcmsInserted = savedSpcms)
             }
         }
 

@@ -47,6 +47,8 @@ internal fun Row.toTstItemInfo(): TstItemInfo {
         closingUser = this.get("closing_user", String::class.java),
         awbNo = this.get("awb_no", String::class.java),
         awbCom = this.get("awb_com", String::class.java),
+        limsApplyCd = this.get("lims_apply_cd", String::class.java)!!,
+        limsApplyDtime = this.get("lims_apply_dtime", LocalDateTime::class.java),
         creator = this.get("creator", String::class.java)!!,
         createDtime = this.get("create_dtime", LocalDateTime::class.java)!!,
         updater = this.get("updater", String::class.java)!!,

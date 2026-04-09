@@ -829,6 +829,45 @@ class TstItemCustomRepositoryImpl(
         return sql.fetch().rowsUpdated().awaitSingle().toInt()
     }
 
+    override suspend fun findRecentlyClosedItems(
+        directAcctCd: String,
+        startDt: LocalDate,
+        endDt: LocalDate,
+        closingUser: String,
+        since: LocalDateTime
+    ): List<TstItemInfo> {
+        val conditions = listOf(
+            RBS_PATIENT.DIRECT_ACCT_CD.eq(directAcctCd),
+            RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt),
+            RBS_TST_ITEM.CLOSING_CD.eq("CLCD_Y"),
+            RBS_TST_ITEM.CLOSING_USER.eq(closingUser),
+            RBS_TST_ITEM.CLOSING_DTIME.ge(since)
+        )
+
+        val query = dslContext.select(
+            RBS_TST_ITEM.asterisk(),
+            BTS_ITEM.TST_NM.`as`("tst_nm"),
+            BBS_SPCM.SPCM_NM.`as`("spcm_nm")
+        )
+            .from(RBS_TST_ITEM)
+            .join(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .join(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(BBS_SPCM).on(RBS_TST_ITEM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
+            .where(conditions)
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemInfo() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
     override suspend fun bulkReleaseClosingInfo(
         directAcctCd: String,
         startDt: LocalDate,

@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import org.springframework.data.domain.Pageable
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 interface TstItemCustomRepository {
     // SELECT operations
@@ -108,6 +109,21 @@ interface TstItemCustomRepository {
         closingMemo: String?,
         closingUser: String
     ): Int
+
+    /**
+     * Find test items that were just closed in the current batch operation
+     *
+     * Business Rules:
+     * - Selects items with closingCd = "CLCD_Y", matching closingUser and closingDtime >= since
+     * - Used to create tst_item_hst records after bulkUpdateClosingInfo
+     */
+    suspend fun findRecentlyClosedItems(
+        directAcctCd: String,
+        startDt: LocalDate,
+        endDt: LocalDate,
+        closingUser: String,
+        since: LocalDateTime
+    ): List<TstItemInfo>
 
     /**
      * Bulk release closing information for test items

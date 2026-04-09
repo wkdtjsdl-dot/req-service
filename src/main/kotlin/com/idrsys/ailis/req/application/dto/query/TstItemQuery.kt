@@ -39,6 +39,8 @@ data class TstItemInfo(
     val closingUser: String?,
     val awbNo: String?,
     val awbCom: String?,
+    val limsApplyCd: String,
+    val limsApplyDtime: LocalDateTime?,
     val creator: String,
     val createDtime: LocalDateTime,
     val updater: String,

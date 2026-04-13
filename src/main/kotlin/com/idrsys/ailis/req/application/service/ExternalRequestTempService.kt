@@ -329,6 +329,10 @@ class ExternalRequestTempService(
         return externalRequestCustomRepository.countExternalRequestByCustCd(custCd)
     }
 
+    override suspend fun getCustTstReqNo(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): String? {
+        return externalRequestCustomRepository.findCustTstReqNo(tstReqDt, tstReqNo, tstCd)
+    }
+
     private fun toRequestResponse(
         info: TstItemWithPatientInfo,
         extensions: List<com.idrsys.ailis.req.application.dto.query.RefItemInfo>,

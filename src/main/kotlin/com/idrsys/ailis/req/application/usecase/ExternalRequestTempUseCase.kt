@@ -8,6 +8,7 @@ import com.idrsys.ailis.req.application.dto.response.ExternalRequestResponse
 import com.idrsys.ailis.req.application.dto.response.RequestResponse
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
+import java.time.LocalDate
 
 interface ExternalRequestTempUseCase {
     suspend fun getExternalRequestPage(searchParam: ExternalRequestSearchParam, pageable: Pageable): Page<ExternalRequestResponse>
@@ -31,4 +32,5 @@ interface ExternalRequestTempUseCase {
     suspend fun getExternalRequestDetailList(searchParam: ApiRequestSearchParam): List<RequestResponse>
 
     suspend fun getExternalRequestByCustCd(custCd: String): Int
+    suspend fun getCustTstReqNo(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): String?
 }

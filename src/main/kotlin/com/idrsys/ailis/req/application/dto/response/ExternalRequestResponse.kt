@@ -3,6 +3,10 @@ package com.idrsys.ailis.req.application.dto.response
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+data class CustTstReqNoResponse(
+    val custTstReqNo: String?
+)
+
 data class ExternalRequestResponse(
     val apiReqStgId: String,
     val directAcctCd: String,

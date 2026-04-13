@@ -3,9 +3,11 @@ package com.idrsys.ailis.req.adapter.web
 import com.idrsys.ailis.req.application.dto.payload.SaveExternalRequestWrapper
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ExternalRequestSearchParam
+import com.idrsys.ailis.req.application.dto.response.CustTstReqNoResponse
 import com.idrsys.ailis.req.application.dto.response.ExternalRequestResponse
 import com.idrsys.ailis.req.application.dto.response.RequestResponse
 import com.idrsys.ailis.req.application.usecase.ExternalRequestTempUseCase
+import com.idrsys.ailis.req.shared.util.parseTstReqDtNo
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -76,6 +78,16 @@ class ExternalRequestTempInnerController(
         @PathVariable custTstReqNo: String,
     ): ExternalRequestResponse? {
         return externalRequestTempUseCase.getExternalRequestData(custCd, custTstCd, custTstReqNo)
+    }
+
+    @GetMapping("/{tstReqDtNo}/{tstCd}/cust-req-no")
+    @Operation(summary = "getCustTstReqNo", description = "직거래처 의뢰번호 조회")
+    suspend fun getCustTstReqNo(
+        @PathVariable tstReqDtNo: String,
+        @PathVariable tstCd: String,
+    ): CustTstReqNoResponse {
+        val (tstReqDt, tstReqNo) = parseTstReqDtNo(tstReqDtNo)
+        return CustTstReqNoResponse(externalRequestTempUseCase.getCustTstReqNo(tstReqDt, tstReqNo, tstCd))
     }
 
     @PostMapping("/search")

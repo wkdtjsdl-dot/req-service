@@ -39,10 +39,12 @@ import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.Field
 import org.jooq.impl.DSL
 import org.jooq.Record
 import org.jooq.Query
 import org.jooq.SelectLimitStep
+import org.jooq.SortField
 import org.springframework.data.domain.Pageable
 import org.springframework.r2dbc.core.DatabaseClient
 import org.springframework.stereotype.Repository
@@ -57,6 +59,22 @@ class TstItemCustomRepositoryImpl(
     private val databaseClient: DatabaseClient,
     private val salesServicePort: SalesServicePort
 ) : TstItemCustomRepository {
+
+    private val tstItemSortFieldMap: Map<String, Field<*>> = mapOf(
+        "tstReqDt"    to RBS_TST_ITEM.TST_REQ_DT,
+        "tstReqNo"    to RBS_TST_ITEM.TST_REQ_NO,
+        "reqStatCd"   to RBS_TST_ITEM.TST_REQ_STAT_CD,
+        "tstCd"       to RBS_TST_ITEM.TST_CD,
+        "spcmCd"      to RBS_TST_ITEM.SPCM_CD,
+        "creator"     to RBS_TST_ITEM.CREATOR,
+        "createDtime" to RBS_TST_ITEM.CREATE_DTIME,
+        "patNm"       to RBS_PATIENT.PAT_NM,
+        "custCd"      to RBS_PATIENT.CUST_CD,
+        "patBday"     to RBS_PATIENT.PAT_BDAY,
+        "hospChartNo" to RBS_PATIENT.HOSP_CHART_NO,
+        "tstNm"       to BTS_ITEM.TST_NM,
+        "spcmNm"      to BBS_SPCM.SPCM_NM,
+    )
 
     override suspend fun findBtsItemSimpleList(searchParam: BtsItemSearchParam): List<BtsItemSimpleResponse> {
         var condition: Condition = DSL.trueCondition()
@@ -185,11 +203,11 @@ class TstItemCustomRepositoryImpl(
                     .and(RBS_TST_ITEM.TST_CD.eq(RBS_AMT_CHG.TST_CD))
             )
             .where(conditions)
-            .orderBy(
+            .orderBy(resolveSortFields(pageable, listOf(
                 RBS_TST_ITEM.TST_REQ_DT.desc(),
                 RBS_TST_ITEM.TST_REQ_NO.desc(),
                 RBS_TST_ITEM.TST_CD.asc()
-            )
+            )))
             .let { applyPaging(it, pageable) }
 
         var sql = databaseClient.sql(query.sql)
@@ -351,6 +369,19 @@ class TstItemCustomRepositoryImpl(
         } else {
             q.limit(pageable.pageSize).offset(pageable.offset)
         }
+    }
+
+    private fun resolveSortFields(
+        pageable: Pageable,
+        defaults: List<SortField<*>>
+    ): List<SortField<*>> {
+        if (!pageable.sort.isSorted) return defaults
+        val resolved = pageable.sort.mapNotNull { order ->
+            tstItemSortFieldMap[order.property]?.let {
+                if (order.isAscending) it.asc() else it.desc()
+            }
+        }
+        return resolved.ifEmpty { defaults }
     }
 
     override suspend fun findTstItemsByIds(ids: List<String>): List<TstItemInfo> {

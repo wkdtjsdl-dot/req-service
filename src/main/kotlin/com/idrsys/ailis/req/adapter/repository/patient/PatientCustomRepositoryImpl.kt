@@ -24,8 +24,10 @@ import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.Field
 import org.jooq.Query
 import org.jooq.SelectLimitStep
+import org.jooq.SortField
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
 import org.springframework.r2dbc.core.DatabaseClient
@@ -37,6 +39,15 @@ class PatientCustomRepositoryImpl(
     private val dslContext: DSLContext,
     private val databaseClient: DatabaseClient
 ) : PatientCustomRepository {
+
+    private val patientSortFieldMap: Map<String, Field<*>> = mapOf(
+        "tstReqDt"    to RBS_PATIENT.TST_REQ_DT,
+        "tstReqNo"    to RBS_PATIENT.TST_REQ_NO,
+        "patNm"       to RBS_PATIENT.PAT_NM,
+        "patBday"     to RBS_PATIENT.PAT_BDAY,
+        "hospChartNo" to RBS_PATIENT.HOSP_CHART_NO,
+        "createDtime" to RBS_PATIENT.CREATE_DTIME,
+    )
 
     override suspend fun countPatients(searchParam: PatientSearchParam): Long {
         val conditions = buildConditions(searchParam)
@@ -76,9 +87,19 @@ class PatientCustomRepositoryImpl(
     ): List<PatientListInfo> {
         val conditions = buildConditions(searchParam)
 
+        val orderByFields: List<SortField<*>> = if (pageable.sort.isSorted) {
+            pageable.sort.mapNotNull { order ->
+                patientSortFieldMap[order.property]?.let {
+                    if (order.isAscending) it.asc() else it.desc()
+                }
+            }.ifEmpty { listOf(RBS_PATIENT.TST_REQ_DT.desc(), RBS_PATIENT.TST_REQ_NO.desc()) }
+        } else {
+            listOf(RBS_PATIENT.TST_REQ_DT.desc(), RBS_PATIENT.TST_REQ_NO.desc())
+        }
+
         val query = dslContext.selectFrom(RBS_PATIENT)
             .where(conditions)
-            .orderBy(RBS_PATIENT.TST_REQ_DT.desc(), RBS_PATIENT.TST_REQ_NO.desc())
+            .orderBy(orderByFields)
             .let { applyPaging(it, pageable) }
 
         var sql = databaseClient.sql(query.sql)

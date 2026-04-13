@@ -79,7 +79,7 @@ class PatientController(
         @RequestBody command: PatientFileGroupUpdateCommand,
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ): PatientFileGroupUpdateResponse {
-        val updatedPatientId = patientUseCase.updatePatientFileGroup(patientId, command.fileGroupId, auth.adminId)
+        val updatedPatientId = patientUseCase.updatePatientFileGroup(patientId, command.fileGroupId, auth.adminId, command.reqRegYn, command.agmtRegYn)
         return PatientFileGroupUpdateResponse(updatedPatientId)
     }
 

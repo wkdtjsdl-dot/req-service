@@ -210,8 +210,15 @@ class Patient(
         this.updateDtime = LocalDateTime.now()
     }
 
-    fun updateAtchFileGrupId(newAtchFileGrupId: String?, updater: String) {
+    fun updateAtchFileGrupId(
+        newAtchFileGrupId: String?,
+        updater: String,
+        reqRegYn: Boolean? = null,
+        agmtRegYn: Boolean? = null,
+    ) {
         this.atchFileGrupId = newAtchFileGrupId
+        reqRegYn?.let { this.reqRegYn = it }
+        agmtRegYn?.let { this.agmtRegYn = it }
         this.updater = updater
         this.updateDtime = LocalDateTime.now()
     }

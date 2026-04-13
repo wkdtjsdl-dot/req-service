@@ -34,12 +34,15 @@ class TstReportInnerService(
         val report = tstReportInnerRepository.upsert(command)
         command.subResults?.let { items ->
             if (items.isNotEmpty()) {
-                val invalidSubCds = tstSubRstInnerRepository.findInvalidSubCds(
-                    tstCd = command.tstCd,
-                    tstSubCds = items.map { it.tstSubCd }
-                )
-                if (invalidSubCds.isNotEmpty()) {
-                    throw UserDefinedException("INVALID_SUB_CD", "유효하지 않은 부속검사코드: ${invalidSubCds.joinToString(", ")}")
+                val (genomeItems, normalItems) = items.partition { it.tstSubCd.startsWith("GENOME") }
+                if (normalItems.isNotEmpty()) {
+                    val invalidSubCds = tstSubRstInnerRepository.findInvalidSubCds(
+                        tstCd = command.tstCd,
+                        tstSubCds = normalItems.map { it.tstSubCd }
+                    )
+                    if (invalidSubCds.isNotEmpty()) {
+                        throw UserDefinedException("INVALID_SUB_CD", "유효하지 않은 부속검사코드: ${invalidSubCds.joinToString(", ")}")
+                    }
                 }
                 tstSubRstInnerRepository.upsertAll(
                     tstReqDt = command.tstReqDt,

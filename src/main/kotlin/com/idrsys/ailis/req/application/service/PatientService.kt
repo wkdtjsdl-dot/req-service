@@ -275,11 +275,13 @@ class PatientService(
     override suspend fun updatePatientFileGroup(
         patientId: String,
         fileGroupId: String?,
-        updater: String
+        updater: String,
+        reqRegYn: Boolean?,
+        agmtRegYn: Boolean?,
     ): String {
         val patient = patientRepository.findById(patientId)
             ?: throw IllegalArgumentException("Patient not found: $patientId")
-        patient.updateAtchFileGrupId(fileGroupId, updater)
+        patient.updateAtchFileGrupId(fileGroupId, updater, reqRegYn, agmtRegYn)
         patientRepository.save(patient)
         return patientId
     }

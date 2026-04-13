@@ -31,7 +31,9 @@ data class PatientUpdateCommand(
 )
 
 data class PatientFileGroupUpdateCommand(
-    val fileGroupId: String?
+    val fileGroupId: String?,
+    val reqRegYn: Boolean? = null,
+    val agmtRegYn: Boolean? = null,
 )
 
 data class PatientBatchLookupKey(

@@ -388,12 +388,69 @@ class TstItemService(
         request: TstItemClosingReleaseRequest,
         updater: String
     ): TstItemClosingReleaseResponse {
+        val operationStart = LocalDateTime.now()
         val releasedCount = tstItemCustomRepository.bulkReleaseClosingInfo(
             directAcctCd = request.directAcctCd,
             startDt = request.startDt,
             endDt = request.endDt,
             updater = updater
         )
+
+        if (releasedCount > 0) {
+            val now = LocalDateTime.now()
+            val releasedItems = tstItemCustomRepository.findRecentlyReleasedItems(
+                directAcctCd = request.directAcctCd,
+                startDt = request.startDt,
+                endDt = request.endDt,
+                updater = updater,
+                since = operationStart
+            )
+            val hstList = releasedItems.map { item ->
+                TstItemHst(
+                    tstItemHstId = null,
+                    hstCd = HstCd.DELETE.code,
+                    hstMemo = "청구 마감 해제",
+                    worker = updater,
+                    workDtime = now,
+                    limsApplyCd = item.limsApplyCd,
+                    limsApplyDtime = item.limsApplyDtime,
+                    tstReqDt = item.tstReqDt,
+                    tstReqNo = item.tstReqNo,
+                    tstCd = item.tstCd,
+                    tstReqPathCd = item.tstReqPathCd,
+                    tstReqDivCd = item.tstReqDivCd,
+                    tstReqStatCd = item.tstReqStatCd,
+                    spcmCd = item.spcmCd,
+                    emerYn = item.emerYn,
+                    retstNum = item.retstNum,
+                    tstStat1Cd = item.tstStat1Cd,
+                    tstStat2Cd = item.tstStat2Cd,
+                    tstRstTypeId = item.tstRstTypeId,
+                    insurePrice = item.insurePrice,
+                    stndPrice = item.stndPrice,
+                    crcyCd = item.crcyCd,
+                    demandCharge = item.demandCharge,
+                    supval = item.supval,
+                    addtax = item.addtax,
+                    demandPriceUpdateYn = item.demandPriceUpdateYn,
+                    demandPriceUpdateDtime = item.demandPriceUpdateDtime,
+                    closingCd = item.closingCd,
+                    closingDtime = item.closingDtime,
+                    exrtId = item.exrtId,
+                    closingDemandCharge = item.closingDemandCharge,
+                    closingSupval = item.closingSupval,
+                    closingAddtax = item.closingAddtax,
+                    chargeChangeCd = item.chargeChangeCd,
+                    closingMemo = item.closingMemo,
+                    closingUser = item.closingUser,
+                    creator = item.creator,
+                    createDtime = item.createDtime,
+                    updater = item.updater,
+                    updateDtime = item.updateDtime,
+                )
+            }
+            tstItemHstRepository.saveAll(hstList)
+        }
 
         return TstItemClosingReleaseResponse(
             releasedCount = releasedCount,

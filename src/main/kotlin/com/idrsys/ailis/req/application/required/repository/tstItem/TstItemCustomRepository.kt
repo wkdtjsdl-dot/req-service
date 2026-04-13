@@ -142,6 +142,21 @@ interface TstItemCustomRepository {
     ): Int
 
     /**
+     * Find test items that were just released in the current batch operation
+     *
+     * Business Rules:
+     * - Selects items with closingCd = "CLCD_N", matching updater and updateDtime >= since
+     * - Used to create tst_item_hst records after bulkReleaseClosingInfo
+     */
+    suspend fun findRecentlyReleasedItems(
+        directAcctCd: String,
+        startDt: LocalDate,
+        endDt: LocalDate,
+        updater: String,
+        since: LocalDateTime
+    ): List<TstItemInfo>
+
+    /**
      * 시검 승인 완료 시 rbs_tst_item 업데이트
      * - tst_req_div_cd = 'RQDV_NC' (시검)
      * - demand_charge, supval, addtax 업데이트

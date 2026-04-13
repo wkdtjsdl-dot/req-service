@@ -32,6 +32,10 @@ import com.idrsys.ailis.req.generated.jooq.tables.RbsPatient.RBS_PATIENT
 import com.idrsys.ailis.req.generated.jooq.tables.BtsStndCharge.BTS_STND_CHARGE
 import com.idrsys.ailis.req.generated.jooq.tables.RbsTstItem.RBS_TST_ITEM
 import com.idrsys.ailis.req.generated.jooq.tables.RbsAmtChg.RBS_AMT_CHG
+import com.idrsys.ailis.req.generated.jooq.tables.TbsTstReport.TBS_TST_REPORT
+import com.idrsys.ailis.req.generated.jooq.tables.BbsDeptTstItem.BBS_DEPT_TST_ITEM
+import com.idrsys.ailis.req.generated.jooq.tables.BbsWrklist.BBS_WRKLIST
+import com.idrsys.ailis.req.generated.jooq.tables.BbsWrklistItm.BBS_WRKLIST_ITM
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
@@ -153,24 +157,33 @@ class TstItemCustomRepositoryImpl(
             RBS_PATIENT.CUST_CD,
             RBS_PATIENT.DIRECT_ACCT_CD,
             RBS_PATIENT.PAT_NM,
+            RBS_PATIENT.PAT_AGE,
+            RBS_PATIENT.PAT_GENDER_CD,
             RBS_PATIENT.PAT_BDAY,
             RBS_PATIENT.HOSP_CHART_NO,
+            RBS_PATIENT.MEDI_SBJT_NM,
+            RBS_PATIENT.MEMO,
+            RBS_PATIENT.AGMT_REG_YN,
+            RBS_PATIENT.REQ_REG_YN,
             RBS_TST_ITEM.SPCM_CD,
             BBS_SPCM.SPCM_NM.`as`("spcm_nm"),
             RBS_TST_ITEM.TST_CD,
             BTS_ITEM.TST_NM,
+            BTS_ITEM.INSU_CD,
             RBS_TST_ITEM.STND_PRICE,
             RBS_TST_ITEM.DEMAND_CHARGE,
             RBS_TST_ITEM.SUPVAL,
             RBS_TST_ITEM.ADDTAX,
+            RBS_TST_ITEM.TST_TAT_DT,
+            RBS_TST_ITEM.LIMS_TAT_DT,
             RBS_AMT_CHG.AFTER_CHANGE_PRICE.`as`("changed_price"),
             RBS_TST_ITEM.CHARGE_CHANGE_CD,
-            RBS_PATIENT.MEMO,
             RBS_AMT_CHG.APPR_LVL_CD.`as`("appr_step"),
             RBS_AMT_CHG.APPR_SUBMS_DTIME.`as`("appr_dtime"),
             RBS_AMT_CHG.LAST_APPR_STAT_CD.`as`("appr_stat_cd"),
             RBS_TST_ITEM.CREATOR,
-            RBS_TST_ITEM.CREATE_DTIME
+            RBS_TST_ITEM.CREATE_DTIME,
+            TBS_TST_REPORT.LIMS_RCV_DTIME
         )
             .from(RBS_TST_ITEM)
             .innerJoin(RBS_PATIENT).on(
@@ -183,6 +196,11 @@ class TstItemCustomRepositoryImpl(
                 RBS_TST_ITEM.TST_REQ_DT.eq(RBS_AMT_CHG.TST_REQ_DT)
                     .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_AMT_CHG.TST_REQ_NO))
                     .and(RBS_TST_ITEM.TST_CD.eq(RBS_AMT_CHG.TST_CD))
+            )
+            .leftJoin(TBS_TST_REPORT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(TBS_TST_REPORT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(TBS_TST_REPORT.TST_REQ_NO))
+                    .and(RBS_TST_ITEM.TST_CD.eq(TBS_TST_REPORT.TST_CD))
             )
             .where(conditions)
             .orderBy(
@@ -337,6 +355,26 @@ class TstItemCustomRepositoryImpl(
         // 10. 승인단계
         searchParam.apprStep?.takeIf { it.isNotBlank() }?.let {
             conds += RBS_AMT_CHG.APPR_LVL_CD.eq(it)
+        }
+
+        // 11. 검사부서 (bbs_dept_tst_item을 통해 필터)
+        searchParam.tstDeptCd?.takeIf { it.isNotBlank() }?.let { deptCd ->
+            conds += RBS_TST_ITEM.TST_CD.`in`(
+                DSL.select(BBS_DEPT_TST_ITEM.TST_CD)
+                    .from(BBS_DEPT_TST_ITEM)
+                    .where(BBS_DEPT_TST_ITEM.DEPT_CD.eq(deptCd))
+            )
+        }
+
+        // 12. 워크리스트 코드 (bbs_wrklist + bbs_wrklist_itm을 통해 필터)
+        searchParam.wrklstCd?.takeIf { it.isNotBlank() }?.let { wrklstCd ->
+            conds += RBS_TST_ITEM.TST_CD.`in`(
+                DSL.select(BBS_WRKLIST_ITM.TST_CD)
+                    .from(BBS_WRKLIST)
+                    .join(BBS_WRKLIST_ITM)
+                        .on(BBS_WRKLIST.WRKLIST_CD.eq(BBS_WRKLIST_ITM.WRKLIST_CD))
+                    .where(BBS_WRKLIST.WRKLIST_CD.eq(wrklstCd))
+            )
         }
 
         return conds

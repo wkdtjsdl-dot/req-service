@@ -142,6 +142,11 @@ class TstItemService(
         return systemCodes["RQST"]?.associate { it.cd to it.cdNm } ?: emptyMap()
     }
 
+    private suspend fun fetchReqDivNameByCd(): Map<String, String> {
+        val systemCodes = baseServiceClient.getChildrenSystemCodes(listOf("RQDV")) ?: emptyMap()
+        return systemCodes["RQDV"]?.associate { it.cd to it.cdNm } ?: emptyMap()
+    }
+
     // 환자 목록에 고객/영업소 정보 치환
     private suspend fun enrichPatientsWithCustomerInfo(tstItems: List<TstItemListInfo>): List<TstItemListInfo> {
         if (tstItems.isEmpty()) return emptyList()
@@ -192,11 +197,13 @@ class TstItemService(
         val tstItems = tstItemCustomRepository.findTstItems(finalSearchParam, pageable)
         val enrichedTstItems = enrichPatientsWithCustomerInfo(tstItems)
         val reqStatNameByCd = fetchReqStatNameByCd()
+        val reqDivNameByCd = fetchReqDivNameByCd()
 
         // PageImpl 생성 후 반환
         return PageImpl(
             enrichedTstItems.map { item ->
                 tstItemMapper.toListResponse(item).copy(
+                    reqDivCd = item.reqDivCd?.let { reqDivNameByCd[it] ?: it },
                     reqStatNm = item.reqStatCd?.let { reqStatNameByCd[it] ?: it },
                     genomeRegNo = computeGenomeRegNo(item.tstReqDt, item.tstReqNo)
                 )
@@ -212,25 +219,37 @@ class TstItemService(
         val tstItems = tstItemCustomRepository.findTstItems(finalSearchParam, Pageable.unpaged())
         val enrichedTstItems = enrichPatientsWithCustomerInfo(tstItems)
         val reqStatNameByCd = fetchReqStatNameByCd()
+        val reqDivNameByCd = fetchReqDivNameByCd()
 
         return enrichedTstItems.map { item ->
+            val reqDivNm = item.reqDivCd?.let { reqDivNameByCd[it] ?: it }
             TestRequestExcelResponse(
-                tstReqStatCd = item.reqStatCd?.let { reqStatNameByCd[it] ?: it },
+                reqDivCd = reqDivNm,
+                reqDivCdSub = reqDivNm,
                 tstReqDt = item.tstReqDt,
                 tstReqNo = item.tstReqNo,
-                genomeRegNo = computeGenomeRegNo(item.tstReqDt, item.tstReqNo),
-                patNm = item.patNm,
+                directAcctCd = item.directAcctCd,
                 directAcctNm = item.directAcctNm,
-                custNm = item.custNm,
-                custCd = item.custCd,
+                patNm = item.patNm,
+                patAge = item.patAge,
+                patGenderCd = item.patGenderCd,
                 patBday = item.patBday,
                 hospChartNo = item.hospChartNo,
+                reqStatNm = item.reqStatCd?.let { reqStatNameByCd[it] ?: it },
                 tstCd = item.tstCd,
                 tstNm = item.tstNm,
-                spcmCd = item.spcmCd,
                 spcmNm = item.spcmNm,
-                creator = item.creator,
+                mediSbjtNm = item.mediSbjtNm,
+                memo = item.memo,
                 createDtime = item.createDtime,
+                insuCd = item.insuCd,
+                custNm = item.custNm,
+                genomeRegNo = computeGenomeRegNo(item.tstReqDt, item.tstReqNo),
+                tstTatDt = item.tstTatDt,
+                agmtRegYn = if (item.agmtRegYn) "Y" else "N",
+                reqRegYn = if (item.reqRegYn) "Y" else "N",
+                limsRcvDtime = item.limsRcvDtime,
+                limsTatDt = item.limsTatDt,
             )
         }
     }

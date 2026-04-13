@@ -40,7 +40,16 @@ internal fun Row.toTstItemListInfo(): TstItemListInfo {
         apprStep = this.get("appr_step", String::class.java),
         apprDtime = this.get("appr_dtime", LocalDateTime::class.java),
         apprStatCd = this.get("appr_stat_cd", String::class.java),
-        creator = this.get("creator", String::class.java),           // nullable for LEFT OUTER JOIN
-        createDtime = this.get("create_dtime", LocalDateTime::class.java)  // nullable for LEFT OUTER JOIN
+        creator = this.get("creator", String::class.java),
+        createDtime = this.get("create_dtime", LocalDateTime::class.java),
+        patAge = this.get("pat_age", Integer::class.javaObjectType)?.toInt(),
+        patGenderCd = this.get("pat_gender_cd", String::class.java),
+        mediSbjtNm = this.get("medi_sbjt_nm", String::class.java),
+        insuCd = this.get("insu_cd", String::class.java),
+        tstTatDt = this.get("tst_tat_dt", LocalDate::class.java),
+        agmtRegYn = this.get("agmt_reg_yn", Boolean::class.javaObjectType) ?: false,
+        reqRegYn = this.get("req_reg_yn", Boolean::class.javaObjectType) ?: false,
+        limsRcvDtime = this.get("lims_rcv_dtime", LocalDateTime::class.java),
+        limsTatDt = this.get("lims_tat_dt", LocalDate::class.java),
     )
 }

@@ -36,4 +36,6 @@ data class TstItemSearchParam(
     /**/
     val reqDivCd: String? = null,        // 구분
     val chargeChangeCd: String? = null,   // 사유코드
+    val tstDeptCd: String? = null,        // 검사부서 코드
+    val wrklstCd: String? = null,         // 워크리스트 코드
 )

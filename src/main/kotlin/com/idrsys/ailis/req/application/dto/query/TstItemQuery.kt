@@ -83,7 +83,16 @@ data class TstItemListInfo(
     val apprDtime: LocalDateTime?,      // 승인일자 (승인 테이블 필요)
     val apprStatCd: String?,            // 승인상태 (rbs_amt_chg.last_appr_stat_cd)
     val creator: String?,               // 등록자 (rbs_amt_chg.creator) - nullable for LEFT OUTER JOIN
-    val createDtime: LocalDateTime?     // 등록일시 (rbs_amt_chg.create_dtime) - nullable for LEFT OUTER JOIN
+    val createDtime: LocalDateTime?,    // 등록일시 (rbs_amt_chg.create_dtime) - nullable for LEFT OUTER JOIN
+    val patAge: Int? = null,            // 나이 (rbs_patient.pat_age)
+    val patGenderCd: String? = null,    // 성별 (rbs_patient.pat_gender_cd)
+    val mediSbjtNm: String? = null,     // 진료과명 (rbs_patient.medi_sbjt_nm)
+    val insuCd: String? = null,         // 보험코드 (bts_item.insu_cd)
+    val tstTatDt: LocalDate? = null,    // 결과보고예정일 (rbs_tst_item.tst_tat_dt)
+    val agmtRegYn: Boolean = false,     // 동의서 (rbs_patient.agmt_reg_yn)
+    val reqRegYn: Boolean = false,      // 의뢰서 (rbs_patient.req_reg_yn)
+    val limsRcvDtime: LocalDateTime? = null, // 검사종료일 (tbs_tst_report.lims_rcv_dtime)
+    val limsTatDt: LocalDate? = null,   // 지놈예정일 (rbs_tst_item.lims_tat_dt)
 )
 
 /**

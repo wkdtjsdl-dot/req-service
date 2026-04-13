@@ -9,9 +9,9 @@ data class TestRequestExcelResponse(
     val reqDivCd: String?,
     @ExcelColumn("부속구분")
     val reqDivCdSub: String?,
-    @ExcelColumn("등록일자")
+    @ExcelColumn("의뢰일자")
     val tstReqDt: LocalDate,
-    @ExcelColumn("등록번호")
+    @ExcelColumn("의뢰번호")
     val tstReqNo: Long,
     @ExcelColumn("거래처코드")
     val directAcctCd: String,
@@ -39,7 +39,9 @@ data class TestRequestExcelResponse(
     val mediSbjtNm: String?,
     @ExcelColumn("기타메모")
     val memo: String?,
-    @ExcelColumn("오더등록일시")
+    @ExcelColumn("등록자")
+    val creator: String?,
+    @ExcelColumn("등록일시")
     val createDtime: LocalDateTime?,
     @ExcelColumn("보험코드")
     val insuCd: String?,

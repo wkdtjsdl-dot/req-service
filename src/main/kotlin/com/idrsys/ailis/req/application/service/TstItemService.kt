@@ -241,6 +241,7 @@ class TstItemService(
                 spcmNm = item.spcmNm,
                 mediSbjtNm = item.mediSbjtNm,
                 memo = item.memo,
+                creator = item.creator,
                 createDtime = item.createDtime,
                 insuCd = item.insuCd,
                 custNm = item.custNm,

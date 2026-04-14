@@ -147,6 +147,11 @@ class TstItemService(
         return systemCodes["RQDV"]?.associate { it.cd to it.cdNm } ?: emptyMap()
     }
 
+    private suspend fun fetchGenderNameByCd(): Map<String, String> {
+        val systemCodes = baseServiceClient.getChildrenSystemCodes(listOf("GD")) ?: emptyMap()
+        return systemCodes["GD"]?.associate { it.cd to it.cdNm } ?: emptyMap()
+    }
+
     // 환자 목록에 고객/영업소 정보 치환
     private suspend fun enrichPatientsWithCustomerInfo(tstItems: List<TstItemListInfo>): List<TstItemListInfo> {
         if (tstItems.isEmpty()) return emptyList()
@@ -198,6 +203,7 @@ class TstItemService(
         val enrichedTstItems = enrichPatientsWithCustomerInfo(tstItems)
         val reqStatNameByCd = fetchReqStatNameByCd()
         val reqDivNameByCd = fetchReqDivNameByCd()
+        val genderNameByCd = fetchGenderNameByCd()
 
         // PageImpl 생성 후 반환
         return PageImpl(
@@ -205,6 +211,7 @@ class TstItemService(
                 tstItemMapper.toListResponse(item).copy(
                     reqDivCd = item.reqDivCd?.let { reqDivNameByCd[it] ?: it },
                     reqStatNm = item.reqStatCd?.let { reqStatNameByCd[it] ?: it },
+                    patGenderCd = item.patGenderCd?.let { genderNameByCd[it] ?: it },
                     genomeRegNo = computeGenomeRegNo(item.tstReqDt, item.tstReqNo)
                 )
             },
@@ -220,6 +227,7 @@ class TstItemService(
         val enrichedTstItems = enrichPatientsWithCustomerInfo(tstItems)
         val reqStatNameByCd = fetchReqStatNameByCd()
         val reqDivNameByCd = fetchReqDivNameByCd()
+        val genderNameByCd = fetchGenderNameByCd()
 
         return enrichedTstItems.map { item ->
             val reqDivNm = item.reqDivCd?.let { reqDivNameByCd[it] ?: it }
@@ -232,7 +240,7 @@ class TstItemService(
                 directAcctNm = item.directAcctNm,
                 patNm = item.patNm,
                 patAge = item.patAge,
-                patGenderCd = item.patGenderCd,
+                patGenderCd = item.patGenderCd?.let { genderNameByCd[it] ?: it },
                 patBday = item.patBday,
                 hospChartNo = item.hospChartNo,
                 reqStatNm = item.reqStatCd?.let { reqStatNameByCd[it] ?: it },

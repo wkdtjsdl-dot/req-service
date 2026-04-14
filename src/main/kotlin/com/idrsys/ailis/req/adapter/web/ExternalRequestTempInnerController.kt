@@ -87,7 +87,8 @@ class ExternalRequestTempInnerController(
         @PathVariable tstCd: String,
     ): CustTstReqNoResponse {
         val (tstReqDt, tstReqNo) = parseTstReqDtNo(tstReqDtNo)
-        return CustTstReqNoResponse(externalRequestTempUseCase.getCustTstReqNo(tstReqDt, tstReqNo, tstCd))
+        val result = externalRequestTempUseCase.getCustTstReqNo(tstReqDt, tstReqNo, tstCd)
+        return CustTstReqNoResponse(custTstReqNo = result?.first, custTstCd = result?.second)
     }
 
     @PostMapping("/search")

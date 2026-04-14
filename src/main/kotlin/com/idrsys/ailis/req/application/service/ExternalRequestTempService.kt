@@ -329,7 +329,7 @@ class ExternalRequestTempService(
         return externalRequestCustomRepository.countExternalRequestByCustCd(custCd)
     }
 
-    override suspend fun getCustTstReqNo(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): String? {
+    override suspend fun getCustTstReqNo(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): Pair<String?, String?>? {
         return externalRequestCustomRepository.findCustTstReqNo(tstReqDt, tstReqNo, tstCd)
     }
 
@@ -434,7 +434,7 @@ class ExternalRequestTempService(
     private fun String.toGenderCode(): String =
         when (this) {
             "GD_M" -> "M"
-            "GD_F" -> "F"
+            "GD_FM" -> "F"
             else -> this
         }
 }

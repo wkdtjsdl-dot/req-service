@@ -4,7 +4,8 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 data class CustTstReqNoResponse(
-    val custTstReqNo: String?
+    val custTstReqNo: String?,
+    val custTstCd: String?
 )
 
 data class ExternalRequestResponse(

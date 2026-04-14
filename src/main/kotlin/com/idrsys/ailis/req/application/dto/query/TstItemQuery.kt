@@ -137,7 +137,7 @@ data class LimsDraftItemInfo(
     val spcmNm: String?,                // bbs_spcm.spcm_nm = sample_type
     val custCd: String,                 // = customer_code
     val patNm: String?,                 // = patient_name
-    val patGenderCd: String?,           // = sex (GD_M→M, GD_F→F)
+    val patGenderCd: String?,           // = sex (GD_M→M, GD_FM→F)
     val patBday: LocalDate?,            // = birth
     val patAge: Int?,                   // = age
     val hospChartNo: String?,           // = mrn

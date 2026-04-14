@@ -29,8 +29,8 @@ class ExternalRequestInfoCustomRepositoryImpl(
     private val dslContext: DSLContext,
     private val databaseClient: DatabaseClient
 ) : ExternalRequestCustomRepository {
-    override suspend fun findCustTstReqNo(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): String? {
-        val query = dslContext.select(RUP_API_REQ_STG.CUST_TST_REQ_NO)
+    override suspend fun findCustTstReqNo(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): Pair<String?, String?>? {
+        val query = dslContext.select(RUP_API_REQ_STG.CUST_TST_REQ_NO, RUP_API_REQ_STG.CUST_TST_CD)
             .from(RUP_API_REQ_STG)
             .where(RUP_API_REQ_STG.TST_REQ_DT.eq(tstReqDt))
             .and(RUP_API_REQ_STG.TST_REQ_NO.eq(tstReqNo))
@@ -41,7 +41,12 @@ class ExternalRequestInfoCustomRepositoryImpl(
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
 
         return sql
-            .map { row, _ -> row.get("cust_tst_req_no", String::class.java) }
+            .map { row, _ ->
+                Pair(
+                    row.get("cust_tst_req_no", String::class.java),
+                    row.get("cust_tst_cd", String::class.java)
+                )
+            }
             .awaitOneOrNull()
     }
 

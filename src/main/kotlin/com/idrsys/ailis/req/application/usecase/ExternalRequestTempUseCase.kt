@@ -32,5 +32,5 @@ interface ExternalRequestTempUseCase {
     suspend fun getExternalRequestDetailList(searchParam: ApiRequestSearchParam): List<RequestResponse>
 
     suspend fun getExternalRequestByCustCd(custCd: String): Int
-    suspend fun getCustTstReqNo(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): String?
+    suspend fun getCustTstReqNo(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): Pair<String?, String?>?
 }

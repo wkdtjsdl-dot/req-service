@@ -30,6 +30,7 @@ data class BillingRequestSearchParam(
 data class BillingRequestDetail(
     val tstReqDt: LocalDate,
     val tstReqNo: Long,
+    val tstReqDivCd: String?,
     val custCd: String?,
     val patNm: String?,
     val hospChartNo: String?,

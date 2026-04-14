@@ -675,6 +675,7 @@ class TstItemCustomRepositoryImpl(
         val query = dslContext.select(
             RBS_TST_ITEM.TST_REQ_DT,
             RBS_TST_ITEM.TST_REQ_NO,
+            RBS_TST_ITEM.TST_REQ_DIV_CD,
             RBS_PATIENT.CUST_CD,
             RBS_PATIENT.PAT_NM,
             RBS_PATIENT.HOSP_CHART_NO,

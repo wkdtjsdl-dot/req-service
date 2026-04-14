@@ -45,6 +45,7 @@ internal fun Map<String, Any>.toBillingRequestDetail(): BillingRequestDetail {
     return BillingRequestDetail(
         tstReqDt = this["tst_req_dt"] as LocalDate,
         tstReqNo = (this["tst_req_no"] as Number).toLong(),
+        tstReqDivCd = this["tst_req_div_cd"] as? String,
         custCd = this["cust_cd"] as? String,
         patNm = this["pat_nm"] as? String,
         hospChartNo = this["hosp_chart_no"] as? String,

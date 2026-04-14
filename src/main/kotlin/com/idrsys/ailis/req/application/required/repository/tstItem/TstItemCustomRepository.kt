@@ -218,6 +218,12 @@ interface TstItemCustomRepository {
     fun findLimsDraftItems(): Flow<LimsDraftItemInfo>
 
     /**
+     * LIMS 재전송 대상 검사항목 조회 (tstItemId 목록 기준)
+     * findLimsDraftItems()와 동일 JOIN 구조, lims_apply_cd 조건 없음
+     */
+    fun findLimsDraftItemsByIds(tstItemIds: List<String>): Flow<LimsDraftItemInfo>
+
+    /**
      * LIMS 적용 코드 벌크 업데이트
      * lims_apply_cd 및 lims_apply_dtime 갱신
      */

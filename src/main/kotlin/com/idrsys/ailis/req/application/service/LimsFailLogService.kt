@@ -4,16 +4,14 @@ import com.idrsys.ailis.req.application.dto.request.inner.LimsFailLogSaveCommand
 import com.idrsys.ailis.req.application.dto.request.limsFail.LimsFailLogSearchParam
 import com.idrsys.ailis.req.application.dto.request.limsFail.LimsFailRetryCommand
 import com.idrsys.ailis.req.application.dto.request.limsFail.LimsFailRetryItem
-import com.idrsys.ailis.req.application.dto.request.tstItem.LimsApplyBulkCommand
-import com.idrsys.ailis.req.application.dto.request.tstItem.LimsApplyItem
 import com.idrsys.ailis.req.application.dto.response.LimsFailLogResponse
 import com.idrsys.ailis.req.application.required.external.DataCollServicePort
 import com.idrsys.ailis.req.application.required.repository.limsFail.TbsLimsSendFailCustomRepository
 import com.idrsys.ailis.req.application.required.repository.limsFail.TbsLimsSendFailRepository
-import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
 import com.idrsys.ailis.req.application.usecase.LimsFailLogUseCase
 import com.idrsys.ailis.req.domain.model.TbsLimsSendFail
 import io.github.oshai.kotlinlogging.KotlinLogging
+import io.r2dbc.postgresql.codec.Json
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
@@ -25,7 +23,6 @@ import java.time.LocalDateTime
 class LimsFailLogService(
     private val tbsLimsSendFailRepository: TbsLimsSendFailRepository,
     private val tbsLimsSendFailCustomRepository: TbsLimsSendFailCustomRepository,
-    private val tstItemCustomRepository: TstItemCustomRepository,
     private val dataCollServicePort: DataCollServicePort
 ) : LimsFailLogUseCase {
 
@@ -45,7 +42,7 @@ class LimsFailLogService(
                 sendJson = cmd.sendJson,
                 errorResponse = cmd.errorResponse,
                 httpStatus = cmd.httpStatus,
-                nullFields = cmd.nullFields,
+                nullFields = cmd.nullFields?.let { Json.of(it) },
                 resolvedYn = false,
                 creator = "BATCH",
                 createDtime = now,
@@ -88,21 +85,15 @@ class LimsFailLogService(
             return
         }
 
-        val retryItems = failLogs.map { LimsFailRetryItem(tstItemId = it.tstItemId, sendJson = it.sendJson) }
-        val result = dataCollServicePort.retryLimsFail(retryItems)
+        val limsFailIds = failLogs.map { it.limsFailId }
 
-        if (result.success) {
-            val limsFailIds = failLogs.map { it.limsFailId }
-            val tstItemIds = failLogs.map { it.tstItemId }
+        // 기존 실패 row 선(先) resolved_yn = true (재전송 시도로 처리된 것으로 마킹)
+        tbsLimsSendFailCustomRepository.updateResolvedYn(limsFailIds, true)
 
-            tbsLimsSendFailCustomRepository.updateResolvedYn(limsFailIds, true)
-            tstItemCustomRepository.bulkUpdateLimsApplyCd(
-                LimsApplyBulkCommand(tstItemIds.map { LimsApplyItem(it, "LACD_SEND") }),
-                "UI"
-            )
-            log.info { "LIMS 재전송 성공: ${tstItemIds.size}건" }
-        } else {
-            log.warn { "LIMS 재전송 실패 [${result.httpStatus}]: ${result.errorResponse}" }
-        }
+        // tstItemId만 전달 (sendJson 미사용 — data-coll-service가 최신 데이터로 신규 빌드)
+        val retryItems = failLogs.map { LimsFailRetryItem(tstItemId = it.tstItemId) }
+        dataCollServicePort.retryLimsFail(retryItems)
+
+        log.info { "LIMS 재전송 요청 완료: ${retryItems.size}건" }
     }
 }

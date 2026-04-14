@@ -173,6 +173,9 @@ class TbsLimsSendFailCustomRepositoryImpl(
         param.tstReqNo?.let {
             condition = condition.and(TBS_LIMS_SEND_FAIL.TST_REQ_NO.eq(it))
         }
+        param.tstCd?.takeIf { it.isNotBlank() }?.let {
+            condition = condition.and(TBS_LIMS_SEND_FAIL.TST_CD.eq(it))
+        }
         when (param.hasNullField) {
             "HAS_NULL" -> condition = condition.and(TBS_LIMS_SEND_FAIL.NULL_FIELDS.isNotNull)
             "NO_NULL"  -> condition = condition.and(TBS_LIMS_SEND_FAIL.NULL_FIELDS.isNull)

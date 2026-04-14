@@ -634,6 +634,11 @@ class TstItemService(
         return tstItemCustomRepository.findLimsDraftItems()
     }
 
+    @Transactional(readOnly = true)
+    override fun getLimsDraftItemsByIds(tstItemIds: List<String>): Flow<LimsDraftItemInfo> {
+        return tstItemCustomRepository.findLimsDraftItemsByIds(tstItemIds)
+    }
+
     @Transactional
     override suspend fun bulkUpdateLimsApplyCd(command: LimsApplyBulkCommand, updater: String): Int {
         val count = tstItemCustomRepository.bulkUpdateLimsApplyCd(command, updater)

@@ -102,6 +102,11 @@ interface TstItemUseCase {
     fun getLimsDraftItems(): Flow<LimsDraftItemInfo>
 
     /**
+     * LIMS 재전송 대상 검사항목 조회 (tstItemId 목록 기준)
+     */
+    fun getLimsDraftItemsByIds(tstItemIds: List<String>): Flow<LimsDraftItemInfo>
+
+    /**
      * LIMS 적용 코드 벌크 업데이트 (LACD_SEND / LACD_FAIL)
      */
     suspend fun bulkUpdateLimsApplyCd(command: LimsApplyBulkCommand, updater: String): Int

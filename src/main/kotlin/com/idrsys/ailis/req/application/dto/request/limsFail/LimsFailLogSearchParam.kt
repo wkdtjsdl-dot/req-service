@@ -6,5 +6,6 @@ data class LimsFailLogSearchParam(
     val startSendDt: String?,
     val endSendDt: String?,
     val tstReqNo: Long?,
+    val tstCd: String?,
     val hasNullField: String?   // "HAS_NULL" | "NO_NULL" | null(전체)
 )

@@ -46,31 +46,43 @@ class ExcelTransformService(
                 continue // 빈 값은 스킵
             }
 
-            // 정규식 검증 및 정규화
-            val (finalValue, validationError) = validateAndNormalize(
-                cellValue,
-                fieldInfo.ifFieldExps,
-                fieldInfo.ifFieldNm ?: "필드"
-            )
+            val fieldName = fieldInfo.ifFieldNm ?: "필드"
 
-            if (validationError != null) {
-                errors.add(validationError)
-                // 검증 실패해도 원본 값을 payload에 포함 (그리드 표시용)
-            }
-
-            // col_type 분기 (검증 실패해도 값은 포함)
+            // col_type 분기
             when (fieldInfo.colType) {
                 "CT_DIRECT" -> {
-                    fieldInfo.targetPath?.let { path ->
-                        setNestedValue(payload, path, finalValue)
+                    val path = fieldInfo.targetPath ?: continue
+                    if (path.contains('|')) {
+                        // 다중 경로: 정규식 캡처 그룹을 각 path에 분배 (예: patBday|patRrn1)
+                        val paths = path.split('|')
+                        val groups = extractRegexGroups(cellValue, fieldInfo.ifFieldExps)
+                        if (groups.isEmpty()) {
+                            errors.add("${fieldName}의 데이터가 잘못되었습니다.")
+                        } else {
+                            paths.forEachIndexed { i, p ->
+                                val groupVal = groups.getOrNull(i)
+                                if (!groupVal.isNullOrBlank()) setNestedValue(payload, p, groupVal)
+                            }
+                        }
+                    } else {
+                        val (finalValue, validationError) = validateAndNormalize(cellValue, fieldInfo.ifFieldExps, fieldName)
+                        if (validationError != null) errors.add(validationError)
+                        // 동일 path에 이미 값이 있으면 줄바꿈으로 이어붙임 (예: memo + 참고사항)
+                        val existing = getNestedValue(payload, path)
+                        val merged = if (existing != null) "$existing\n$finalValue" else finalValue
+                        setNestedValue(payload, path, merged)
                     }
                 }
                 "CT_REF" -> {
+                    val (finalValue, validationError) = validateAndNormalize(cellValue, fieldInfo.ifFieldExps, fieldName)
+                    if (validationError != null) errors.add(validationError)
                     fieldInfo.statDtlCd?.let { refCd ->
                         refItems.add(mapOf("refCd" to refCd, "refCont" to finalValue))
                     }
                 }
                 "CT_TST" -> {
+                    val (finalValue, validationError) = validateAndNormalize(cellValue, fieldInfo.ifFieldExps, fieldName)
+                    if (validationError != null) errors.add(validationError)
                     tstItems.add(mapOf("tstCd" to finalValue))
                 }
             }
@@ -101,17 +113,32 @@ class ExcelTransformService(
         ifFieldExps: String?,
         fieldName: String
     ): Pair<String, String?> {
-        // 정규식이 없으면 원본 값 그대로 반환
+        // 표현식이 없으면 원본 값 그대로 반환
         if (ifFieldExps.isNullOrBlank()) {
             return Pair(value, null)
         }
 
-        return try {
-            // 정규식 패턴에서 개행문자 등 제거
-            val cleanedPattern = ifFieldExps.trim()
-            val regex = Regex(cleanedPattern)
-            val trimmedValue = value.trim()
+        val cleanedExps = ifFieldExps.trim()
 
+        // 키-값 매핑 형식: "A→B,C→D" — 값 변환에 사용 (예: M→GD_M,F→GD_F)
+        if (cleanedExps.contains('→')) {
+            val mappings = cleanedExps.split(',').mapNotNull { entry ->
+                val parts = entry.split('→')
+                if (parts.size == 2) parts[0].trim() to parts[1].trim() else null
+            }.toMap()
+            val trimmedValue = value.trim()
+            val mapped = mappings[trimmedValue]
+            return if (mapped != null) {
+                Pair(mapped, null)
+            } else {
+                Pair(value, "${fieldName}의 값($trimmedValue)이 허용된 값이 아닙니다.")
+            }
+        }
+
+        // 정규식 패턴
+        return try {
+            val regex = Regex(cleanedExps)
+            val trimmedValue = value.trim()
             val matchResult = regex.find(trimmedValue)
 
             if (matchResult != null) {
@@ -119,16 +146,16 @@ class ExcelTransformService(
                 // 캡처 그룹이 여러 개면 → 전체 매칭 값 사용 (검증 목적)
                 val normalizedValue = if (matchResult.groupValues.size == 2 &&
                     matchResult.groupValues[1] != matchResult.value) {
-                    matchResult.groupValues[1]  // 단일 캡처 그룹: 정규화 목적
+                    matchResult.groupValues[1]
                 } else {
-                    matchResult.value  // 다중 캡처 그룹 또는 캡처 없음: 전체 매칭
+                    matchResult.value
                 }
                 Pair(normalizedValue, null)
             } else {
                 Pair(value, "${fieldName}의 데이터가 잘못되었습니다.")
             }
         } catch (e: Exception) {
-            log.warn("정규식 처리 오류 (필드: $fieldName, 패턴: $ifFieldExps): ${e.message}")
+            log.warn("정규식 처리 오류 (필드: $fieldName, 패턴: $cleanedExps): ${e.message}")
             Pair(value, "${fieldName}의 데이터 검증 중 오류가 발생했습니다.")
         }
     }
@@ -137,6 +164,33 @@ class ExcelTransformService(
      * 중첩 경로에 값을 설정합니다.
      * 예: "patient.name" → payload["patient"]["name"] = value
      */
+    /**
+     * 정규식 캡처 그룹 목록 반환 (그룹 1부터, 전체 매칭 제외)
+     */
+    private fun extractRegexGroups(value: String, pattern: String?): List<String> {
+        if (pattern.isNullOrBlank()) return listOf(value)
+        return try {
+            val matchResult = Regex(pattern.trim()).find(value.trim()) ?: return emptyList()
+            matchResult.groupValues.drop(1).filter { it.isNotEmpty() }
+        } catch (e: Exception) {
+            log.warn("정규식 캡처 오류 (패턴: $pattern): ${e.message}")
+            emptyList()
+        }
+    }
+
+    /**
+     * 중첩 경로에서 값을 읽습니다.
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun getNestedValue(map: Map<String, Any?>, path: String): Any? {
+        val parts = path.split(".")
+        var current: Map<String, Any?> = map
+        for (i in 0 until parts.size - 1) {
+            current = (current[parts[i]] as? Map<String, Any?>) ?: return null
+        }
+        return current[parts.last()]
+    }
+
     @Suppress("UNCHECKED_CAST")
     private fun setNestedValue(map: MutableMap<String, Any?>, path: String, value: Any?) {
         val parts = path.split(".")

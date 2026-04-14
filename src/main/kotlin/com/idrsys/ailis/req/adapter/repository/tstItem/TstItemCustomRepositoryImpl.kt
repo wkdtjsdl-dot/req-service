@@ -1227,6 +1227,66 @@ class TstItemCustomRepositoryImpl(
             .asFlow()
     }
 
+    override fun findLimsDraftItemsByIds(tstItemIds: List<String>): Flow<LimsDraftItemInfo> {
+        if (tstItemIds.isEmpty()) return kotlinx.coroutines.flow.emptyFlow()
+
+        val query = dslContext.select(
+            RBS_TST_ITEM.TST_ITEM_ID,
+            RBS_TST_ITEM.TST_REQ_DT,
+            RBS_TST_ITEM.TST_REQ_NO,
+            RBS_TST_ITEM.TST_CD,
+            RBS_TST_ITEM.LIMS_TAT_DT,
+            BTS_ITEM.TST_NM,
+            BBS_SPCM.SPCM_NM.`as`("spcm_nm"),
+            RBS_PATIENT.CUST_CD,
+            RBS_PATIENT.PAT_NM,
+            RBS_PATIENT.PAT_GENDER_CD,
+            RBS_PATIENT.PAT_BDAY,
+            RBS_PATIENT.PAT_AGE,
+            RBS_PATIENT.HOSP_CHART_NO,
+            RBS_PATIENT.MEDI_SBJT_NM,
+            RBS_PATIENT.DR_NM,
+            RBS_PATIENT.SIK_ROOM,
+            RBS_SPCM.SPCM_TAKE_DT,
+            RBS_PATIENT.REMARK,
+            RBS_PATIENT.MEMO,
+            DSL.field(
+                "(SELECT COALESCE(json_agg(json_build_object('refCd', ri.ref_cd, 'refCont', ri.ref_cont))::text, '[]')" +
+                    " FROM tst_scm.rbs_ref_item ri" +
+                    " WHERE ri.tst_req_dt = tst_scm.rbs_tst_item.tst_req_dt" +
+                    " AND ri.tst_req_no = tst_scm.rbs_tst_item.tst_req_no)",
+                String::class.java
+            ).`as`("ref_items_json")
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(BBS_SPCM).on(RBS_TST_ITEM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
+            .leftJoin(RBS_SPCM).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_SPCM.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_SPCM.TST_REQ_NO))
+                    .and(RBS_TST_ITEM.SPCM_CD.eq(RBS_SPCM.SPCM_CD))
+            )
+            .where(RBS_TST_ITEM.TST_ITEM_ID.`in`(tstItemIds))
+            .orderBy(
+                RBS_TST_ITEM.TST_CD.asc(),
+                RBS_TST_ITEM.TST_REQ_DT.asc(),
+                RBS_TST_ITEM.TST_REQ_NO.asc()
+            )
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .fetch()
+            .all()
+            .map { row -> row.toLimsDraftItemInfo() }
+            .asFlow()
+    }
+
     override suspend fun bulkUpdateLimsApplyCd(command: LimsApplyBulkCommand, updater: String): Int {
         if (command.updates.isEmpty()) return 0
 

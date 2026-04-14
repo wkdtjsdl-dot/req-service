@@ -114,6 +114,14 @@ class TstItemInnerController(
         return tstItemUseCase.getLimsDraftItems()
     }
 
+    @Operation(summary = "LIMS 재전송 대상 검사항목 조회 (Inner API for data-coll-service retry)")
+    @PostMapping("/lims-draft-by-ids")
+    fun getLimsDraftItemsByIds(
+        @RequestBody tstItemIds: List<String>
+    ): Flow<LimsDraftItemInfo> {
+        return tstItemUseCase.getLimsDraftItemsByIds(tstItemIds)
+    }
+
     @Operation(summary = "LIMS 적용 코드 벌크 업데이트 (Inner API for data-coll-service batch)")
     @PatchMapping("/lims-apply")
     @ResponseStatus(HttpStatus.NO_CONTENT)

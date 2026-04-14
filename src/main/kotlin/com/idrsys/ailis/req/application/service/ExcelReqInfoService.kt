@@ -73,7 +73,7 @@ class ExcelReqInfoService(
             ?: throw UserDefinedException("BRANCH_BCD_NOT_FOUND", "부서($bzoffiCd)의 영업소 3자리 코드를 찾을 수 없습니다.")
 
         // 3. 의뢰번호 채번 (영업소별/일자별)
-        val tstReqDt = LocalDate.now()
+        val tstReqDt = command.tstReqDt ?: LocalDate.now()
         val tstReqNo = reqNoMstRepository.getNextTstReqNo(tstReqDt, branchBcd)
 
         // 4. 고객검사코드 → 내부검사코드 변환 및 대표검체코드 조회
@@ -107,16 +107,19 @@ class ExcelReqInfoService(
             tstReqStatCd = "RQST_S",           // 확정 상태
             patNm = command.patNm,
             patRrn1 = command.patRrn1,
+            patRrn2 = command.patRrn2,
             patGenderCd = command.patGenderCd,
             patBday = patBday,
             patAge = command.patAge,
+            patEmail = command.patEmail,
+            directAcctBar = command.directAcctBar,
             hospChartNo = command.hospChartNo,
             memo = command.memo,
             reportLanCd = command.reportLanCd,
             mediSbjtNm = command.mediSbjtNm,
             drNm = command.drNm,
             sikRoom = command.sikRoom,
-            spcmTakeDt = command.spcmTakeDt,
+            spcmTakeDt = parseSpcmTakeDt(command.spcmTakeDt),
             spcmStatCd = "SPCM_ST_S00",        // 검체상태: 정상
             tstItems = convertedTstItems,
             refItems = command.refItems?.map { ref ->
@@ -149,6 +152,21 @@ class ExcelReqInfoService(
             DateTimeFormatter.ofPattern("yyyy/MM/dd"),                 // YYYY/MM/DD
             DateTimeFormatter.BASIC_ISO_DATE                           // YYYYMMDD
         )
+    }
+
+    /**
+     * 검체채취일시 문자열을 LocalDate로 파싱
+     * 지원 형식: YYYYMMDD, YYYY-MM-DD, YYYY-MM-DDTHH:mm:ss (앞 10자만 사용)
+     */
+    private fun parseSpcmTakeDt(raw: String?): LocalDate? {
+        if (raw.isNullOrBlank()) return null
+        val trimmed = raw.trim()
+        // YYYYMMDD (8자리 숫자)
+        if (trimmed.length == 8 && trimmed.all { it.isDigit() }) {
+            return runCatching { LocalDate.parse(trimmed, DateTimeFormatter.BASIC_ISO_DATE) }.getOrNull()
+        }
+        // ISO DateTime or YYYY-MM-DD → 앞 10자리 사용
+        return runCatching { LocalDate.parse(trimmed.take(10)) }.getOrNull()
     }
 
     /**

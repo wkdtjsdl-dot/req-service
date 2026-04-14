@@ -1,10 +1,30 @@
 package com.idrsys.ailis.req.application.dto.request.excelReqInfo
 
+import com.fasterxml.jackson.core.JsonParser
+import com.fasterxml.jackson.core.JsonToken
+import com.fasterxml.jackson.databind.DeserializationContext
+import com.fasterxml.jackson.databind.JsonDeserializer
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import java.time.LocalDate
 import java.time.LocalDateTime
+
+/**
+ * 엑셀 숫자 필드를 String/Number 모두 허용하는 역직렬화기
+ * - 엑셀 행 payload는 모든 값이 String으로 오므로 "25" → 25 변환 필요
+ */
+class FlexibleIntDeserializer : JsonDeserializer<Int?>() {
+    override fun deserialize(p: JsonParser, ctxt: DeserializationContext): Int? {
+        return when (p.currentToken) {
+            JsonToken.VALUE_NUMBER_INT -> p.intValue
+            JsonToken.VALUE_STRING -> p.text.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()
+            else -> null
+        }
+    }
+    override fun getNullValue(ctxt: DeserializationContext): Int? = null
+}
 
 /**
  * 엑셀 의뢰 등록 Command
@@ -22,13 +42,18 @@ data class ExcelReqInfoRegisterCommand(
     val hospChartNo: String? = null,
     val patGenderCd: String? = null,
     val patRrn1: String? = null,
+    val patRrn2: String? = null,
+    @JsonDeserialize(using = FlexibleIntDeserializer::class)
     val patAge: Int? = null,
     val patBday: String? = null,
+    val patEmail: String? = null,
+    val directAcctBar: String? = null,
     val mediSbjtNm: String? = null,
     val drNm: String? = null,
     val sikRoom: String? = null,
     val memo: String? = null,
-    val spcmTakeDt: LocalDate? = null,
+    val tstReqDt: LocalDate? = null,
+    val spcmTakeDt: String? = null,  // YYYYMMDD, YYYY-MM-DD, ISO DateTime 등 다양한 형식 허용
     @field:NotBlank
     val tstReqDivCd: String = "RQDV_NR",  // 의뢰구분 (기본값: 일반의뢰)
     @field:NotBlank

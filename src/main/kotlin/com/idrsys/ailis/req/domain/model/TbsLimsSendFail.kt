@@ -1,6 +1,7 @@
 package com.idrsys.ailis.req.domain.model
 
 import com.idrsys.common.kor2dbc.generator.UuidGeneratedId
+import io.r2dbc.postgresql.codec.Json
 import org.springframework.data.annotation.Id
 import org.springframework.data.relational.core.mapping.Column
 import org.springframework.data.relational.core.mapping.Table
@@ -17,7 +18,7 @@ class TbsLimsSendFail(
     sendJson: String,
     errorResponse: String?,
     httpStatus: Int?,
-    nullFields: String?,
+    nullFields: Json?,
     resolvedYn: Boolean = false,
     creator: String,
     createDtime: LocalDateTime,
@@ -51,7 +52,7 @@ class TbsLimsSendFail(
     val httpStatus: Int? = httpStatus
 
     @Column("null_fields")
-    val nullFields: String? = nullFields
+    val nullFields: Json? = nullFields
 
     @Column("resolved_yn")
     val resolvedYn: Boolean = resolvedYn

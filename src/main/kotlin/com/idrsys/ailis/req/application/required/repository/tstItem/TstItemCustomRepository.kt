@@ -105,6 +105,7 @@ interface TstItemCustomRepository {
         directAcctCd: String,
         startDt: LocalDate,
         endDt: LocalDate,
+        demandType: String,
         exrtId: Long?,
         stndExrt: BigDecimal?,
         closingMemo: String?,
@@ -138,6 +139,7 @@ interface TstItemCustomRepository {
         directAcctCd: String,
         startDt: LocalDate,
         endDt: LocalDate,
+        demandType: String,
         updater: String
     ): Int
 

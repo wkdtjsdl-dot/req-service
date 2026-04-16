@@ -12,6 +12,7 @@ data class TstItemClosingRequest(
     val directAcctCd: String,           // 직접거래처코드 (= custCd)
     val startDt: LocalDate,             // 의뢰시작일
     val endDt: LocalDate,               // 의뢰종료일
+    val demandType: String = "10",      // 청구구분 (10: 일반, 30: 선수금)
     val exrtId: Long? = null,           // 환율ID (선택)
     val stndExrt: BigDecimal? = null,   // 환율값  (선택한 환율ID의 실제 값)
     val closingMemo: String? = null     // 마감 메모 (선택)
@@ -35,7 +36,8 @@ data class TstItemClosingResponse(
 data class TstItemClosingReleaseRequest(
     val directAcctCd: String,           // 직접거래처코드 (= custCd)
     val startDt: LocalDate,             // 의뢰시작일
-    val endDt: LocalDate                // 의뢰종료일
+    val endDt: LocalDate,               // 의뢰종료일
+    val demandType: String = "10",      // 청구구분 (10: 일반, 30: 선수금)
 )
 
 /**

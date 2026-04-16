@@ -343,6 +343,7 @@ class TstItemService(
             directAcctCd = request.directAcctCd,
             startDt = request.startDt,
             endDt = request.endDt,
+            demandType = request.demandType,
             exrtId = request.exrtId,
             stndExrt = request.stndExrt,
             closingMemo = request.closingMemo,
@@ -421,6 +422,7 @@ class TstItemService(
             directAcctCd = request.directAcctCd,
             startDt = request.startDt,
             endDt = request.endDt,
+            demandType = request.demandType,
             updater = updater
         )
 

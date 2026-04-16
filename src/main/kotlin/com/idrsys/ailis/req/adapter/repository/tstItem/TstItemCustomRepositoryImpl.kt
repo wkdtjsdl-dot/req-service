@@ -484,8 +484,16 @@ class TstItemCustomRepositoryImpl(
     ): Flow<UnbilledDemandSummary> {
         val conditions = buildUnbilledDemandConditions(searchParam)
 
+        // 청구구분: rbs_patient.tst_req_div_cd = 'RQDV_PR' → '30'(선수금), 그 외 → '10'(일반)
+        // 의뢰구분은 의뢰 단위 정보이므로 rbs_patient 테이블 기준으로 판단
+        // DSL.inline()으로 리터럴 삽입 → SELECT/GROUP BY/ORDER BY가 동일 표현식으로 인식됨
+        val demandTypeExpr = DSL.case_()
+            .`when`(RBS_PATIENT.TST_REQ_DIV_CD.eq(DSL.inline("RQDV_PR")), DSL.inline("30"))
+            .otherwise(DSL.inline("10"))
+
         val query = dslContext.select(
             RBS_PATIENT.DIRECT_ACCT_CD.`as`("direct_acct_cd"),
+            demandTypeExpr.`as`("demand_type"),
             DSL.sum(RBS_TST_ITEM.STND_PRICE).`as`("stnd_price"),
             DSL.sum(RBS_TST_ITEM.SUPVAL).`as`("supval"),
             DSL.sum(RBS_TST_ITEM.ADDTAX).`as`("addtax"),
@@ -498,8 +506,8 @@ class TstItemCustomRepositoryImpl(
                     .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
             )
             .where(conditions)
-            .groupBy(RBS_PATIENT.DIRECT_ACCT_CD)
-            .orderBy(RBS_PATIENT.DIRECT_ACCT_CD.asc())
+            .groupBy(RBS_PATIENT.DIRECT_ACCT_CD, demandTypeExpr)
+            .orderBy(RBS_PATIENT.DIRECT_ACCT_CD.asc(), demandTypeExpr.asc())
 
         var sql = databaseClient.sql(query.sql)
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
@@ -724,8 +732,8 @@ class TstItemCustomRepositoryImpl(
     ): List<Condition> {
         val conditions = mutableListOf<Condition>()
 
-        // Direct account code filter (required)
-        conditions.add(RBS_PATIENT.DIRECT_ACCT_CD.eq(searchParam.directAcctCd))
+        // Customer code filter (required)
+        conditions.add(RBS_PATIENT.CUST_CD.eq(searchParam.directAcctCd))
 
         // Date range filter
         conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.startDt, searchParam.endDt))
@@ -733,6 +741,15 @@ class TstItemCustomRepositoryImpl(
         // Closing code filter (optional)
         searchParam.closingCd?.takeIf { it.isNotBlank() }?.let {
             conditions.add(RBS_TST_ITEM.CLOSING_CD.eq(it))
+        }
+
+        // 청구구분 필터: 30(선수금) → RQDV_PR만, 10(일반) → RQDV_PR 제외
+        searchParam.demandType?.takeIf { it.isNotBlank() }?.let {
+            if (it == "30") {
+                conditions.add(RBS_PATIENT.TST_REQ_DIV_CD.eq("RQDV_PR"))
+            } else {
+                conditions.add(RBS_PATIENT.TST_REQ_DIV_CD.ne("RQDV_PR"))
+            }
         }
 
         return conditions
@@ -844,6 +861,7 @@ class TstItemCustomRepositoryImpl(
         directAcctCd: String,
         startDt: LocalDate,
         endDt: LocalDate,
+        demandType: String,
         exrtId: Long?,
         stndExrt: BigDecimal?,
         closingMemo: String?,
@@ -851,6 +869,15 @@ class TstItemCustomRepositoryImpl(
     ): Int {
         val now = LocalDateTime.now()
         val exchangeRate = stndExrt ?: BigDecimal.ONE
+
+        // demandType에 따라 rbs_patient.tst_req_div_cd 필터 적용
+        // 의뢰구분은 의뢰 단위 정보이므로 rbs_patient 기준으로 판단
+        // '30'(선수금): tst_req_div_cd = 'RQDV_PR', '10'(일반): tst_req_div_cd != 'RQDV_PR'
+        val demandTypeCondition = if (demandType == "30") {
+            RBS_PATIENT.TST_REQ_DIV_CD.eq("RQDV_PR")
+        } else {
+            RBS_PATIENT.TST_REQ_DIV_CD.ne("RQDV_PR")
+        }
 
         // Subquery to get tst_item_ids that match the criteria
         val subquery = dslContext.select(RBS_TST_ITEM.TST_ITEM_ID)
@@ -862,6 +889,7 @@ class TstItemCustomRepositoryImpl(
             .where(RBS_PATIENT.DIRECT_ACCT_CD.eq(directAcctCd))
             .and(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
             .and(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_N"))
+            .and(demandTypeCondition)
 
         // Build the update query
         var updateBuilder = dslContext.update(RBS_TST_ITEM)
@@ -942,9 +970,18 @@ class TstItemCustomRepositoryImpl(
         directAcctCd: String,
         startDt: LocalDate,
         endDt: LocalDate,
+        demandType: String,
         updater: String
     ): Int {
         val now = LocalDateTime.now()
+
+        // demandType에 따라 rbs_patient.tst_req_div_cd 필터 적용
+        // 의뢰구분은 의뢰 단위 정보이므로 rbs_patient 기준으로 판단
+        val demandTypeCondition = if (demandType == "30") {
+            RBS_PATIENT.TST_REQ_DIV_CD.eq("RQDV_PR")
+        } else {
+            RBS_PATIENT.TST_REQ_DIV_CD.ne("RQDV_PR")
+        }
 
         // Subquery to get tst_item_ids that match the criteria
         val subquery = dslContext.select(RBS_TST_ITEM.TST_ITEM_ID)
@@ -956,6 +993,7 @@ class TstItemCustomRepositoryImpl(
             .where(RBS_PATIENT.DIRECT_ACCT_CD.eq(directAcctCd))
             .and(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
             .and(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_Y"))
+            .and(demandTypeCondition)
 
         // Build the update query - reset closing fields
         val query = dslContext.update(RBS_TST_ITEM)

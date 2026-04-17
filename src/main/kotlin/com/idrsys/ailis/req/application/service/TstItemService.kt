@@ -346,7 +346,10 @@ class TstItemService(
             exrtId = request.exrtId,
             stndExrt = request.stndExrt,
             closingMemo = request.closingMemo,
-            closingUser = closingUser
+            closingUser = closingUser,
+            tstReqDivCd = request.tstReqDivCd,
+            crcyCd = request.crcyCd,
+            colledgerId = request.colledgerId
         )
 
         if (updatedCount > 0) {
@@ -421,7 +424,10 @@ class TstItemService(
             directAcctCd = request.directAcctCd,
             startDt = request.startDt,
             endDt = request.endDt,
-            updater = updater
+            updater = updater,
+            tstReqDivCd = request.tstReqDivCd,
+            crcyCd = request.crcyCd,
+            colledgerId = request.colledgerId
         )
 
         if (releasedCount > 0) {

@@ -25,5 +25,7 @@ data class UnbilledDemandSummary(
     val supval: BigDecimal,          // Sum of supply values
     val addtax: BigDecimal,          // Sum of additional tax
     val demandCharge: BigDecimal,    // Sum of demand charges
-    val requestCount: Int            // Count of test requests
+    val requestCount: Int,           // Count of test requests
+    val tstReqDivCd: String?,        // 의뢰구분코드 (e.g. RQDV_PR, RQDV_NR)
+    val crcyCd: String?              // 통화코드 (e.g. CRCY_KRW, CRCY_USD)
 )

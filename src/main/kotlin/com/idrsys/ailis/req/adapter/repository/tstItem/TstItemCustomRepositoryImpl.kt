@@ -484,13 +484,20 @@ class TstItemCustomRepositoryImpl(
     ): Flow<UnbilledDemandSummary> {
         val conditions = buildUnbilledDemandConditions(searchParam)
 
+        // RQDV_PR / NON_PR 2그룹으로 묶는 CASE WHEN 표현식
+        val tstReqDivCdCase = DSL.case_()
+            .`when`(RBS_TST_ITEM.TST_REQ_DIV_CD.eq(DSL.inline("RQDV_PR")), DSL.inline("RQDV_PR"))
+            .otherwise(DSL.inline("NON_PR"))
+
         val query = dslContext.select(
             RBS_PATIENT.DIRECT_ACCT_CD.`as`("direct_acct_cd"),
             DSL.sum(RBS_TST_ITEM.STND_PRICE).`as`("stnd_price"),
             DSL.sum(RBS_TST_ITEM.SUPVAL).`as`("supval"),
             DSL.sum(RBS_TST_ITEM.ADDTAX).`as`("addtax"),
             DSL.sum(RBS_TST_ITEM.DEMAND_CHARGE).`as`("demand_charge"),
-            DSL.count().`as`("request_count")
+            DSL.count().`as`("request_count"),
+            tstReqDivCdCase.`as`("tst_req_div_cd"),
+            RBS_TST_ITEM.CRCY_CD.`as`("crcy_cd")
         )
             .from(RBS_TST_ITEM)
             .join(RBS_PATIENT).on(
@@ -498,7 +505,7 @@ class TstItemCustomRepositoryImpl(
                     .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
             )
             .where(conditions)
-            .groupBy(RBS_PATIENT.DIRECT_ACCT_CD)
+            .groupBy(RBS_PATIENT.DIRECT_ACCT_CD, tstReqDivCdCase, RBS_TST_ITEM.CRCY_CD)
             .orderBy(RBS_PATIENT.DIRECT_ACCT_CD.asc())
 
         var sql = databaseClient.sql(query.sql)
@@ -735,6 +742,25 @@ class TstItemCustomRepositoryImpl(
             conditions.add(RBS_TST_ITEM.CLOSING_CD.eq(it))
         }
 
+        // Request division code filter (optional) — "RQDV_PR" or "NON_PR"
+        searchParam.tstReqDivCd?.takeIf { it.isNotBlank() }?.let {
+            if (it == "RQDV_PR") {
+                conditions.add(RBS_TST_ITEM.TST_REQ_DIV_CD.eq("RQDV_PR"))
+            } else {
+                conditions.add(RBS_TST_ITEM.TST_REQ_DIV_CD.ne("RQDV_PR"))
+            }
+        }
+
+        // Currency code filter (optional)
+        searchParam.crcyCd?.takeIf { it.isNotBlank() }?.let {
+            conditions.add(RBS_TST_ITEM.CRCY_CD.eq(it))
+        }
+
+        // colledger_id filter (optional) — 특정 청구서의 의뢰내역만 조회
+        searchParam.colledgerId?.takeIf { it.isNotBlank() }?.let {
+            conditions.add(DSL.field("rbs_tst_item.colledger_id", String::class.java).eq(it))
+        }
+
         return conditions
     }
 
@@ -847,21 +873,37 @@ class TstItemCustomRepositoryImpl(
         exrtId: Long?,
         stndExrt: BigDecimal?,
         closingMemo: String?,
-        closingUser: String
+        closingUser: String,
+        tstReqDivCd: String?,
+        crcyCd: String?,
+        colledgerId: String?
     ): Int {
         val now = LocalDateTime.now()
         val exchangeRate = stndExrt ?: BigDecimal.ONE
 
-        // Subquery to get tst_item_ids that match the criteria
+        // Subquery conditions 리스트로 먼저 모은 후 한 번에 쿼리 생성 (SelectConditionStep 재할당 방지)
+        val subConditions = mutableListOf<org.jooq.Condition>()
+        subConditions.add(RBS_PATIENT.DIRECT_ACCT_CD.eq(directAcctCd))
+        subConditions.add(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
+        subConditions.add(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_N"))
+        tstReqDivCd?.takeIf { it.isNotBlank() }?.let { divCd ->
+            if (divCd == "RQDV_PR") {
+                subConditions.add(RBS_TST_ITEM.TST_REQ_DIV_CD.eq("RQDV_PR"))
+            } else {
+                subConditions.add(RBS_TST_ITEM.TST_REQ_DIV_CD.ne("RQDV_PR"))
+            }
+        }
+        crcyCd?.takeIf { it.isNotBlank() }?.let {
+            subConditions.add(RBS_TST_ITEM.CRCY_CD.eq(it))
+        }
+
         val subquery = dslContext.select(RBS_TST_ITEM.TST_ITEM_ID)
             .from(RBS_TST_ITEM)
             .innerJoin(RBS_PATIENT).on(
                 RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
                     .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
             )
-            .where(RBS_PATIENT.DIRECT_ACCT_CD.eq(directAcctCd))
-            .and(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
-            .and(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_N"))
+            .where(subConditions)
 
         // Build the update query
         var updateBuilder = dslContext.update(RBS_TST_ITEM)
@@ -883,6 +925,7 @@ class TstItemCustomRepositoryImpl(
         if (closingMemo != null) {
             updateBuilder = updateBuilder.set(RBS_TST_ITEM.CLOSING_MEMO, closingMemo)
         }
+        updateBuilder = updateBuilder.set(DSL.field("colledger_id", String::class.java), colledgerId)
 
         val query = updateBuilder
             .where(RBS_TST_ITEM.TST_ITEM_ID.`in`(subquery))
@@ -942,20 +985,39 @@ class TstItemCustomRepositoryImpl(
         directAcctCd: String,
         startDt: LocalDate,
         endDt: LocalDate,
-        updater: String
+        updater: String,
+        tstReqDivCd: String?,
+        crcyCd: String?,
+        colledgerId: String?
     ): Int {
         val now = LocalDateTime.now()
 
-        // Subquery to get tst_item_ids that match the criteria
+        // Subquery conditions 리스트로 먼저 모은 후 한 번에 쿼리 생성 (SelectConditionStep 재할당 방지)
+        val subConditions = mutableListOf<org.jooq.Condition>()
+        subConditions.add(RBS_PATIENT.DIRECT_ACCT_CD.eq(directAcctCd))
+        subConditions.add(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
+        subConditions.add(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_Y"))
+        tstReqDivCd?.takeIf { it.isNotBlank() }?.let { divCd ->
+            if (divCd == "RQDV_PR") {
+                subConditions.add(RBS_TST_ITEM.TST_REQ_DIV_CD.eq("RQDV_PR"))
+            } else {
+                subConditions.add(RBS_TST_ITEM.TST_REQ_DIV_CD.ne("RQDV_PR"))
+            }
+        }
+        crcyCd?.takeIf { it.isNotBlank() }?.let {
+            subConditions.add(RBS_TST_ITEM.CRCY_CD.eq(it))
+        }
+        colledgerId?.takeIf { it.isNotBlank() }?.let {
+            subConditions.add(DSL.field("rbs_tst_item.colledger_id", String::class.java).eq(it))
+        }
+
         val subquery = dslContext.select(RBS_TST_ITEM.TST_ITEM_ID)
             .from(RBS_TST_ITEM)
             .innerJoin(RBS_PATIENT).on(
                 RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
                     .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
             )
-            .where(RBS_PATIENT.DIRECT_ACCT_CD.eq(directAcctCd))
-            .and(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
-            .and(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_Y"))
+            .where(subConditions)
 
         // Build the update query - reset closing fields
         val query = dslContext.update(RBS_TST_ITEM)
@@ -968,6 +1030,7 @@ class TstItemCustomRepositoryImpl(
             .setNull(RBS_TST_ITEM.EXRT_ID)
             .setNull(RBS_TST_ITEM.EXRT_PRICE)
             .setNull(RBS_TST_ITEM.CLOSING_MEMO)
+            .setNull(DSL.field("colledger_id", String::class.java))
             .set(RBS_TST_ITEM.UPDATER, updater)
             .set(RBS_TST_ITEM.UPDATE_DTIME, now)
             .where(RBS_TST_ITEM.TST_ITEM_ID.`in`(subquery))

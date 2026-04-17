@@ -19,7 +19,16 @@ data class BillingRequestSearchParam(
     val directAcctCd: String,
 
     @Parameter(description = "마감코드 (CLCD_Y: 마감, CLCD_N: 미마감)", required = false)
-    val closingCd: String? = null
+    val closingCd: String? = null,
+
+    @Parameter(description = "의뢰구분코드 (RQDV_PR: 선수금, RQDV_NR: 일반)", required = false)
+    val tstReqDivCd: String? = null,
+
+    @Parameter(description = "통화코드 (CRCY_KRW, CRCY_USD 등)", required = false)
+    val crcyCd: String? = null,
+
+    @Parameter(description = "수금원장ID (특정 청구서의 의뢰내역 구분용)", required = false)
+    val colledgerId: String? = null
 )
 
 /**

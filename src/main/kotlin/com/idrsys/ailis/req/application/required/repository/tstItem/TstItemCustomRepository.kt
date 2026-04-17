@@ -108,7 +108,10 @@ interface TstItemCustomRepository {
         exrtId: Long?,
         stndExrt: BigDecimal?,
         closingMemo: String?,
-        closingUser: String
+        closingUser: String,
+        tstReqDivCd: String? = null,
+        crcyCd: String? = null,
+        colledgerId: String? = null
     ): Int
 
     /**
@@ -138,7 +141,10 @@ interface TstItemCustomRepository {
         directAcctCd: String,
         startDt: LocalDate,
         endDt: LocalDate,
-        updater: String
+        updater: String,
+        tstReqDivCd: String? = null,
+        crcyCd: String? = null,
+        colledgerId: String? = null
     ): Int
 
     /**

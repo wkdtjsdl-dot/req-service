@@ -12,5 +12,7 @@ internal fun Map<String, Any>.toUnbilledDemandSummary(): UnbilledDemandSummary =
     supval = (this["supval"] as Number).let { BigDecimal(it.toString()) },
     addtax = (this["addtax"] as Number).let { BigDecimal(it.toString()) },
     demandCharge = (this["demand_charge"] as Number).let { BigDecimal(it.toString()) },
-    requestCount = (this["request_count"] as Number).toInt()
+    requestCount = (this["request_count"] as Number).toInt(),
+    tstReqDivCd = this["tst_req_div_cd"] as? String,
+    crcyCd = this["crcy_cd"] as? String
 )

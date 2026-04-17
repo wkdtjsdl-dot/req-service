@@ -14,7 +14,10 @@ data class TstItemClosingRequest(
     val endDt: LocalDate,               // 의뢰종료일
     val exrtId: Long? = null,           // 환율ID (선택)
     val stndExrt: BigDecimal? = null,   // 환율값  (선택한 환율ID의 실제 값)
-    val closingMemo: String? = null     // 마감 메모 (선택)
+    val closingMemo: String? = null,    // 마감 메모 (선택)
+    val tstReqDivCd: String? = null,    // "RQDV_PR" or "NON_PR" 그룹 필터
+    val crcyCd: String? = null,         // 통화코드 필터 (e.g. "CRCY_USD")
+    val colledgerId: String? = null     // 수금원장ID — 청구서별 의뢰내역 구분용
 )
 
 /**
@@ -35,7 +38,10 @@ data class TstItemClosingResponse(
 data class TstItemClosingReleaseRequest(
     val directAcctCd: String,           // 직접거래처코드 (= custCd)
     val startDt: LocalDate,             // 의뢰시작일
-    val endDt: LocalDate                // 의뢰종료일
+    val endDt: LocalDate,               // 의뢰종료일
+    val tstReqDivCd: String? = null,    // "RQDV_PR" or "NON_PR" 그룹 필터
+    val crcyCd: String? = null,         // 통화코드 필터 (e.g. "CRCY_USD")
+    val colledgerId: String? = null     // 수금원장ID — 특정 청구서의 마감항목만 해제
 )
 
 /**

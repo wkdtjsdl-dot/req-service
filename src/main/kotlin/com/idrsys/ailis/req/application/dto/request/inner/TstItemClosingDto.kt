@@ -17,7 +17,6 @@ data class TstItemClosingRequest(
     val closingMemo: String? = null,    // 마감 메모 (선택)
     val tstReqDivCd: String? = null,    // "RQDV_PR" or "NON_PR" 그룹 필터
     val crcyCd: String? = null,         // 통화코드 필터 (e.g. "CRCY_USD")
-    val colledgerId: String? = null     // 수금원장ID — 청구서별 의뢰내역 구분용
 )
 
 /**
@@ -41,7 +40,6 @@ data class TstItemClosingReleaseRequest(
     val endDt: LocalDate,               // 의뢰종료일
     val tstReqDivCd: String? = null,    // "RQDV_PR" or "NON_PR" 그룹 필터
     val crcyCd: String? = null,         // 통화코드 필터 (e.g. "CRCY_USD")
-    val colledgerId: String? = null     // 수금원장ID — 특정 청구서의 마감항목만 해제
 )
 
 /**

@@ -192,11 +192,15 @@ class AmtChgCustomRepositoryImpl(
         }
 
         // 의뢰번호 범위
-        searchParam.startReqNo?.let {
-            conds += RBS_AMT_CHG.TST_REQ_NO.ge(it)
-        }
-        searchParam.endReqNo?.let {
-            conds += RBS_AMT_CHG.TST_REQ_NO.le(it)
+        val startReqNo = searchParam.startReqNo
+        val endReqNo = searchParam.endReqNo
+        if (startReqNo != null && endReqNo != null) {
+            conds += RBS_AMT_CHG.TST_REQ_NO.ge(startReqNo)
+            conds += RBS_AMT_CHG.TST_REQ_NO.le(endReqNo)
+        } else if (startReqNo != null) {
+            conds += RBS_AMT_CHG.TST_REQ_NO.eq(startReqNo)
+        } else if (endReqNo != null) {
+            conds += RBS_AMT_CHG.TST_REQ_NO.le(endReqNo)
         }
 
         // 직접거래처코드

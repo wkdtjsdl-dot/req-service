@@ -38,4 +38,5 @@ data class TstItemSearchParam(
     val chargeChangeCd: String? = null,   // 사유코드
     val tstDeptCd: String? = null,        // 검사부서 코드
     val wrklstCd: String? = null,         // 워크리스트 코드
+    val tstCd: String? = null,            // 검사코드 (자동완성 선택값)
 )

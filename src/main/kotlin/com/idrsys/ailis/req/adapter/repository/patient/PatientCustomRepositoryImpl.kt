@@ -210,11 +210,15 @@ class PatientCustomRepositoryImpl(
             val endDate = LocalDate.parse(it)
             conds += RBS_PATIENT.TST_REQ_DT.le(endDate)
         }
-        searchParam.startTstReqNo?.let {
-            conds += RBS_PATIENT.TST_REQ_NO.ge(it)
-        }
-        searchParam.endTstReqNo?.let {
-            conds += RBS_PATIENT.TST_REQ_NO.le(it)
+        val startTstReqNo = searchParam.startTstReqNo
+        val endTstReqNo = searchParam.endTstReqNo
+        if (startTstReqNo != null && endTstReqNo != null) {
+            conds += RBS_PATIENT.TST_REQ_NO.ge(startTstReqNo)
+            conds += RBS_PATIENT.TST_REQ_NO.le(endTstReqNo)
+        } else if (startTstReqNo != null) {
+            conds += RBS_PATIENT.TST_REQ_NO.eq(startTstReqNo)
+        } else if (endTstReqNo != null) {
+            conds += RBS_PATIENT.TST_REQ_NO.le(endTstReqNo)
         }
         searchParam.custCd?.takeIf { it.isNotEmpty() }?.let {
             conds += RBS_PATIENT.CUST_CD.eq(it)
@@ -244,11 +248,15 @@ class PatientCustomRepositoryImpl(
             val endDate = LocalDate.parse(it)
             conds += RBS_PATIENT.TST_REQ_DT.le(endDate)
         }
-        searchParam.startTstReqNo?.let {
-            conds += RBS_PATIENT.TST_REQ_NO.ge(it)
-        }
-        searchParam.endTstReqNo?.let {
-            conds += RBS_PATIENT.TST_REQ_NO.le(it)
+        val startTstReqNo = searchParam.startTstReqNo
+        val endTstReqNo = searchParam.endTstReqNo
+        if (startTstReqNo != null && endTstReqNo != null) {
+            conds += RBS_PATIENT.TST_REQ_NO.ge(startTstReqNo)
+            conds += RBS_PATIENT.TST_REQ_NO.le(endTstReqNo)
+        } else if (startTstReqNo != null) {
+            conds += RBS_PATIENT.TST_REQ_NO.eq(startTstReqNo)
+        } else if (endTstReqNo != null) {
+            conds += RBS_PATIENT.TST_REQ_NO.le(endTstReqNo)
         }
         searchParam.reqRegYn?.let {
             conds += RBS_PATIENT.REQ_REG_YN.eq(it)

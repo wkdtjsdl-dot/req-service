@@ -27,8 +27,6 @@ data class BillingRequestSearchParam(
     @Parameter(description = "통화코드 (CRCY_KRW, CRCY_USD 등)", required = false)
     val crcyCd: String? = null,
 
-    @Parameter(description = "수금원장ID (특정 청구서의 의뢰내역 구분용)", required = false)
-    val colledgerId: String? = null
 )
 
 /**

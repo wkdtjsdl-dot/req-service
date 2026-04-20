@@ -111,7 +111,6 @@ interface TstItemCustomRepository {
         closingUser: String,
         tstReqDivCd: String? = null,
         crcyCd: String? = null,
-        colledgerId: String? = null
     ): Int
 
     /**
@@ -144,7 +143,6 @@ interface TstItemCustomRepository {
         updater: String,
         tstReqDivCd: String? = null,
         crcyCd: String? = null,
-        colledgerId: String? = null
     ): Int
 
     /**

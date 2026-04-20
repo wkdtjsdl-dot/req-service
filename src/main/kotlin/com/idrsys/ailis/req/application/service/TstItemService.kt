@@ -349,7 +349,6 @@ class TstItemService(
             closingUser = closingUser,
             tstReqDivCd = request.tstReqDivCd,
             crcyCd = request.crcyCd,
-            colledgerId = request.colledgerId
         )
 
         if (updatedCount > 0) {
@@ -427,7 +426,6 @@ class TstItemService(
             updater = updater,
             tstReqDivCd = request.tstReqDivCd,
             crcyCd = request.crcyCd,
-            colledgerId = request.colledgerId
         )
 
         if (releasedCount > 0) {

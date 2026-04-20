@@ -319,11 +319,15 @@ class TstItemCustomRepositoryImpl(
         }
 
         // 3. 의뢰번호 범위
-        searchParam.startTstReqNo?.let {
-            conds += RBS_TST_ITEM.TST_REQ_NO.ge(it)
-        }
-        searchParam.endTstReqNo?.let {
-            conds += RBS_TST_ITEM.TST_REQ_NO.le(it)
+        val startTstReqNo = searchParam.startTstReqNo
+        val endTstReqNo = searchParam.endTstReqNo
+        if (startTstReqNo != null && endTstReqNo != null) {
+            conds += RBS_TST_ITEM.TST_REQ_NO.ge(startTstReqNo)
+            conds += RBS_TST_ITEM.TST_REQ_NO.le(endTstReqNo)
+        } else if (startTstReqNo != null) {
+            conds += RBS_TST_ITEM.TST_REQ_NO.eq(startTstReqNo)
+        } else if (endTstReqNo != null) {
+            conds += RBS_TST_ITEM.TST_REQ_NO.le(endTstReqNo)
         }
 
         // 4. 고객코드 (재위탁거래처)
@@ -393,6 +397,10 @@ class TstItemCustomRepositoryImpl(
                         .on(BBS_WRKLIST.WRKLIST_CD.eq(BBS_WRKLIST_ITM.WRKLIST_CD))
                     .where(BBS_WRKLIST.WRKLIST_CD.eq(wrklstCd))
             )
+        }
+
+        searchParam.tstCd?.takeIf { it.isNotBlank() }?.let {
+            conds += RBS_TST_ITEM.TST_CD.eq(it)
         }
 
         return conds
@@ -756,11 +764,6 @@ class TstItemCustomRepositoryImpl(
             conditions.add(RBS_TST_ITEM.CRCY_CD.eq(it))
         }
 
-        // colledger_id filter (optional) — 특정 청구서의 의뢰내역만 조회
-        searchParam.colledgerId?.takeIf { it.isNotBlank() }?.let {
-            conditions.add(DSL.field("rbs_tst_item.colledger_id", String::class.java).eq(it))
-        }
-
         return conditions
     }
 
@@ -876,7 +879,6 @@ class TstItemCustomRepositoryImpl(
         closingUser: String,
         tstReqDivCd: String?,
         crcyCd: String?,
-        colledgerId: String?
     ): Int {
         val now = LocalDateTime.now()
         val exchangeRate = stndExrt ?: BigDecimal.ONE
@@ -925,7 +927,6 @@ class TstItemCustomRepositoryImpl(
         if (closingMemo != null) {
             updateBuilder = updateBuilder.set(RBS_TST_ITEM.CLOSING_MEMO, closingMemo)
         }
-        updateBuilder = updateBuilder.set(DSL.field("colledger_id", String::class.java), colledgerId)
 
         val query = updateBuilder
             .where(RBS_TST_ITEM.TST_ITEM_ID.`in`(subquery))
@@ -988,7 +989,6 @@ class TstItemCustomRepositoryImpl(
         updater: String,
         tstReqDivCd: String?,
         crcyCd: String?,
-        colledgerId: String?
     ): Int {
         val now = LocalDateTime.now()
 
@@ -1006,9 +1006,6 @@ class TstItemCustomRepositoryImpl(
         }
         crcyCd?.takeIf { it.isNotBlank() }?.let {
             subConditions.add(RBS_TST_ITEM.CRCY_CD.eq(it))
-        }
-        colledgerId?.takeIf { it.isNotBlank() }?.let {
-            subConditions.add(DSL.field("rbs_tst_item.colledger_id", String::class.java).eq(it))
         }
 
         val subquery = dslContext.select(RBS_TST_ITEM.TST_ITEM_ID)
@@ -1030,7 +1027,6 @@ class TstItemCustomRepositoryImpl(
             .setNull(RBS_TST_ITEM.EXRT_ID)
             .setNull(RBS_TST_ITEM.EXRT_PRICE)
             .setNull(RBS_TST_ITEM.CLOSING_MEMO)
-            .setNull(DSL.field("colledger_id", String::class.java))
             .set(RBS_TST_ITEM.UPDATER, updater)
             .set(RBS_TST_ITEM.UPDATE_DTIME, now)
             .where(RBS_TST_ITEM.TST_ITEM_ID.`in`(subquery))

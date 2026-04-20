@@ -104,7 +104,8 @@ class TstRequestService(
     private val tstItemHstMapper: TstItemHstMapper,
     private val spcmHstMapper: SpcmHstMapper,
     private val refItemHstMapper: RefItemHstMapper,
-    private val tstTrnMapper: TstTrnMapper
+    private val tstTrnMapper: TstTrnMapper,
+    private val tstItemTatApplyService: TstItemTatApplyService
 ) : TstRequestUseCase {
 
     override suspend fun saveTstRequest(
@@ -219,6 +220,7 @@ class TstRequestService(
                         tstItemMapper.toDomain(cmd, tstReqDt, tstReqNo, command.tstReqPathCd, tstReqDivCd, tstReqStatCd, creator, now)
                     }
                     tstItemCustomRepository.fetchAndApplyCharges(newTstItems, command.custCd, tstReqDt)
+                    tstItemTatApplyService.applyTatDt(newTstItems, tstReqDt)
                     val savedTstItems = tstItemRepository.saveAll(newTstItems)
                     changeTracker = changeTracker.copy(tstItemsInserted = savedTstItems)
                 }

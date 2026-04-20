@@ -7,6 +7,8 @@ import com.idrsys.ailis.req.application.dto.response.inner.SalesCustBasicRespons
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustCdNmAutoCompleteResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustTstCdResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesDirectAcctAutoCompleteResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesCustContactResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesPicPageResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesPicResponse
 import com.idrsys.ailis.req.application.dto.response.inner.*
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
@@ -124,17 +126,18 @@ class SalesServiceClient(
                 .uri { uriBuilder ->
                         val builder = uriBuilder.path("/api/inner/custs/sals-pics")
                         empUserId?.let { builder.queryParam("empUserId", it) }
-                        empUserIds?.takeIf { it.isNotEmpty() }?.forEach { empUserId ->
-                            builder.queryParam("empUserIds", empUserId)
+                        empUserIds?.takeIf { it.isNotEmpty() }?.forEach { id ->
+                            builder.queryParam("empUserIds", id)
                         }
-                        custCds?.takeIf { it.isNotEmpty() }?.forEach { custCd ->
-                            builder.queryParam("custCds", custCd)
+                        custCds?.takeIf { it.isNotEmpty() }?.forEach { cd ->
+                            builder.queryParam("custCds", cd)
                         }
                         custCd?.let { builder.queryParam("custCd", it) }
                         builder.build()
                 }
                 .retrieve()
-                .awaitBody<List<SalesPicResponse>>()
+                .awaitBody<SalesPicPageResponse>()
+                .content
         } catch (ex: Exception) {
             null
         }
@@ -392,6 +395,46 @@ class SalesServiceClient(
                 .awaitBody<Boolean>()
         } catch (ex: Exception) {
             false
+        }
+    }
+
+    override suspend fun getCustContactsByCustCds(custCds: List<String>): List<SalesCustContactResponse>? {
+        if (custCds.isEmpty()) return emptyList()
+        return try {
+            client.post()
+                .uri("/api/inner/custs/contacts/phno")
+                .body(BodyInserters.fromValue(mapOf("custCdList" to custCds)))
+                .retrieve()
+                .awaitBody<List<SalesCustContactResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    override suspend fun getCustDetailsByCustCds(custCds: List<String>): Map<String, SalesCustCdNmResponse>? {
+        if (custCds.isEmpty()) return emptyMap()
+        return try {
+            client.post()
+                .uri("/api/inner/custs/custNms")
+                .body(BodyInserters.fromValue(custCds))
+                .retrieve()
+                .awaitBody<Map<String, SalesCustCdNmResponse>>()
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    override suspend fun getCustTstCdBulk(pairs: List<Pair<String, String>>): List<SalesCustTstCdResponse>? {
+        if (pairs.isEmpty()) return emptyList()
+        val body = mapOf("pairs" to pairs.map { mapOf("custCd" to it.first, "tstCd" to it.second) })
+        return try {
+            client.post()
+                .uri("/api/inner/cust-tst-cds/bulk")
+                .body(BodyInserters.fromValue(body))
+                .retrieve()
+                .awaitBody<List<SalesCustTstCdResponse>>()
+        } catch (ex: Exception) {
+            null
         }
     }
 }

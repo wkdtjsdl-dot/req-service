@@ -8,7 +8,17 @@ data class SalesCustBasicResponse(
     val telNo: String?,      // 전화번호
     val branchCd: String?,   // 지점코드
     val bzoffiCd: String?   // 영업소코드
+)
 
+// 고객 벌크 상세 조회 응답 (거래처별 품목별 매출 조회용)
+data class SalesCustCdNmResponse(
+    val custMstId: String?,
+    val custCd: String?,
+    val custNm: String?,
+    val custTypeCd: String?,
+    val bizrno: String?,
+    val bzoffiCd: String?,
+    val branchCd: String?,
 )
 
 // 직접거래처 자동완성 (내부 서비스용)

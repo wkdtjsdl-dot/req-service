@@ -41,6 +41,7 @@ class TstItem(
     chargeChangeCd: String?,
     closingMemo: String?,
     closingUser: String?,
+    tstTatDt: LocalDate? = null,
     limsApplyCd: String = "LACD_DRAFT",
     limsApplyDtime: LocalDateTime? = null,
     creator: String,
@@ -167,6 +168,10 @@ class TstItem(
     var closingUser: String? = closingUser
         private set
 
+    @Column("tst_tat_dt")
+    var tstTatDt: LocalDate? = tstTatDt
+        private set
+
     @Column("lims_apply_cd")
     var limsApplyCd: String = limsApplyCd
         private set
@@ -252,6 +257,13 @@ class TstItem(
         this.demandCharge = demandCharge
         this.supval = supval
         this.addtax = addtax
+    }
+
+    /**
+     * TAT 계산 결과 적용
+     */
+    internal fun applyTatDt(tatDt: LocalDate) {
+        this.tstTatDt = tatDt
     }
 
     /**

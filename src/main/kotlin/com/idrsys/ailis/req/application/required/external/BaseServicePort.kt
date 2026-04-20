@@ -2,6 +2,7 @@ package com.idrsys.ailis.req.application.required.external
 
 import com.idrsys.ailis.req.application.dto.request.sms.SmsSendCommand
 import com.idrsys.ailis.req.application.dto.response.inner.*
+import java.time.LocalDate
 
 interface BaseServicePort {
     suspend fun sendSms(command: SmsSendCommand)
@@ -21,4 +22,5 @@ interface BaseServicePort {
     suspend fun downloadFile(attachedFileId: String): ByteArray
     suspend fun logicallyDeleteAttachedFileGroup(groupId: String)
     suspend fun getApprovalLine(userId: String, apprDocTypeCd: String): List<BaseApprovalLineResponse>?
+    suspend fun getHolyYears(years: List<Int>): List<BaseHolyYearResponse>
 }

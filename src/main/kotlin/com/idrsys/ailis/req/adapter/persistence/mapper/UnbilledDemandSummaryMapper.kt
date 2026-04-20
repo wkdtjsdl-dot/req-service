@@ -8,6 +8,7 @@ import java.math.BigDecimal
  */
 internal fun Map<String, Any>.toUnbilledDemandSummary(): UnbilledDemandSummary = UnbilledDemandSummary(
     directAcctCd = this["direct_acct_cd"] as String,
+    demandType = this["demand_type"] as? String ?: "10",
     stndPrice = (this["stnd_price"] as Number).let { BigDecimal(it.toString()) },
     supval = (this["supval"] as Number).let { BigDecimal(it.toString()) },
     addtax = (this["addtax"] as Number).let { BigDecimal(it.toString()) },

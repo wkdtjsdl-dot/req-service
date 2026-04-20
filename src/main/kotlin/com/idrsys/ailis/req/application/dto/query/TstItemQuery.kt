@@ -4,6 +4,11 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+data class TatInfo(
+    val tstTatday: Int,
+    val tstDayweek: String,   // 7-char, index 0=월(Mon) ... 6=일(Sun)
+)
+
 data class TstItemInfo(
     val tstItemId: String,
     val tstReqDt: LocalDate,

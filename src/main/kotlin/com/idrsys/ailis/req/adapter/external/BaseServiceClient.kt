@@ -3,6 +3,8 @@ package com.idrsys.ailis.req.adapter.external
 import com.idrsys.ailis.req.infrastructure.config.AppConfig
 import com.idrsys.ailis.req.application.dto.request.sms.SmsSendCommand
 import com.idrsys.ailis.req.application.dto.response.inner.*
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.reactive.asFlow
 import com.idrsys.ailis.req.application.required.external.BaseServicePort
 import kotlinx.coroutines.reactor.awaitSingle
 import org.springframework.core.io.buffer.DataBufferUtils
@@ -288,6 +290,27 @@ class BaseServiceClient(
                         .awaitBody<List<BaseApprovalLineResponse>>()
                 } catch (ex: Exception) {
                     null
+                }
+            }
+
+            override suspend fun getHolyYears(years: List<Int>): List<BaseHolyYearResponse> {
+                return years.distinct().flatMap { year ->
+                    try {
+                        client.get()
+                            .uri { uriBuilder ->
+                                uriBuilder
+                                    .path("/api/holy-year")
+                                    .queryParam("applyYear", year.toString())
+                                    .queryParam("useYn", "true")
+                                    .build()
+                            }
+                            .retrieve()
+                            .bodyToFlux<BaseHolyYearResponse>()
+                            .asFlow()
+                            .toList()
+                    } catch (ex: Exception) {
+                        emptyList()
+                    }
                 }
             }
         }

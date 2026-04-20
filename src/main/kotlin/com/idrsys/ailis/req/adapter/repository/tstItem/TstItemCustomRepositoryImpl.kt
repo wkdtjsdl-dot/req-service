@@ -681,6 +681,41 @@ class TstItemCustomRepositoryImpl(
         )
     }
 
+    override suspend fun findTatInfoMap(tstCds: List<String>, tstReqDt: LocalDate): Map<String, TatInfo> {
+        if (tstCds.isEmpty()) return emptyMap()
+
+        val query = dslContext
+            .select(
+                BTS_ITEM.TST_CD,
+                BTS_ITEM.TST_TATDAY,
+                BTS_ITEM.TST_DAYWEEK
+            )
+            .distinctOn(BTS_ITEM.TST_CD)
+            .from(BTS_ITEM)
+            .where(BTS_ITEM.TST_CD.`in`(tstCds))
+            .and(BTS_ITEM.USE_YN.isTrue)
+            .and(BTS_ITEM.TST_DAYWEEK.isNotNull)
+            .and(BTS_ITEM.TST_TATDAY.isNotNull)
+            .and(BTS_ITEM.START_DT.lessOrEqual(tstReqDt))
+            .and(BTS_ITEM.END_DT.greaterOrEqual(tstReqDt))
+            .orderBy(BTS_ITEM.TST_CD.asc(), BTS_ITEM.START_DT.desc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ ->
+                val tstCd = row.get("tst_cd", String::class.java)!!
+                val tatday = row.get("tst_tatday", Integer::class.java)!!.toInt()
+                val dayweek = row.get("tst_dayweek", String::class.java)!!
+                tstCd to TatInfo(tstTatday = tatday, tstDayweek = dayweek)
+            }
+            .all()
+            .asFlow()
+            .toList()
+            .toMap()
+    }
+
     // --- Billing Request (Inner API) ---
     override fun findBillingRequests(
         searchParam: BillingRequestSearchParam

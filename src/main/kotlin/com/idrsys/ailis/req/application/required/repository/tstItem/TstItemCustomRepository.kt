@@ -36,6 +36,9 @@ interface TstItemCustomRepository {
     // Charge enrichment
     suspend fun fetchAndApplyCharges(tstItems: List<TstItem>, custCd: String, tstReqDt: LocalDate)
 
+    // TAT 정보 조회 (tst_req_dt 기준 유효한 bts_item 버전의 tatday/dayweek)
+    suspend fun findTatInfoMap(tstCds: List<String>, tstReqDt: LocalDate): Map<String, TatInfo>
+
     // --- Unbilled Demand (Inner API) ---
     /**
      * Find unbilled demand summary grouped by customer

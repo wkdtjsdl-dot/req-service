@@ -5,7 +5,9 @@ import com.idrsys.ailis.req.application.dto.response.external.SalesExcelConfigRe
 import com.idrsys.ailis.req.application.dto.response.external.SalesIfFieldInfoResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustBasicResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustCdNmAutoCompleteResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesCustCdNmResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustChargeResponse
+import com.idrsys.ailis.req.application.dto.response.inner.SalesCustContactResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesCustTstCdResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesDirectAcctAutoCompleteResponse
 import com.idrsys.ailis.req.application.dto.response.inner.SalesPicResponse
@@ -88,6 +90,25 @@ interface SalesServicePort {
         custCd: String,
         tstCds: List<String>
     ): SalesValidateTstMappingResponse?
+
+    /**
+     * 고객코드 목록으로 연락처(담당자명·폰번호) 벌크 조회 - custCd당 최신 1건
+     */
+    suspend fun getCustContactsByCustCds(custCds: List<String>): List<SalesCustContactResponse>?
+
+    /**
+     * 고객코드 목록으로 고객 상세 정보 벌크 조회 (거래처별 품목별 매출 조회용)
+     * @param custCds 고객코드 목록
+     * @return Map<custCd, SalesCustCdNmResponse>
+     */
+    suspend fun getCustDetailsByCustCds(custCds: List<String>): Map<String, SalesCustCdNmResponse>?
+
+    /**
+     * (custCd, tstCd) 쌍 리스트로 고객검사코드(custTstCd) 벌크 조회 (거래처별 품목별 매출 조회용)
+     * @param pairs custCd + tstCd 쌍 목록
+     * @return 매핑 결과 리스트
+     */
+    suspend fun getCustTstCdBulk(pairs: List<Pair<String, String>>): List<SalesCustTstCdResponse>?
 
     // ========== 결재정보 API ==========
 

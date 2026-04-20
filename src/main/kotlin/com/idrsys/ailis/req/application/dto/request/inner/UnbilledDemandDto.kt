@@ -21,6 +21,7 @@ data class UnbilledDemandSearchParam(
  */
 data class UnbilledDemandSummary(
     val directAcctCd: String,        // Direct Acct code
+    val demandType: String,          // 청구구분 (10: 일반, 30: 선수금)
     val stndPrice: BigDecimal,       // Sum of standard prices
     val supval: BigDecimal,          // Sum of supply values
     val addtax: BigDecimal,          // Sum of additional tax

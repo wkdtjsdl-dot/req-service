@@ -1,12 +1,19 @@
 package com.idrsys.ailis.req.application.dto.request.barcode
 
 data class BarcodePatientRequest(
-    val patientId: String,
+    val tstReqDt: String,
+    val tstReqNo: Long,
     val copies: Int = 1
 )
 
 data class BarcodeRequest(
     val patients: List<BarcodePatientRequest>,
+    val xOffset: Int = 0,
+    val yOffset: Int = 0
+)
+
+data class DailyBarcodeRequest(
+    val tstReqDt: String,
     val xOffset: Int = 0,
     val yOffset: Int = 0
 )

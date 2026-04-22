@@ -3,6 +3,16 @@ package com.idrsys.ailis.req.application.dto.query
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+data class BarcodeItemInfo(
+    val tstReqDt: LocalDate,
+    val tstReqNo: Long,
+    val spcmNo: Int,
+    val spcmCd: String,
+    val spcmNm: String?,
+    val patNm: String?,
+    val hospChartNo: String?,
+)
+
 data class SpcmInfo(
     val spcmId: String,
     val tstReqDt: LocalDate,

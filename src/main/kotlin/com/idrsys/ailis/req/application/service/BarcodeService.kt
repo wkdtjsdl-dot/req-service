@@ -1,9 +1,10 @@
 package com.idrsys.ailis.req.application.service
 
-import com.idrsys.ailis.req.application.dto.query.PatientInfo
+import com.idrsys.ailis.req.application.dto.query.BarcodeItemInfo
 import com.idrsys.ailis.req.application.dto.request.barcode.BarcodeRequest
+import com.idrsys.ailis.req.application.dto.request.barcode.DailyBarcodeRequest
 import com.idrsys.ailis.req.application.dto.response.BarcodeResponse
-import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
+import com.idrsys.ailis.req.application.required.repository.spcm.SpcmCustomRepository
 import com.idrsys.ailis.req.application.usecase.BarcodeUseCase
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -19,7 +20,7 @@ import java.util.Base64
 @Service
 @Transactional(readOnly = true)
 class BarcodeService(
-    private val patientCustomRepository: PatientCustomRepository
+    private val spcmCustomRepository: SpcmCustomRepository
 ) : BarcodeUseCase {
 
     private val koreanFont: Font by lazy {
@@ -29,29 +30,42 @@ class BarcodeService(
     }
 
     override suspend fun generateBarcodes(request: BarcodeRequest): BarcodeResponse {
-        val patientIds = request.patients.map { it.patientId }
-        val copiesMap = request.patients.associate { it.patientId to it.copies }
-        val patients = patientCustomRepository.findPatientsByIds(patientIds)
-        val specimenMap = patientCustomRepository.findSpecimenNamesByPatientIds(patientIds)
-        val zplAll = patients.joinToString("") {
-            buildZplLabel(it, specimenMap[it.patientId] ?: "", copiesMap[it.patientId] ?: 1, request.xOffset, request.yOffset)
+        val requests = request.patients.map { LocalDate.parse(it.tstReqDt) to it.tstReqNo }
+        val copiesMap = request.patients.associate { LocalDate.parse(it.tstReqDt) to it.tstReqNo to it.copies }
+        val items = spcmCustomRepository.findBarcodeItemsByPatientRequests(requests)
+        val zplAll = items.joinToString("") { item ->
+            val copies = copiesMap[item.tstReqDt to item.tstReqNo] ?: 1
+            buildZplLabel(item, copies, request.xOffset, request.yOffset)
         }
         val payload = Base64.getEncoder().encodeToString(zplAll.toByteArray(Charsets.UTF_8))
         return BarcodeResponse(payload)
     }
 
-    private fun buildZplLabel(p: PatientInfo, spcmNm: String, copies: Int = 1, xOffset: Int = 0, yOffset: Int = 0): String {
-        val dayIdx = ChronoUnit.DAYS.between(LocalDate.of(p.tstReqDt.year, 1, 1), p.tstReqDt)
+    override suspend fun getDailyBarcodeCount(tstReqDt: String): Long {
+        return spcmCustomRepository.countBarcodeItemsByDate(LocalDate.parse(tstReqDt))
+    }
+
+    override suspend fun generateDailyBarcodes(request: DailyBarcodeRequest): BarcodeResponse {
+        val items = spcmCustomRepository.findBarcodeItemsByDate(LocalDate.parse(request.tstReqDt))
+        val zplAll = items.joinToString("") { item ->
+            buildZplLabel(item, 1, request.xOffset, request.yOffset)
+        }
+        val payload = Base64.getEncoder().encodeToString(zplAll.toByteArray(Charsets.UTF_8))
+        return BarcodeResponse(payload)
+    }
+
+    private fun buildZplLabel(item: BarcodeItemInfo, copies: Int, xOffset: Int, yOffset: Int): String {
+        val dayIdx = ChronoUnit.DAYS.between(LocalDate.of(item.tstReqDt.year, 1, 1), item.tstReqDt)
         val dayIdxStr = dayIdx.toString().padStart(4, '0')
-        val barcodeValue = "$dayIdxStr${p.tstReqNo}"
-        val tstReqNoStr = p.tstReqNo.toString()
-        val dateLine = "${p.tstReqDt.format(DateTimeFormatter.BASIC_ISO_DATE)}" +
+        val barcodeValue = "$dayIdxStr${item.tstReqNo}"
+        val tstReqNoStr = item.tstReqNo.toString()
+        val dateLine = "${item.tstReqDt.format(DateTimeFormatter.BASIC_ISO_DATE)}" +
                 "-${tstReqNoStr.dropLast(4)}-${tstReqNoStr.takeLast(4)}"
-        val chartNo = p.hospChartNo ?: ""
-        val gfHex = buildKoreanGfHex(p.patNm ?: "")
+        val chartNo = item.hospChartNo ?: ""
+        val spcmNm = item.spcmNm ?: ""
+        val gfHex = buildKoreanGfHex(item.patNm ?: "")
 
         return buildString {
-            // ===== 프린터 초기화 =====
             appendLine("^XA")
             appendLine("^JUS")
             appendLine("^PW700")
@@ -59,14 +73,11 @@ class BarcodeService(
             appendLine("^LH0,0")
             appendLine("^LS0")
             appendLine("^LT0")
-            // 바코드 전역 기본값 (바코드모듈,  비율 , 높이)
             appendLine("^BY2,2,60")
 
-            // ===== LEFT LABEL =====
             appendLine("^LH${xOffset},${yOffset}")
             appendLabelFields(this, barcodeValue, chartNo, dateLine, gfHex, spcmNm)
 
-            // ===== RIGHT LABEL =====
             appendLine("^LH${340 + xOffset},${yOffset}")
             appendLabelFields(this, barcodeValue, chartNo, dateLine, gfHex, spcmNm)
 
@@ -84,29 +95,23 @@ class BarcodeService(
         spcmNm: String
     ) {
         val rowBytes = 20
-        val totalBytes = rowBytes * 40  // 800
+        val totalBytes = rowBytes * 40
         sb.apply {
-            // 바코드 (높이는 ^BY 전역값 사용 → 공란)
             appendLine("^FO15,20")
             appendLine("^BCN,,N,N,N")
             appendLine("^FD$barcodeValue^FS")
-            // 바코드값 텍스트
             appendLine("^FO115,80")
             appendLine("^A0N,15,12")
             appendLine("^FD$barcodeValue^FS")
-            // 차트번호
             appendLine("^FO15,100")
             appendLine("^A0N,30,25")
             appendLine("^FD$chartNo^FS")
-            // 날짜-번호
             appendLine("^FO15,135")
             appendLine("^A0N,30,25")
             appendLine("^FD$dateLine^FS")
-            // 한글 환자명 bitmap (좌측)
             appendLine("^FO15,160")
             append("^GFA,$totalBytes,$totalBytes,$rowBytes,$gfHex")
             appendLine("^FS")
-            // 검체명 (우측, 환자명 옆) - 11자 초과 시 truncate
             if (spcmNm.isNotBlank()) {
                 appendLine("^FO200,170")
                 appendLine("^A0N,25,21")
@@ -115,7 +120,6 @@ class BarcodeService(
         }
     }
 
-    /** 한글 텍스트를 160×40 bitmap으로 렌더링하여 ZPL hex 문자열 반환 */
     private fun buildKoreanGfHex(text: String): String {
         val width = 160
         val height = 40
@@ -129,7 +133,7 @@ class BarcodeService(
         g.drawString(text, 2, 32)
         g.dispose()
 
-        val rowBytes = (width + 7) / 8   // 20
+        val rowBytes = (width + 7) / 8
         val raster = img.raster
         val sb = StringBuilder()
         for (y in 0 until height) {

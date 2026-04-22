@@ -1,9 +1,12 @@
 package com.idrsys.ailis.req.adapter.repository.spcm
 
 import com.idrsys.ailis.req.adapter.persistence.mapper.toSpcmInfo
+import com.idrsys.ailis.req.application.dto.query.BarcodeItemInfo
 import com.idrsys.ailis.req.application.dto.query.SpcmInfo
 import com.idrsys.ailis.req.application.required.repository.spcm.SpcmCustomRepository
+import com.idrsys.ailis.req.generated.jooq.tables.BbsSpcm.BBS_SPCM
 import com.idrsys.ailis.req.generated.jooq.tables.BtsSpcm.BTS_SPCM
+import com.idrsys.ailis.req.generated.jooq.tables.RbsPatient.RBS_PATIENT
 import com.idrsys.ailis.req.generated.jooq.tables.RbsSpcm.RBS_SPCM
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.reactive.asFlow
@@ -19,6 +22,75 @@ class SpcmCustomRepositoryImpl(
     private val dslContext: DSLContext,
     private val databaseClient: DatabaseClient
 ) : SpcmCustomRepository {
+
+    private fun barcodeItemSelect() = dslContext
+        .select(
+            RBS_SPCM.TST_REQ_DT,
+            RBS_SPCM.TST_REQ_NO,
+            RBS_SPCM.SPCM_NO,
+            RBS_SPCM.SPCM_CD,
+            BBS_SPCM.SPCM_NM,
+            RBS_PATIENT.PAT_NM,
+            RBS_PATIENT.HOSP_CHART_NO,
+        )
+        .from(RBS_SPCM)
+        .join(RBS_PATIENT).on(
+            RBS_SPCM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                .and(RBS_SPCM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+        )
+        .leftJoin(BBS_SPCM).on(RBS_SPCM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
+
+    private fun rowToBarcodeItemInfo(row: io.r2dbc.spi.Row) = BarcodeItemInfo(
+        tstReqDt = row.get("tst_req_dt", LocalDate::class.java)!!,
+        tstReqNo = row.get("tst_req_no", Long::class.javaObjectType)!!,
+        spcmNo = row.get("spcm_no", Integer::class.javaObjectType)!!.toInt(),
+        spcmCd = row.get("spcm_cd", String::class.java)!!,
+        spcmNm = row.get("spcm_nm", String::class.java),
+        patNm = row.get("pat_nm", String::class.java),
+        hospChartNo = row.get("hosp_chart_no", String::class.java),
+    )
+
+    override suspend fun findBarcodeItemsByPatientRequests(requests: List<Pair<LocalDate, Long>>): List<BarcodeItemInfo> {
+        if (requests.isEmpty()) return emptyList()
+        val condition = requests
+            .map { (dt, no) -> RBS_SPCM.TST_REQ_DT.eq(dt).and(RBS_SPCM.TST_REQ_NO.eq(no)) }
+            .reduce { a, b -> a.or(b) }
+        val query = barcodeItemSelect()
+            .where(condition)
+            .orderBy(RBS_SPCM.TST_REQ_DT.asc(), RBS_SPCM.TST_REQ_NO.asc(), RBS_SPCM.SPCM_NO.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> rowToBarcodeItemInfo(row) }
+            .all().asFlow().toList()
+    }
+
+    override suspend fun countBarcodeItemsByDate(tstReqDt: LocalDate): Long {
+        val query = dslContext.selectCount()
+            .from(RBS_SPCM)
+            .where(RBS_SPCM.TST_REQ_DT.eq(tstReqDt))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.map { row, _ -> row.get(0, Long::class.javaObjectType) ?: 0L }
+            .one().awaitSingle()
+    }
+
+    override suspend fun findBarcodeItemsByDate(tstReqDt: LocalDate): List<BarcodeItemInfo> {
+        val query = barcodeItemSelect()
+            .where(RBS_SPCM.TST_REQ_DT.eq(tstReqDt))
+            .orderBy(RBS_SPCM.TST_REQ_DT.asc(), RBS_SPCM.TST_REQ_NO.asc(), RBS_SPCM.SPCM_NO.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> rowToBarcodeItemInfo(row) }
+            .all().asFlow().toList()
+    }
 
     override suspend fun findSpcmsByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): List<SpcmInfo> {
         val query = dslContext.selectFrom(RBS_SPCM)

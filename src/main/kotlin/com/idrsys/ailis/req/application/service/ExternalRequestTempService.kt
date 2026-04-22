@@ -329,7 +329,7 @@ class ExternalRequestTempService(
         return externalRequestCustomRepository.countExternalRequestByCustCd(custCd)
     }
 
-    override suspend fun getCustTstReqNo(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): Pair<String?, String?>? {
+    override suspend fun getCustTstReqNo(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): Triple<String?, String?, String?>? {
         return externalRequestCustomRepository.findCustTstReqNo(tstReqDt, tstReqNo, tstCd)
     }
 

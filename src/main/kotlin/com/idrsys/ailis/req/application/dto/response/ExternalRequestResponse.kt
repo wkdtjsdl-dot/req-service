@@ -5,7 +5,8 @@ import java.time.LocalDateTime
 
 data class CustTstReqNoResponse(
     val custTstReqNo: String?,
-    val custTstCd: String?
+    val custTstCd: String?,
+    val custCd: String? = null
 )
 
 data class ExternalRequestResponse(

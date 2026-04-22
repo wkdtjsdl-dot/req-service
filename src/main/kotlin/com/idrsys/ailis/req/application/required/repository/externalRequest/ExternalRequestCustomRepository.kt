@@ -10,7 +10,7 @@ import java.time.LocalDateTime
 
 interface ExternalRequestCustomRepository {
     suspend fun findExternalApiRequest(custCd: String, tstReqDt: LocalDate, tstReqNo: Long): ExternalRequestInfo?
-    suspend fun findCustTstReqNo(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): Pair<String?, String?>?
+    suspend fun findCustTstReqNo(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): Triple<String?, String?, String?>?
     suspend fun findExternalRequestDetail(custTstCd: String, custTstReqNo: String): ExternalRequestInfo?
     suspend fun findExternalRequestData(custCd: String, custTstCd: String, custTstReqNo: String): ExternalRequestInfo?
     suspend fun findExternalRequestDataByTstCd(custCd: String, tstCd: String, custTstReqNo: String): ExternalRequestInfo?

@@ -6,8 +6,8 @@ import java.time.LocalDate
 
 interface SpcmCustomRepository {
     suspend fun findBarcodeItemsByPatientRequests(requests: List<Pair<LocalDate, Long>>): List<BarcodeItemInfo>
-    suspend fun countBarcodeItemsByDate(tstReqDt: LocalDate): Long
-    suspend fun findBarcodeItemsByDate(tstReqDt: LocalDate): List<BarcodeItemInfo>
+    suspend fun countBarcodeItemsByDate(tstReqDt: LocalDate, startTstReqNo: Long? = null, endTstReqNo: Long? = null): Long
+    suspend fun findBarcodeItemsByDate(tstReqDt: LocalDate, startTstReqNo: Long? = null, endTstReqNo: Long? = null): List<BarcodeItemInfo>
     suspend fun findSpcmsByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): List<SpcmInfo>
     suspend fun deleteByTstReqDtAndTstReqNo(tstReqDt: LocalDate, tstReqNo: Long): Int
     suspend fun deleteByTstReqDtAndTstReqNoAndSpcmCd(tstReqDt: LocalDate, tstReqNo: Long, spcmCd: String): Int

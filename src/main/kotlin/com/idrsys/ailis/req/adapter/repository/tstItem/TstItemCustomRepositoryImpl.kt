@@ -1160,6 +1160,7 @@ class TstItemCustomRepositoryImpl(
 
         val query = dslContext.update(RBS_TST_ITEM)
             .set(RBS_TST_ITEM.TST_REQ_STAT_CD, "RQST_C")  // 취소
+            .set(RBS_TST_ITEM.LIMS_APPLY_CD, "LACD_DRAFT")  // LIMS 전송 대기
             .set(RBS_TST_ITEM.DEMAND_CHARGE, demandCharge)
             .set(RBS_TST_ITEM.SUPVAL, supval)
             .set(RBS_TST_ITEM.ADDTAX, addtax)
@@ -1305,7 +1306,10 @@ class TstItemCustomRepositoryImpl(
                     .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_SPCM.TST_REQ_NO))
                     .and(RBS_TST_ITEM.SPCM_CD.eq(RBS_SPCM.SPCM_CD))
             )
-            .where(RBS_TST_ITEM.LIMS_APPLY_CD.eq("LACD_DRAFT"))
+            .where(
+                RBS_TST_ITEM.LIMS_APPLY_CD.eq("LACD_DRAFT")
+                    .and(RBS_TST_ITEM.TST_REQ_STAT_CD.eq("RQST_S"))
+            )
             .orderBy(
                 RBS_TST_ITEM.TST_CD.asc(),
                 RBS_TST_ITEM.TST_REQ_DT.asc(),

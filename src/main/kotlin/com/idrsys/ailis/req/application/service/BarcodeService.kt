@@ -41,12 +41,12 @@ class BarcodeService(
         return BarcodeResponse(payload)
     }
 
-    override suspend fun getDailyBarcodeCount(tstReqDt: String): Long {
-        return spcmCustomRepository.countBarcodeItemsByDate(LocalDate.parse(tstReqDt))
+    override suspend fun getDailyBarcodeCount(tstReqDt: String, startTstReqNo: Long?, endTstReqNo: Long?): Long {
+        return spcmCustomRepository.countBarcodeItemsByDate(LocalDate.parse(tstReqDt), startTstReqNo, endTstReqNo)
     }
 
     override suspend fun generateDailyBarcodes(request: DailyBarcodeRequest): BarcodeResponse {
-        val items = spcmCustomRepository.findBarcodeItemsByDate(LocalDate.parse(request.tstReqDt))
+        val items = spcmCustomRepository.findBarcodeItemsByDate(LocalDate.parse(request.tstReqDt), request.startTstReqNo, request.endTstReqNo)
         val zplAll = items.joinToString("") { item ->
             buildZplLabel(item, 1, request.xOffset, request.yOffset)
         }

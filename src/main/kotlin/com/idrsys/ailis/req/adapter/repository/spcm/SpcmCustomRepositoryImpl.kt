@@ -67,10 +67,14 @@ class SpcmCustomRepositoryImpl(
             .all().asFlow().toList()
     }
 
-    override suspend fun countBarcodeItemsByDate(tstReqDt: LocalDate): Long {
+    override suspend fun countBarcodeItemsByDate(tstReqDt: LocalDate, startTstReqNo: Long?, endTstReqNo: Long?): Long {
+        var condition = RBS_SPCM.TST_REQ_DT.eq(tstReqDt)
+        if (startTstReqNo != null) condition = condition.and(RBS_SPCM.TST_REQ_NO.ge(startTstReqNo))
+        if (endTstReqNo != null) condition = condition.and(RBS_SPCM.TST_REQ_NO.le(endTstReqNo))
+
         val query = dslContext.selectCount()
             .from(RBS_SPCM)
-            .where(RBS_SPCM.TST_REQ_DT.eq(tstReqDt))
+            .where(condition)
 
         var sql = databaseClient.sql(query.sql)
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
@@ -79,9 +83,13 @@ class SpcmCustomRepositoryImpl(
             .one().awaitSingle()
     }
 
-    override suspend fun findBarcodeItemsByDate(tstReqDt: LocalDate): List<BarcodeItemInfo> {
+    override suspend fun findBarcodeItemsByDate(tstReqDt: LocalDate, startTstReqNo: Long?, endTstReqNo: Long?): List<BarcodeItemInfo> {
+        var condition = RBS_SPCM.TST_REQ_DT.eq(tstReqDt)
+        if (startTstReqNo != null) condition = condition.and(RBS_SPCM.TST_REQ_NO.ge(startTstReqNo))
+        if (endTstReqNo != null) condition = condition.and(RBS_SPCM.TST_REQ_NO.le(endTstReqNo))
+
         val query = barcodeItemSelect()
-            .where(RBS_SPCM.TST_REQ_DT.eq(tstReqDt))
+            .where(condition)
             .orderBy(RBS_SPCM.TST_REQ_DT.asc(), RBS_SPCM.TST_REQ_NO.asc(), RBS_SPCM.SPCM_NO.asc())
 
         var sql = databaseClient.sql(query.sql)

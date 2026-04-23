@@ -27,8 +27,10 @@ class BarcodeController(private val barcodeUseCase: BarcodeUseCase) {
     @GetMapping("/daily/count")
     @Operation(summary = "getDailyBarcodeCount", description = "일자별 바코드 출력 건수 조회")
     suspend fun getDailyBarcodeCount(
-        @RequestParam tstReqDt: String
-    ): Map<String, Long> = mapOf("count" to barcodeUseCase.getDailyBarcodeCount(tstReqDt))
+        @RequestParam tstReqDt: String,
+        @RequestParam(required = false) startTstReqNo: Long?,
+        @RequestParam(required = false) endTstReqNo: Long?,
+    ): Map<String, Long> = mapOf("count" to barcodeUseCase.getDailyBarcodeCount(tstReqDt, startTstReqNo, endTstReqNo))
 
     @PostMapping("/daily")
     @Operation(summary = "generateDailyBarcodes", description = "일자별 바코드 ZPL 일괄 생성 (base64)")

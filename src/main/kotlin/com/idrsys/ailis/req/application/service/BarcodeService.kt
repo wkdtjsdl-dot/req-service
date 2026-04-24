@@ -46,13 +46,15 @@ class BarcodeService(
     }
 
     override suspend fun generateDailyBarcodes(request: DailyBarcodeRequest): BarcodeResponse {
-        val items = spcmCustomRepository.findBarcodeItemsByDate(LocalDate.parse(request.tstReqDt), request.startTstReqNo, request.endTstReqNo)
+        val items = spcmCustomRepository.findBarcodeItemsByDate(LocalDate.parse(request.tstReqDt), request.startTstReqNo, request.endTstReqNo, request.offset, request.limit)
         val zplAll = items.joinToString("") { item ->
             buildZplLabel(item, 1, request.xOffset, request.yOffset)
         }
         val payload = Base64.getEncoder().encodeToString(zplAll.toByteArray(Charsets.UTF_8))
         return BarcodeResponse(payload)
     }
+
+    private data class GfData(val hex: String, val rowBytes: Int, val rows: Int, val cropTop: Int)
 
     private fun buildZplLabel(item: BarcodeItemInfo, copies: Int, xOffset: Int, yOffset: Int): String {
         val dayIdx = ChronoUnit.DAYS.between(LocalDate.of(item.tstReqDt.year, 1, 1), item.tstReqDt)
@@ -63,9 +65,11 @@ class BarcodeService(
                 "-${tstReqNoStr.dropLast(4)}-${tstReqNoStr.takeLast(4)}"
         val chartNo = item.hospChartNo ?: ""
         val spcmNm = item.spcmNm ?: ""
-        val gfHex = buildKoreanGfHex(item.patNm ?: "")
+        val gfData = buildKoreanGfData(item.patNm ?: "")
+        val totalBytes = gfData.rowBytes * gfData.rows
 
         return buildString {
+            append("~DGR:PAT.GRF,$totalBytes,${gfData.rowBytes},${gfData.hex}\n")
             appendLine("^XA")
             appendLine("^JUS")
             appendLine("^PW700")
@@ -76,10 +80,10 @@ class BarcodeService(
             appendLine("^BY2,2,60")
 
             appendLine("^LH${xOffset},${yOffset}")
-            appendLabelFields(this, barcodeValue, chartNo, dateLine, gfHex, spcmNm)
+            appendLabelFields(this, barcodeValue, chartNo, dateLine, gfData, spcmNm)
 
             appendLine("^LH${340 + xOffset},${yOffset}")
-            appendLabelFields(this, barcodeValue, chartNo, dateLine, gfHex, spcmNm)
+            appendLabelFields(this, barcodeValue, chartNo, dateLine, gfData, spcmNm)
 
             appendLine("^PQ$copies")
             appendLine("^XZ")
@@ -91,11 +95,9 @@ class BarcodeService(
         barcodeValue: String,
         chartNo: String,
         dateLine: String,
-        gfHex: String,
+        gfData: GfData,
         spcmNm: String
     ) {
-        val rowBytes = 20
-        val totalBytes = rowBytes * 40
         sb.apply {
             appendLine("^FO15,20")
             appendLine("^BCN,,N,N,N")
@@ -109,9 +111,8 @@ class BarcodeService(
             appendLine("^FO15,135")
             appendLine("^A0N,30,25")
             appendLine("^FD$dateLine^FS")
-            appendLine("^FO15,160")
-            append("^GFA,$totalBytes,$totalBytes,$rowBytes,$gfHex")
-            appendLine("^FS")
+            appendLine("^FO15,${160 + gfData.cropTop}")
+            appendLine("^XGR:PAT.GRF,1,1^FS")
             if (spcmNm.isNotBlank()) {
                 appendLine("^FO200,170")
                 appendLine("^A0N,25,21")
@@ -120,7 +121,7 @@ class BarcodeService(
         }
     }
 
-    private fun buildKoreanGfHex(text: String): String {
+    private fun buildKoreanGfData(text: String): GfData {
         val width = 160
         val height = 40
         val img = BufferedImage(width, height, BufferedImage.TYPE_BYTE_BINARY)
@@ -133,60 +134,43 @@ class BarcodeService(
         g.drawString(text, 2, 32)
         g.dispose()
 
-        val rowBytes = (width + 7) / 8  // 20
+        val rowBytes = (width + 7) / 8
         val raster = img.raster
 
-        // 각 row를 raw hex로 생성
-        val rows = Array(height) { y ->
-            buildString {
-                for (b in 0 until rowBytes) {
-                    var byte = 0
-                    for (bit in 0 until 8) {
-                        val x = b * 8 + bit
-                        if (x < width && raster.getSample(x, y, 0) == 0)
-                            byte = byte or (0x80 ushr bit)
-                    }
-                    append(byte.toString(16).padStart(2, '0').uppercase())
+        var firstRow = height
+        var lastRow = -1
+        var maxColByte = 0
+        for (y in 0 until height) {
+            for (b in 0 until rowBytes) {
+                var v = 0
+                for (bit in 0 until 8) {
+                    val x = b * 8 + bit
+                    if (x < width && raster.getSample(x, y, 0) == 0)
+                        v = v or (0x80 ushr bit)
+                }
+                if (v != 0) {
+                    if (y < firstRow) firstRow = y
+                    if (y > lastRow) lastRow = y
+                    if (b + 1 > maxColByte) maxColByte = b + 1
                 }
             }
         }
 
-        // ZPL 압축: RLE + ':' (이전 row 반복)
-        val sb = StringBuilder()
-        var prevRow = ""
-        for (row in rows) {
-            if (row == prevRow) {
-                sb.append(':')
-            } else {
-                sb.append(zplRleEncodeRow(row))
-                prevRow = row
-            }
-        }
-        return sb.toString()
-    }
+        if (lastRow < 0) return GfData("00".repeat(rowBytes), rowBytes, 1, 0)
 
-    private fun zplRleEncodeRow(row: String): String {
-        if (row.isEmpty()) return row
+        val cropRowBytes = maxColByte
         val sb = StringBuilder()
-        var i = 0
-        while (i < row.length) {
-            val c = row[i]
-            var count = 1
-            while (i + count < row.length && row[i + count] == c) count++
-            if (count == 1) {
-                sb.append(c)
-            } else {
-                var remaining = count
-                while (remaining > 0) {
-                    val n = minOf(remaining, 40)
-                    val letter = if (n <= 20) 'G' + (n - 1) else 'g' + (n - 21)
-                    sb.append(letter.toChar())
-                    sb.append(c)
-                    remaining -= n
+        for (y in firstRow..lastRow) {
+            for (b in 0 until cropRowBytes) {
+                var v = 0
+                for (bit in 0 until 8) {
+                    val x = b * 8 + bit
+                    if (x < width && raster.getSample(x, y, 0) == 0)
+                        v = v or (0x80 ushr bit)
                 }
+                sb.append(v.toString(16).padStart(2, '0').uppercase())
             }
-            i += count
         }
-        return sb.toString()
+        return GfData(sb.toString(), cropRowBytes, lastRow - firstRow + 1, firstRow)
     }
 }

@@ -17,5 +17,7 @@ data class DailyBarcodeRequest(
     val startTstReqNo: Long? = null,
     val endTstReqNo: Long? = null,
     val xOffset: Int = 0,
-    val yOffset: Int = 0
+    val yOffset: Int = 0,
+    val offset: Int = 0,
+    val limit: Int = 100,
 )

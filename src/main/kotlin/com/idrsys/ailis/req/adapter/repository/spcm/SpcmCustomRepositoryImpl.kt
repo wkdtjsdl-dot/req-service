@@ -83,7 +83,7 @@ class SpcmCustomRepositoryImpl(
             .one().awaitSingle()
     }
 
-    override suspend fun findBarcodeItemsByDate(tstReqDt: LocalDate, startTstReqNo: Long?, endTstReqNo: Long?): List<BarcodeItemInfo> {
+    override suspend fun findBarcodeItemsByDate(tstReqDt: LocalDate, startTstReqNo: Long?, endTstReqNo: Long?, offset: Int, limit: Int): List<BarcodeItemInfo> {
         var condition = RBS_SPCM.TST_REQ_DT.eq(tstReqDt)
         if (startTstReqNo != null) condition = condition.and(RBS_SPCM.TST_REQ_NO.ge(startTstReqNo))
         if (endTstReqNo != null) condition = condition.and(RBS_SPCM.TST_REQ_NO.le(endTstReqNo))
@@ -91,6 +91,8 @@ class SpcmCustomRepositoryImpl(
         val query = barcodeItemSelect()
             .where(condition)
             .orderBy(RBS_SPCM.TST_REQ_DT.asc(), RBS_SPCM.TST_REQ_NO.asc(), RBS_SPCM.SPCM_NO.asc())
+            .limit(limit)
+            .offset(offset)
 
         var sql = databaseClient.sql(query.sql)
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }

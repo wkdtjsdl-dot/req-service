@@ -133,19 +133,59 @@ class BarcodeService(
         g.drawString(text, 2, 32)
         g.dispose()
 
-        val rowBytes = (width + 7) / 8
+        val rowBytes = (width + 7) / 8  // 20
         val raster = img.raster
-        val sb = StringBuilder()
-        for (y in 0 until height) {
-            for (b in 0 until rowBytes) {
-                var byte = 0
-                for (bit in 0 until 8) {
-                    val x = b * 8 + bit
-                    if (x < width && raster.getSample(x, y, 0) == 0)
-                        byte = byte or (0x80 ushr bit)
+
+        // 각 row를 raw hex로 생성
+        val rows = Array(height) { y ->
+            buildString {
+                for (b in 0 until rowBytes) {
+                    var byte = 0
+                    for (bit in 0 until 8) {
+                        val x = b * 8 + bit
+                        if (x < width && raster.getSample(x, y, 0) == 0)
+                            byte = byte or (0x80 ushr bit)
+                    }
+                    append(byte.toString(16).padStart(2, '0').uppercase())
                 }
-                sb.append(byte.toString(16).padStart(2, '0').uppercase())
             }
+        }
+
+        // ZPL 압축: RLE + ':' (이전 row 반복)
+        val sb = StringBuilder()
+        var prevRow = ""
+        for (row in rows) {
+            if (row == prevRow) {
+                sb.append(':')
+            } else {
+                sb.append(zplRleEncodeRow(row))
+                prevRow = row
+            }
+        }
+        return sb.toString()
+    }
+
+    private fun zplRleEncodeRow(row: String): String {
+        if (row.isEmpty()) return row
+        val sb = StringBuilder()
+        var i = 0
+        while (i < row.length) {
+            val c = row[i]
+            var count = 1
+            while (i + count < row.length && row[i + count] == c) count++
+            if (count == 1) {
+                sb.append(c)
+            } else {
+                var remaining = count
+                while (remaining > 0) {
+                    val n = minOf(remaining, 40)
+                    val letter = if (n <= 20) 'G' + (n - 1) else 'g' + (n - 21)
+                    sb.append(letter.toChar())
+                    sb.append(c)
+                    remaining -= n
+                }
+            }
+            i += count
         }
         return sb.toString()
     }

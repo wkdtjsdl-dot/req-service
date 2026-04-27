@@ -172,6 +172,7 @@ class ExternalRequestTempService(
             val saveCommand = TstRequestSaveCommand(
                 custCd = stgEntity.custCd,
                 directAcctCd = stgEntity.directAcctCd,
+                directAcctBar = stgEntity.custTstReqNo,
                 tstReqDt = stgEntity.tstReqDt,
                 tstReqNo = stgEntity.tstReqNo % 10000000,
                 tstReqPathCd = "RITP_API",

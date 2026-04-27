@@ -1161,6 +1161,7 @@ class TstItemCustomRepositoryImpl(
         val query = dslContext.update(RBS_TST_ITEM)
             .set(RBS_TST_ITEM.TST_REQ_STAT_CD, "RQST_C")  // 취소
             .set(RBS_TST_ITEM.LIMS_APPLY_CD, "LACD_DRAFT")  // LIMS 전송 대기
+            .set(RBS_TST_ITEM.LIMS_APPLY_DTIME, null as LocalDateTime?)  // LIMS 전송일시 초기화
             .set(RBS_TST_ITEM.DEMAND_CHARGE, demandCharge)
             .set(RBS_TST_ITEM.SUPVAL, supval)
             .set(RBS_TST_ITEM.ADDTAX, addtax)
@@ -1271,10 +1272,12 @@ class TstItemCustomRepositoryImpl(
             RBS_TST_ITEM.TST_REQ_DT,
             RBS_TST_ITEM.TST_REQ_NO,
             RBS_TST_ITEM.TST_CD,
+            RBS_TST_ITEM.TST_REQ_STAT_CD,
             RBS_TST_ITEM.LIMS_TAT_DT,
             BTS_ITEM.TST_NM,
             BBS_SPCM.SPCM_NM.`as`("spcm_nm"),
             RBS_PATIENT.CUST_CD,
+            RBS_PATIENT.DIRECT_ACCT_BAR,
             RBS_PATIENT.PAT_NM,
             RBS_PATIENT.PAT_GENDER_CD,
             RBS_PATIENT.PAT_BDAY,
@@ -1308,7 +1311,7 @@ class TstItemCustomRepositoryImpl(
             )
             .where(
                 RBS_TST_ITEM.LIMS_APPLY_CD.eq("LACD_DRAFT")
-                    .and(RBS_TST_ITEM.TST_REQ_STAT_CD.eq("RQST_S"))
+                    .and(RBS_TST_ITEM.TST_REQ_STAT_CD.`in`("RQST_S", "RQST_C"))
             )
             .orderBy(
                 RBS_TST_ITEM.TST_CD.asc(),
@@ -1334,10 +1337,12 @@ class TstItemCustomRepositoryImpl(
             RBS_TST_ITEM.TST_REQ_DT,
             RBS_TST_ITEM.TST_REQ_NO,
             RBS_TST_ITEM.TST_CD,
+            RBS_TST_ITEM.TST_REQ_STAT_CD,
             RBS_TST_ITEM.LIMS_TAT_DT,
             BTS_ITEM.TST_NM,
             BBS_SPCM.SPCM_NM.`as`("spcm_nm"),
             RBS_PATIENT.CUST_CD,
+            RBS_PATIENT.DIRECT_ACCT_BAR,
             RBS_PATIENT.PAT_NM,
             RBS_PATIENT.PAT_GENDER_CD,
             RBS_PATIENT.PAT_BDAY,

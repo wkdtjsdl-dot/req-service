@@ -137,10 +137,12 @@ data class LimsDraftItemInfo(
     val tstReqDt: LocalDate,
     val tstReqNo: Long,
     val tstCd: String,                  // = service
+    val tstReqStatCd: String?,          // 의뢰상태 (RQST_S: 접수, RQST_C: 취소) → cancel 필드 매핑
     val limsTatDt: LocalDate?,          // = date_due
     val tstNm: String?,                 // bts_item.tst_nm = service_name
     val spcmNm: String?,                // bbs_spcm.spcm_nm = sample_type
     val custCd: String,                 // = customer_code
+    val directAcctBar: String?,         // rbs_patient.direct_acct_bar (G010000 바코드용)
     val patNm: String?,                 // = patient_name
     val patGenderCd: String?,           // = sex (GD_M→M, GD_FM→F)
     val patBday: LocalDate?,            // = birth

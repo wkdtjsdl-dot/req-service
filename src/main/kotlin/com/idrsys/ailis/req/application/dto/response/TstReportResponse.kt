@@ -32,5 +32,6 @@ data class TstReportResponse(
 )
 
 data class TstItemStatusResponse(
-    val tstReqStatCd: String?
+    val tstReqStatCd: String?,
+    val closingCd: String? = null
 )

@@ -10,6 +10,7 @@ import com.idrsys.ailis.req.application.dto.request.btsItem.BtsItemSearchParam
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.BtsItemSimpleResponse
+import com.idrsys.ailis.req.application.dto.response.TstItemStatusResponse
 import com.idrsys.ailis.req.domain.model.TstItem
 import kotlinx.coroutines.flow.Flow
 import org.springframework.data.domain.Pageable
@@ -196,7 +197,7 @@ interface TstItemCustomRepository {
     ): Int
 
     // --- LIMS 상태 조회/변경 (Inner API) ---
-    suspend fun findTstItemStatusByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): String?
+    suspend fun findTstItemStatusByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): TstItemStatusResponse?
 
     suspend fun updateTstItemStatusByKey(
         tstReqDt: LocalDate,

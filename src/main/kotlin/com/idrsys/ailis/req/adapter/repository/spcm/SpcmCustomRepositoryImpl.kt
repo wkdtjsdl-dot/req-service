@@ -32,6 +32,8 @@ class SpcmCustomRepositoryImpl(
             BBS_SPCM.SPCM_NM,
             RBS_PATIENT.PAT_NM,
             RBS_PATIENT.HOSP_CHART_NO,
+            RBS_PATIENT.CUST_CD,
+            RBS_PATIENT.DIRECT_ACCT_BAR,
         )
         .from(RBS_SPCM)
         .join(RBS_PATIENT).on(
@@ -48,6 +50,8 @@ class SpcmCustomRepositoryImpl(
         spcmNm = row.get("spcm_nm", String::class.java),
         patNm = row.get("pat_nm", String::class.java),
         hospChartNo = row.get("hosp_chart_no", String::class.java),
+        custCd = row.get("cust_cd", String::class.java),
+        directAcctBar = row.get("direct_acct_bar", String::class.java),
     )
 
     override suspend fun findBarcodeItemsByPatientRequests(requests: List<Pair<LocalDate, Long>>): List<BarcodeItemInfo> {

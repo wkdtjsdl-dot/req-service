@@ -80,8 +80,8 @@ class TstItemInnerController(
         @PathVariable tstCd: String
     ): TstItemStatusResponse {
         val (tstReqDt, tstReqNo) = parseTstReqDtNo(tstReqDtNo)
-        val statusCd = tstItemUseCase.getTstItemStatus(tstReqDt, tstReqNo, tstCd)
-        return TstItemStatusResponse(tstReqStatCd = statusCd)
+        return tstItemUseCase.getTstItemStatus(tstReqDt, tstReqNo, tstCd)
+            ?: TstItemStatusResponse(tstReqStatCd = null, closingCd = null)
     }
 
     @Operation(summary = "검사항목 의뢰상태 변경 (Inner API for ex-gateway LIMS)")

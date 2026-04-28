@@ -21,6 +21,7 @@ import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.BtsItemSimpleResponse
+import com.idrsys.ailis.req.application.dto.response.TstItemStatusResponse
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.tstItem.TstItemCustomRepository
 import com.idrsys.ailis.req.domain.model.TstItem
@@ -1203,8 +1204,8 @@ class TstItemCustomRepositoryImpl(
 
     // --- LIMS 상태 조회/변경 (Inner API) ---
 
-    override suspend fun findTstItemStatusByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): String? {
-        val query = dslContext.select(RBS_TST_ITEM.TST_REQ_STAT_CD)
+    override suspend fun findTstItemStatusByKey(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): TstItemStatusResponse? {
+        val query = dslContext.select(RBS_TST_ITEM.TST_REQ_STAT_CD, RBS_TST_ITEM.CLOSING_CD)
             .from(RBS_TST_ITEM)
             .where(RBS_TST_ITEM.TST_REQ_DT.eq(tstReqDt))
             .and(RBS_TST_ITEM.TST_REQ_NO.eq(tstReqNo))
@@ -1214,7 +1215,12 @@ class TstItemCustomRepositoryImpl(
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
 
         return sql
-            .map { row, _ -> row.get("tst_req_stat_cd", String::class.java) }
+            .map { row, _ ->
+                TstItemStatusResponse(
+                    tstReqStatCd = row.get("tst_req_stat_cd", String::class.java),
+                    closingCd = row.get("closing_cd", String::class.java)
+                )
+            }
             .one()
             .awaitSingleOrNull()
     }

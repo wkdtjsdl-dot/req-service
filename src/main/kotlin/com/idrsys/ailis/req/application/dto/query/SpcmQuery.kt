@@ -11,6 +11,8 @@ data class BarcodeItemInfo(
     val spcmNm: String?,
     val patNm: String?,
     val hospChartNo: String?,
+    val custCd: String?,
+    val directAcctBar: String?,
 )
 
 data class SpcmInfo(

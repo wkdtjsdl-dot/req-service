@@ -16,6 +16,7 @@ import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.TestRequestExcelResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemResponse
+import com.idrsys.ailis.req.application.dto.response.TstItemStatusResponse
 import com.idrsys.ailis.req.application.required.external.BaseServicePort
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
@@ -507,7 +508,7 @@ class TstItemService(
     // --- LIMS 상태 조회/변경 (Inner API) ---
 
     @Transactional(readOnly = true)
-    override suspend fun getTstItemStatus(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): String? {
+    override suspend fun getTstItemStatus(tstReqDt: LocalDate, tstReqNo: Long, tstCd: String): TstItemStatusResponse? {
         return tstItemCustomRepository.findTstItemStatusByKey(tstReqDt, tstReqNo, tstCd)
     }
 

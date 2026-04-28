@@ -59,7 +59,12 @@ class BarcodeService(
     private fun buildZplLabel(item: BarcodeItemInfo, copies: Int, xOffset: Int, yOffset: Int): String {
         val dayIdx = ChronoUnit.DAYS.between(LocalDate.of(item.tstReqDt.year, 1, 1), item.tstReqDt)
         val dayIdxStr = dayIdx.toString().padStart(4, '0')
-        val barcodeValue = "$dayIdxStr${item.tstReqNo}"
+        val noPart = if (item.custCd == "G010000") {
+            item.directAcctBar?.takeLast(7) ?: item.tstReqNo.toString().padStart(7, '0')
+        } else {
+            item.tstReqNo.toString().padStart(7, '0')
+        }
+        val barcodeValue = "$dayIdxStr$noPart"
         val tstReqNoStr = item.tstReqNo.toString()
         val dateLine = "${item.tstReqDt.format(DateTimeFormatter.BASIC_ISO_DATE)}" +
                 "-${tstReqNoStr.dropLast(4)}-${tstReqNoStr.takeLast(4)}"

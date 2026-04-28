@@ -82,6 +82,18 @@ class RefItemCustomRepositoryImpl(
         return sql.fetch().rowsUpdated().awaitSingle().toInt()
     }
 
+    override suspend fun deleteByTstReqDtAndTstReqNoAndRefCds(tstReqDt: LocalDate, tstReqNo: Long, refCds: List<String>): Int {
+        val query = dslContext.deleteFrom(RBS_REF_ITEM)
+            .where(RBS_REF_ITEM.TST_REQ_DT.eq(tstReqDt))
+            .and(RBS_REF_ITEM.TST_REQ_NO.eq(tstReqNo))
+            .and(RBS_REF_ITEM.REF_CD.`in`(refCds))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
+
     override suspend fun findRefItemsByTstReqDtAndTstReqNoPairs(tstReqDtAndTstReqNoPairs: List<Pair<LocalDate, Long>>): List<RefItemInfo> {
         if (tstReqDtAndTstReqNoPairs.isEmpty()) {
             return emptyList()

@@ -1,6 +1,7 @@
 package com.idrsys.ailis.req.adapter.web
 
 import com.idrsys.ailis.req.application.dto.request.tstRequest.RefItemAddCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.RefItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSearchParam
 import com.idrsys.ailis.req.application.dto.response.RefItemResponse
@@ -84,5 +85,17 @@ class TstRequestController(
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ) {
         return requestUseCase.addRefItems(tstReqDt, tstReqNo, command, auth.adminId)
+    }
+
+    @DeleteMapping("/{tstReqDt}/{tstReqNo}/ref-items")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "deleteRefItems", description = "접수 검사의뢰 참조정보 삭제")
+    suspend fun deleteRefItems(
+        @PathVariable tstReqDt: LocalDate,
+        @PathVariable tstReqNo: Long,
+        @Valid @RequestBody command: RefItemDeleteCommand,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
+    ) {
+        return requestUseCase.deleteRefItems(tstReqDt, tstReqNo, command, auth.adminId)
     }
 }

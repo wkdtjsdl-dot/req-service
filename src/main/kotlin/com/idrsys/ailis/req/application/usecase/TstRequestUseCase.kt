@@ -1,6 +1,7 @@
 package com.idrsys.ailis.req.application.usecase
 
 import com.idrsys.ailis.req.application.dto.request.tstRequest.RefItemAddCommand
+import com.idrsys.ailis.req.application.dto.request.tstRequest.RefItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
 import com.idrsys.ailis.req.application.dto.response.RefItemResponse
@@ -32,5 +33,13 @@ interface TstRequestUseCase {
         tstReqNo: Long,
         command: RefItemAddCommand,
         creator: String
+    )
+
+    // 의뢰일자, 의뢰번호 : 참조항목 삭제
+    suspend fun deleteRefItems(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        command: RefItemDeleteCommand,
+        worker: String
     )
 }

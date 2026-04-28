@@ -101,4 +101,11 @@ data class RefItemAddCommand(
     val hstMemo: String? = null
 )
 
+data class RefItemDeleteCommand(
+    val refCds: List<String>,
+    @field:NotBlank
+    val hstCd: String,
+    val hstMemo: String? = null
+)
+
 

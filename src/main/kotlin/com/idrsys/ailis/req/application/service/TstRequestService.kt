@@ -3,14 +3,10 @@ package com.idrsys.ailis.req.application.service
 import com.idrsys.ailis.req.application.dto.query.PatientInfo
 import com.idrsys.ailis.req.application.dto.query.RefItemInfo
 import com.idrsys.ailis.req.application.dto.request.patient.PatientUpdateCommand
-import com.idrsys.ailis.req.application.dto.request.tstRequest.RefItemAddCommand
-import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
-import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSearchParam
+import com.idrsys.ailis.req.application.dto.request.tstRequest.*
 import com.idrsys.ailis.req.application.dto.response.RefItemResponse
 import com.idrsys.ailis.req.application.dto.response.TstRequestDetailResponse
 import com.idrsys.ailis.req.application.dto.response.TstRequestSaveResponse
-import com.idrsys.ailis.req.application.dto.response.inner.TstServiceRefItemsResponse
-import com.idrsys.ailis.req.application.dto.request.tstRequest.RefItemSaveCommand
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.external.TstServicePort
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
@@ -644,6 +640,31 @@ class TstRequestService(
         if (allRefItemHsts.isNotEmpty()) {
             refItemHstRepository.saveAll(allRefItemHsts)
         }
+    }
+
+    override suspend fun deleteRefItems(
+        tstReqDt: LocalDate,
+        tstReqNo: Long,
+        command: RefItemDeleteCommand,
+        worker: String
+    ) {
+        if (command.refCds.isEmpty()) return
+        val now = LocalDateTime.now()
+
+        patientCustomRepository.findPatientByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+            ?: throw UserDefinedException("NOT_FOUND", "Test request not found: $tstReqDt / $tstReqNo")
+
+        val itemsToDelete = refItemCustomRepository.findRefItemsByTstReqDtAndTstReqNo(tstReqDt, tstReqNo)
+            .filter { it.refCd in command.refCds }
+
+        if (itemsToDelete.isEmpty()) return
+
+        refItemCustomRepository.deleteByTstReqDtAndTstReqNoAndRefCds(tstReqDt, tstReqNo, command.refCds)
+
+        val hsts = itemsToDelete.map { refItemInfo ->
+            refItemHstMapper.toHstDomainFromInfo(refItemInfo, command.hstCd, command.hstMemo, worker, now)
+        }
+        refItemHstRepository.saveAll(hsts)
     }
 
     private suspend fun validateRefItems(refItems: List<RefItemSaveCommand>) {

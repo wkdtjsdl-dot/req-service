@@ -85,7 +85,7 @@ class TstItemService(
             ) ?: emptyList()).mapNotNull { it.directAcctCd }.distinct()
         }
 
-        // 2. sales custmst inner (custCdNm, deptCd) - 재위탁거래처/영업소 필터
+        // 2. sales custmst inner (custCdNm, deptCd) - 재수탁거래처/영업소 필터
         if (!searchParam.custCdNm.isNullOrBlank() || !searchParam.deptCd.isNullOrBlank()) {
             val custIdResponses = salesServiceClient.getCustList(
                 custCdNm = searchParam.custCdNm,
@@ -156,32 +156,24 @@ class TstItemService(
     private suspend fun enrichPatientsWithCustomerInfo(tstItems: List<TstItemListInfo>): List<TstItemListInfo> {
         if (tstItems.isEmpty()) return emptyList()
 
-        // 환자 테이블 directAcctCd,custCd unique list
         val allCustCds = (tstItems.map { it.directAcctCd } + tstItems.map { it.custCd }).distinct()
 
-        // 조회된 unique 값들의 nm 치환용으로 재호출
-        val custResponses = if (allCustCds.isNotEmpty()) {
-            salesServiceClient.getCustList(custCds = allCustCds) ?: emptyList()
-        } else {
-            emptyList()
-        }
+        // 청크로 분할하여 GET URL 길이 제한 회피
+        val custResponses = allCustCds
+            .chunked(200)
+            .flatMap { chunk -> salesServiceClient.getCustList(custCds = chunk) ?: emptyList() }
 
-        // sals-service cust_mst custCd-custNm 맵핑
         val custMap = custResponses.associate { it.custCd to it.custNm }
 
-        // sals-service cust_mst bzoffiCd list 추출
         val bzoffiCds = custResponses.mapNotNull { it.bzoffiCd }.distinct()
-
-        // base-service deptCd-deptNm 맵핑
         if (bzoffiCds.isNotEmpty()) {
             baseServiceClient.getDepartmentsByIds(bzoffiCds)
-                ?.associate { it.deptCd to it.deptNm }  // Map: bzoffiCd -> bzoffiNm (deptNm)
+                ?.associate { it.deptCd to it.deptNm }
                 ?: emptyMap()
         } else {
             emptyMap()
         }
 
-        // directAcctCd -> directAcctNm, custCd -> custNm 치환
         return tstItems.map { tstItem ->
             tstItem.copy(
                 directAcctNm = custMap[tstItem.directAcctCd],
@@ -212,7 +204,18 @@ class TstItemService(
                     reqDivCd = item.reqDivCd?.let { reqDivNameByCd[it] ?: it },
                     reqStatNm = item.reqStatCd?.let { reqStatNameByCd[it] ?: it },
                     patGenderCd = item.patGenderCd?.let { genderNameByCd[it] ?: it },
-                    genomeRegNo = computeGenomeRegNo(item.tstReqDt, item.tstReqNo)
+                    genomeRegNo = if (item.directAcctCd == "G010000") {
+                        val bar = item.directAcctBar?.takeIf { it.length == 15 }
+                        if (bar != null) {
+                            val datePart = bar.take(8)
+                            val numStr = bar.drop(8)
+                            "${datePart}-${numStr.take(3)}-${numStr.drop(3).padStart(4, '0')}"
+                        } else {
+                            computeGenomeRegNo(item.tstReqDt, item.tstReqNo)
+                        }
+                    } else {
+                        computeGenomeRegNo(item.tstReqDt, item.tstReqNo)
+                    }
                 )
             },
             pageable,
@@ -235,7 +238,7 @@ class TstItemService(
                 reqDivCd = reqDivNm,
                 reqDivCdSub = reqDivNm,
                 tstReqDt = item.tstReqDt,
-                tstReqNo = item.tstReqNo,
+                tstReqNo = item.tstReqNo.toString(),
                 directAcctCd = item.directAcctCd,
                 directAcctNm = item.directAcctNm,
                 patNm = item.patNm,
@@ -253,7 +256,18 @@ class TstItemService(
                 createDtime = item.createDtime,
                 insuCd = item.insuCd,
                 custNm = item.custNm,
-                genomeRegNo = computeGenomeRegNo(item.tstReqDt, item.tstReqNo),
+                genomeRegNo = if (item.directAcctCd == "G010000") {
+                    val bar = item.directAcctBar?.takeIf { it.length == 15 }
+                    if (bar != null) {
+                        val datePart = bar.take(8)
+                        val numStr = bar.drop(8)
+                        "${datePart}-${numStr.take(3)}-${numStr.drop(3).padStart(4, '0')}"
+                    } else {
+                        computeGenomeRegNo(item.tstReqDt, item.tstReqNo)
+                    }
+                } else {
+                    computeGenomeRegNo(item.tstReqDt, item.tstReqNo)
+                },
                 tstTatDt = item.tstTatDt,
                 agmtRegYn = if (item.agmtRegYn) "Y" else "N",
                 reqRegYn = if (item.reqRegYn) "Y" else "N",

@@ -174,6 +174,7 @@ class TstItemCustomRepositoryImpl(
             RBS_TST_ITEM.TST_REQ_NO,
             RBS_PATIENT.CUST_CD,
             RBS_PATIENT.DIRECT_ACCT_CD,
+            RBS_PATIENT.DIRECT_ACCT_BAR,
             RBS_PATIENT.PAT_NM,
             RBS_PATIENT.PAT_AGE,
             RBS_PATIENT.PAT_GENDER_CD,
@@ -330,7 +331,7 @@ class TstItemCustomRepositoryImpl(
             conds += RBS_TST_ITEM.TST_REQ_NO.le(endTstReqNo)
         }
 
-        // 4. 고객코드 (재위탁거래처)
+        // 4. 고객코드 (재수탁거래처)
         searchParam.custCd?.takeIf { it.isNotBlank() }?.let {
             conds += RBS_PATIENT.CUST_CD.eq(it)
         }
@@ -401,6 +402,27 @@ class TstItemCustomRepositoryImpl(
 
         searchParam.tstCd?.takeIf { it.isNotBlank() }?.let {
             conds += RBS_TST_ITEM.TST_CD.eq(it)
+        }
+
+        searchParam.genomeRegNo?.takeIf { it.isNotBlank() }?.let { raw ->
+            val stripped = raw.replace("-", "")
+            if (stripped.length == 15) {
+                val parsedDate = runCatching {
+                    LocalDate.parse(stripped.take(8), DateTimeFormatter.ofPattern("yyyyMMdd"))
+                }.getOrNull()
+                val parsedReqNo = stripped.drop(8).toLongOrNull()
+                if (parsedDate != null && parsedReqNo != null) {
+                    conds += RBS_PATIENT.DIRECT_ACCT_BAR.eq(stripped)
+                        .or(
+                            RBS_TST_ITEM.TST_REQ_DT.eq(parsedDate)
+                                .and(RBS_TST_ITEM.TST_REQ_NO.eq(parsedReqNo))
+                        )
+                } else {
+                    conds += DSL.falseCondition()
+                }
+            } else {
+                conds += DSL.falseCondition()
+            }
         }
 
         return conds

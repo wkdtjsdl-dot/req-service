@@ -20,6 +20,7 @@ internal fun Row.toTstItemListInfo(): TstItemListInfo {
         custCd = this.get("cust_cd", String::class.java)!!,
         custNm = null,  // Will be enriched later via sales-service
         directAcctCd = this.get("direct_acct_cd", String::class.java)!!,
+        directAcctBar = this.get("direct_acct_bar", String::class.java),
         directAcctNm = null,  // Will be enriched later via sales-service
         patNm = this.get("pat_nm", String::class.java)!!,
         patBday = this.get("pat_bday", LocalDate::class.java),

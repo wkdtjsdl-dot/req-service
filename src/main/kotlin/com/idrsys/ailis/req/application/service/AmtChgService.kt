@@ -597,7 +597,7 @@ class AmtChgService(
             ) ?: emptyList()).mapNotNull { it.directAcctCd }.distinct()
         }
 
-        // 재위탁거래처 자동완성 검색
+        // 재수탁거래처 자동완성 검색
         if (!searchParam.custCdNm.isNullOrBlank()) {
             val custResponses = salesServicePort.getCustList(
                 custCdNm = searchParam.custCdNm

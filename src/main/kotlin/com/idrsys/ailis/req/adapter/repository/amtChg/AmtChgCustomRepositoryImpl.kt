@@ -211,7 +211,7 @@ class AmtChgCustomRepositoryImpl(
             conds += RBS_PATIENT.DIRECT_ACCT_CD.`in`(searchParam.directCds)
         }
 
-        // 재위탁거래처코드
+        // 재수탁거래처코드
         searchParam.custCd?.takeIf { it.isNotBlank() }?.let {
             conds += RBS_PATIENT.CUST_CD.eq(it)
         }

@@ -67,6 +67,7 @@ data class TstItemListInfo(
     val custCd: String,                 // 고객코드 (rbs_patient.cust_cd)
     val custNm: String?,                // 고객명 (scs_cust_mst.cust_nm) inner
     val directAcctCd: String,           // 직접거래처 (rbs_patient.direct_acct_cd)
+    val directAcctBar: String? = null,  // 직접거래처 바코드 (rbs_patient.direct_acct_bar)
     val directAcctNm: String?,          // 직접거래처명 (scs_cust_mst.cust_nm) inner
     val patNm: String,                  // 수진자 (rbs_patient.pat_nm)
     val patBday: LocalDate?,            // 생년월일 (rbs_patient.pat_bday)

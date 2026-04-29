@@ -520,6 +520,10 @@ class TstItemCustomRepositoryImpl(
             .`when`(RBS_TST_ITEM.TST_REQ_DIV_CD.eq(DSL.inline("RQDV_PR")), DSL.inline("RQDV_PR"))
             .otherwise(DSL.inline("NON_PR"))
 
+        val demandTypeCase = DSL.case_()
+            .`when`(RBS_TST_ITEM.TST_REQ_DIV_CD.eq(DSL.inline("RQDV_PR")), DSL.inline("30"))
+            .otherwise(DSL.inline("10"))
+
         val query = dslContext.select(
             RBS_PATIENT.DIRECT_ACCT_CD.`as`("direct_acct_cd"),
             DSL.sum(RBS_TST_ITEM.STND_PRICE).`as`("stnd_price"),
@@ -528,6 +532,7 @@ class TstItemCustomRepositoryImpl(
             DSL.sum(RBS_TST_ITEM.DEMAND_CHARGE).`as`("demand_charge"),
             DSL.count().`as`("request_count"),
             tstReqDivCdCase.`as`("tst_req_div_cd"),
+            demandTypeCase.`as`("demand_type"),
             RBS_TST_ITEM.CRCY_CD.`as`("crcy_cd")
         )
             .from(RBS_TST_ITEM)
@@ -536,7 +541,7 @@ class TstItemCustomRepositoryImpl(
                     .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
             )
             .where(conditions)
-            .groupBy(RBS_PATIENT.DIRECT_ACCT_CD, tstReqDivCdCase, RBS_TST_ITEM.CRCY_CD)
+            .groupBy(RBS_PATIENT.DIRECT_ACCT_CD, tstReqDivCdCase, demandTypeCase, RBS_TST_ITEM.CRCY_CD)
             .orderBy(RBS_PATIENT.DIRECT_ACCT_CD.asc())
 
         var sql = databaseClient.sql(query.sql)

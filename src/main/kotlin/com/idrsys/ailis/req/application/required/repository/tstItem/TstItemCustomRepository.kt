@@ -4,6 +4,7 @@ import com.idrsys.ailis.req.application.dto.query.*
 import com.idrsys.ailis.req.application.dto.request.tstItem.LimsApplyBulkCommand
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
+import com.idrsys.ailis.req.application.dto.request.inner.ClosedDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.btsItem.BtsItemSearchParam
@@ -51,6 +52,17 @@ interface TstItemCustomRepository {
      */
     fun findUnbilledDemandSummary(
         searchParam: UnbilledDemandSearchParam
+    ): Flow<UnbilledDemandSummary>
+
+    /**
+     * Find closed demand summary grouped by customer (CLCD_Y items)
+     *
+     * Business Rules:
+     * - Only includes test items with closingCd = "CLCD_Y" (already closed)
+     * - Aggregates amounts per customer for re-aggregation by billing key
+     */
+    fun findClosedDemandSummary(
+        searchParam: ClosedDemandSearchParam
     ): Flow<UnbilledDemandSummary>
 
     // --- Billing Request (Inner API) ---
@@ -103,10 +115,10 @@ interface TstItemCustomRepository {
      * Business Rules:
      * - Only updates test items with closingCd = "CLCD_N" (unbilled)
      * - Sets closingCd = "CLCD_Y", closing_dtime, closing_supval, closing_addtax, etc.
-     * - Filters by directAcctCd (via RBS_PATIENT join) and date range
+     * - Filters by custCd list (via RBS_PATIENT.CUST_CD) and date range
      */
     suspend fun bulkUpdateClosingInfo(
-        directAcctCd: String,
+        custCds: List<String>,
         startDt: LocalDate,
         endDt: LocalDate,
         exrtId: Long?,
@@ -125,7 +137,7 @@ interface TstItemCustomRepository {
      * - Used to create tst_item_hst records after bulkUpdateClosingInfo
      */
     suspend fun findRecentlyClosedItems(
-        directAcctCd: String,
+        custCds: List<String>,
         startDt: LocalDate,
         endDt: LocalDate,
         closingUser: String,
@@ -138,10 +150,10 @@ interface TstItemCustomRepository {
      * Business Rules:
      * - Only releases test items with closingCd = "CLCD_Y" (billed)
      * - Sets closingCd = "CLCD_N", clears closing_dtime and closing fields
-     * - Filters by directAcctCd (via RBS_PATIENT join) and date range
+     * - Filters by custCd list (via RBS_PATIENT.CUST_CD) and date range
      */
     suspend fun bulkReleaseClosingInfo(
-        directAcctCd: String,
+        custCds: List<String>,
         startDt: LocalDate,
         endDt: LocalDate,
         updater: String,
@@ -157,7 +169,7 @@ interface TstItemCustomRepository {
      * - Used to create tst_item_hst records after bulkReleaseClosingInfo
      */
     suspend fun findRecentlyReleasedItems(
-        directAcctCd: String,
+        custCds: List<String>,
         startDt: LocalDate,
         endDt: LocalDate,
         updater: String,

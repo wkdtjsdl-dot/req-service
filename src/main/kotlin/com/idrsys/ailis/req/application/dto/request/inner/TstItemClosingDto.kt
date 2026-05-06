@@ -9,7 +9,7 @@ import java.time.LocalDate
  * Used to update test items with closing information when demand is created
  */
 data class TstItemClosingRequest(
-    val directAcctCd: String,           // 직접거래처코드 (= custCd)
+    val custCds: List<String>,          // 직접거래처코드 목록 (billingKey + 구성 병원 custCd)
     val startDt: LocalDate,             // 의뢰시작일
     val endDt: LocalDate,               // 의뢰종료일
     val exrtId: Long? = null,           // 환율ID (선택)
@@ -26,7 +26,6 @@ data class TstItemClosingRequest(
  */
 data class TstItemClosingResponse(
     val updatedCount: Int,
-    val directAcctCd: String
 )
 
 /**
@@ -35,7 +34,7 @@ data class TstItemClosingResponse(
  * Used to release test items from closing when demand is cancelled
  */
 data class TstItemClosingReleaseRequest(
-    val directAcctCd: String,           // 직접거래처코드 (= custCd)
+    val custCds: List<String>,          // 직접거래처코드 목록 (billingKey + 구성 병원 custCd)
     val startDt: LocalDate,             // 의뢰시작일
     val endDt: LocalDate,               // 의뢰종료일
     val tstReqDivCd: String? = null,    // "RQDV_PR" or "NON_PR" 그룹 필터
@@ -49,5 +48,4 @@ data class TstItemClosingReleaseRequest(
  */
 data class TstItemClosingReleaseResponse(
     val releasedCount: Int,
-    val directAcctCd: String
 )

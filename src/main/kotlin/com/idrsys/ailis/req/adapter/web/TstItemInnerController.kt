@@ -6,6 +6,7 @@ import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingReleaseR
 import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingReleaseResponse
 import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingRequest
 import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingResponse
+import com.idrsys.ailis.req.application.dto.request.inner.ClosedDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.query.LimsDraftItemInfo
@@ -40,11 +41,19 @@ class TstItemInnerController(
 ) {
 
     @Operation(summary = "미청구 수요 집계 조회 (Inner API for sales-service)")
-    @GetMapping("/unbilled-demands")
+    @PostMapping("/unbilled-demands")
     suspend fun getUnbilledDemandSummary(
-        @ParameterObject searchParam: UnbilledDemandSearchParam
+        @RequestBody searchParam: UnbilledDemandSearchParam
     ): Flow<UnbilledDemandSummary> {
         return tstItemUseCase.getUnbilledDemandSummary(searchParam)
+    }
+
+    @Operation(summary = "마감완료 수요 집계 조회 (Inner API for sales-service 재마감)")
+    @PostMapping("/closed-demands")
+    suspend fun getClosedDemandSummary(
+        @RequestBody searchParam: ClosedDemandSearchParam
+    ): Flow<UnbilledDemandSummary> {
+        return tstItemUseCase.getClosedDemandSummary(searchParam)
     }
 
     @Operation(summary = "청구 대상 의뢰내역 조회 (Inner API for sales-service)")

@@ -7,6 +7,7 @@ import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingRequest
 import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingReleaseRequest
 import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingReleaseResponse
 import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingResponse
+import com.idrsys.ailis.req.application.dto.request.inner.ClosedDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.query.LimsDraftItemInfo
@@ -339,6 +340,12 @@ class TstItemService(
         return tstItemCustomRepository.findUnbilledDemandSummary(searchParam)
     }
 
+    override fun getClosedDemandSummary(
+        searchParam: ClosedDemandSearchParam
+    ): Flow<UnbilledDemandSummary> {
+        return tstItemCustomRepository.findClosedDemandSummary(searchParam)
+    }
+
     // --- Billing Request (Inner API) ---
     override fun getBillingRequests(
         searchParam: BillingRequestSearchParam
@@ -355,7 +362,7 @@ class TstItemService(
         val operationStart = LocalDateTime.now()
 
         val updatedCount = tstItemCustomRepository.bulkUpdateClosingInfo(
-            directAcctCd = request.directAcctCd,
+            custCds = request.custCds,
             startDt = request.startDt,
             endDt = request.endDt,
             exrtId = request.exrtId,
@@ -369,7 +376,7 @@ class TstItemService(
         if (updatedCount > 0) {
             val now = LocalDateTime.now()
             val updatedItems = tstItemCustomRepository.findRecentlyClosedItems(
-                directAcctCd = request.directAcctCd,
+                custCds = request.custCds,
                 startDt = request.startDt,
                 endDt = request.endDt,
                 closingUser = closingUser,
@@ -424,7 +431,6 @@ class TstItemService(
 
         return TstItemClosingResponse(
             updatedCount = updatedCount,
-            directAcctCd = request.directAcctCd
         )
     }
 
@@ -435,7 +441,7 @@ class TstItemService(
     ): TstItemClosingReleaseResponse {
         val operationStart = LocalDateTime.now()
         val releasedCount = tstItemCustomRepository.bulkReleaseClosingInfo(
-            directAcctCd = request.directAcctCd,
+            custCds = request.custCds,
             startDt = request.startDt,
             endDt = request.endDt,
             updater = updater,
@@ -446,7 +452,7 @@ class TstItemService(
         if (releasedCount > 0) {
             val now = LocalDateTime.now()
             val releasedItems = tstItemCustomRepository.findRecentlyReleasedItems(
-                directAcctCd = request.directAcctCd,
+                custCds = request.custCds,
                 startDt = request.startDt,
                 endDt = request.endDt,
                 updater = updater,
@@ -501,7 +507,6 @@ class TstItemService(
 
         return TstItemClosingReleaseResponse(
             releasedCount = releasedCount,
-            directAcctCd = request.directAcctCd
         )
     }
 

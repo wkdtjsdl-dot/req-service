@@ -11,16 +11,27 @@ import java.time.LocalDate
 data class UnbilledDemandSearchParam(
     val startDt: LocalDate,
     val endDt: LocalDate,
-    val directAcctCds: List<String>? = null
+    val custCds: List<String>? = null,
+)
+
+/**
+ * Closed demand search parameters (Inner API)
+ *
+ * Used by sales-service to re-aggregate already-closed (CLCD_Y) test items by custCd
+ */
+data class ClosedDemandSearchParam(
+    val startDt: LocalDate,
+    val endDt: LocalDate,
+    val custCds: List<String>? = null,
 )
 
 /**
  * Unbilled demand summary (Inner API)
  *
- * Aggregated unbilled test item data grouped by customer
+ * Aggregated unbilled test item data grouped by cust_cd
  */
 data class UnbilledDemandSummary(
-    val directAcctCd: String,        // Direct Acct code
+    val custCd: String,              // Customer code
     val demandType: String,          // 청구구분 (10: 일반, 30: 선수금)
     val stndPrice: BigDecimal,       // Sum of standard prices
     val supval: BigDecimal,          // Sum of supply values

@@ -106,6 +106,18 @@ To avoid subtle mistakes and ensure strict adherence to project-specific impleme
     *   Directly use the imported singleton (e.g., `RBS_PATIENT.FIELD_NAME`) instead of referencing it via the `Tables` class (e.g., `Tables.RBS_PATIENT.FIELD_NAME`) or assigning `Tables.RBS_PATIENT` to a local variable.
     *   This ensures consistent query rendering, particularly for `LIMIT` and `OFFSET` clauses, preventing `IndexOutOfBoundsException` issues due to parameter binding mismatches.
 
+*   **jOOQ IN Clause with List — Always Use `DSL.inline()`:**
+    *   When building an `IN` condition with a `List`, **always** wrap each element with `DSL.inline()`.
+    *   The `query.bindValues.forEachIndexed` R2DBC binding pattern cannot expand a list into multiple bind parameters — it binds the entire list as a single value, producing `IN (:1)` which PostgreSQL rejects with `BadSqlGrammarException`.
+    *   This applies to all `IN` usages: `WHERE` conditions, `CASE WHEN` expressions, etc.
+    ```kotlin
+    // ❌ BadSqlGrammarException — list bound as single parameter
+    RBS_PATIENT.CUST_CD.`in`(custCds)
+
+    // ✅ correct — values inlined directly in SQL
+    RBS_PATIENT.CUST_CD.`in`(custCds.map { DSL.inline(it) })
+    ```
+
 *   **Nullable Column in Row Mapper — `!!` Operator Rule:**
     *   **Never use `!!` on a column that can be `NULL` in the database**, even if the domain model originally declared it non-nullable.
     *   Always cross-check the DB schema (or the domain model's nullability) before adding `!!` to a `Row.get(...)` call.

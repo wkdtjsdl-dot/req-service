@@ -7,7 +7,7 @@ import java.math.BigDecimal
  * Mapper for converting R2DBC Row to UnbilledDemandSummary
  */
 internal fun Map<String, Any>.toUnbilledDemandSummary(): UnbilledDemandSummary = UnbilledDemandSummary(
-    directAcctCd = this["direct_acct_cd"] as String,
+    custCd = this["cust_cd"] as String,
     demandType = this["demand_type"] as? String ?: "10",
     stndPrice = (this["stnd_price"] as Number).let { BigDecimal(it.toString()) },
     supval = (this["supval"] as Number).let { BigDecimal(it.toString()) },

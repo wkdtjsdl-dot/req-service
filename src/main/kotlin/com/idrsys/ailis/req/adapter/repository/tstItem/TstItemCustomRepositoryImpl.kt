@@ -16,6 +16,7 @@ import com.idrsys.ailis.req.application.dto.query.StandardChargeInfo
 import com.idrsys.ailis.req.application.dto.request.btsItem.BtsItemSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestDetail
 import com.idrsys.ailis.req.application.dto.request.inner.BillingRequestSearchParam
+import com.idrsys.ailis.req.application.dto.request.inner.ClosedDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
@@ -525,7 +526,7 @@ class TstItemCustomRepositoryImpl(
             .otherwise(DSL.inline("10"))
 
         val query = dslContext.select(
-            RBS_PATIENT.DIRECT_ACCT_CD.`as`("direct_acct_cd"),
+            RBS_PATIENT.CUST_CD.`as`("cust_cd"),
             DSL.sum(RBS_TST_ITEM.STND_PRICE).`as`("stnd_price"),
             DSL.sum(RBS_TST_ITEM.SUPVAL).`as`("supval"),
             DSL.sum(RBS_TST_ITEM.ADDTAX).`as`("addtax"),
@@ -541,8 +542,51 @@ class TstItemCustomRepositoryImpl(
                     .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
             )
             .where(conditions)
-            .groupBy(RBS_PATIENT.DIRECT_ACCT_CD, tstReqDivCdCase, demandTypeCase, RBS_TST_ITEM.CRCY_CD)
-            .orderBy(RBS_PATIENT.DIRECT_ACCT_CD.asc())
+            .groupBy(RBS_PATIENT.CUST_CD, tstReqDivCdCase, demandTypeCase, RBS_TST_ITEM.CRCY_CD)
+            .orderBy(RBS_PATIENT.CUST_CD.asc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .fetch()
+            .all()
+            .map { row -> row.toUnbilledDemandSummary() }
+            .asFlow()
+    }
+
+    override fun findClosedDemandSummary(
+        searchParam: ClosedDemandSearchParam
+    ): Flow<UnbilledDemandSummary> {
+        val conditions = buildClosedDemandConditions(searchParam)
+
+        val tstReqDivCdCase = DSL.case_()
+            .`when`(RBS_TST_ITEM.TST_REQ_DIV_CD.eq(DSL.inline("RQDV_PR")), DSL.inline("RQDV_PR"))
+            .otherwise(DSL.inline("NON_PR"))
+
+        val demandTypeCase = DSL.case_()
+            .`when`(RBS_TST_ITEM.TST_REQ_DIV_CD.eq(DSL.inline("RQDV_PR")), DSL.inline("30"))
+            .otherwise(DSL.inline("10"))
+
+        val query = dslContext.select(
+            RBS_PATIENT.CUST_CD.`as`("cust_cd"),
+            DSL.sum(RBS_TST_ITEM.STND_PRICE).`as`("stnd_price"),
+            DSL.sum(RBS_TST_ITEM.SUPVAL).`as`("supval"),
+            DSL.sum(RBS_TST_ITEM.ADDTAX).`as`("addtax"),
+            DSL.sum(RBS_TST_ITEM.DEMAND_CHARGE).`as`("demand_charge"),
+            DSL.count().`as`("request_count"),
+            tstReqDivCdCase.`as`("tst_req_div_cd"),
+            demandTypeCase.`as`("demand_type"),
+            RBS_TST_ITEM.CRCY_CD.`as`("crcy_cd")
+        )
+            .from(RBS_TST_ITEM)
+            .join(RBS_PATIENT).on(
+                RBS_TST_ITEM.TST_REQ_DT.eq(RBS_PATIENT.TST_REQ_DT)
+                    .and(RBS_TST_ITEM.TST_REQ_NO.eq(RBS_PATIENT.TST_REQ_NO))
+            )
+            .where(conditions)
+            .groupBy(RBS_PATIENT.CUST_CD, tstReqDivCdCase, demandTypeCase, RBS_TST_ITEM.CRCY_CD)
+            .orderBy(RBS_PATIENT.CUST_CD.asc())
 
         var sql = databaseClient.sql(query.sql)
         query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
@@ -566,8 +610,27 @@ class TstItemCustomRepositoryImpl(
         conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.startDt, searchParam.endDt))
 
         // Customer code filter (optional)
-        searchParam.directAcctCds?.takeIf { it.isNotEmpty() }?.let {
-            conditions.add(RBS_PATIENT.DIRECT_ACCT_CD.`in`(it))
+        searchParam.custCds?.takeIf { it.isNotEmpty() }?.let {
+            conditions.add(RBS_PATIENT.CUST_CD.`in`(it.map { v -> DSL.inline(v) }))
+        }
+
+        return conditions
+    }
+
+    private fun buildClosedDemandConditions(
+        searchParam: ClosedDemandSearchParam
+    ): List<Condition> {
+        val conditions = mutableListOf<Condition>()
+
+        // Closed condition: closingCd = "CLCD_Y"
+        conditions.add(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_Y"))
+
+        // Date range filter
+        conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.startDt, searchParam.endDt))
+
+        // Customer code filter (optional)
+        searchParam.custCds?.takeIf { it.isNotEmpty() }?.let {
+            conditions.add(RBS_PATIENT.CUST_CD.`in`(it.map { v -> DSL.inline(v) }))
         }
 
         return conditions
@@ -933,7 +996,7 @@ class TstItemCustomRepositoryImpl(
 
     // --- TstItem Closing (Inner API) ---
     override suspend fun bulkUpdateClosingInfo(
-        directAcctCd: String,
+        custCds: List<String>,
         startDt: LocalDate,
         endDt: LocalDate,
         exrtId: Long?,
@@ -943,12 +1006,14 @@ class TstItemCustomRepositoryImpl(
         tstReqDivCd: String?,
         crcyCd: String?,
     ): Int {
+        if (custCds.isEmpty()) return 0
+
         val now = LocalDateTime.now()
         val exchangeRate = stndExrt ?: BigDecimal.ONE
 
         // Subquery conditions 리스트로 먼저 모은 후 한 번에 쿼리 생성 (SelectConditionStep 재할당 방지)
         val subConditions = mutableListOf<org.jooq.Condition>()
-        subConditions.add(RBS_PATIENT.DIRECT_ACCT_CD.eq(directAcctCd))
+        subConditions.add(RBS_PATIENT.CUST_CD.`in`(custCds.map { DSL.inline(it) }))
         subConditions.add(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
         subConditions.add(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_N"))
         tstReqDivCd?.takeIf { it.isNotBlank() }?.let { divCd ->
@@ -1007,14 +1072,16 @@ class TstItemCustomRepositoryImpl(
     }
 
     override suspend fun findRecentlyClosedItems(
-        directAcctCd: String,
+        custCds: List<String>,
         startDt: LocalDate,
         endDt: LocalDate,
         closingUser: String,
         since: LocalDateTime
     ): List<TstItemInfo> {
+        if (custCds.isEmpty()) return emptyList()
+
         val conditions = listOf(
-            RBS_PATIENT.DIRECT_ACCT_CD.eq(directAcctCd),
+            RBS_PATIENT.CUST_CD.`in`(custCds.map { DSL.inline(it) }),
             RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt),
             RBS_TST_ITEM.CLOSING_CD.eq("CLCD_Y"),
             RBS_TST_ITEM.CLOSING_USER.eq(closingUser),
@@ -1046,18 +1113,20 @@ class TstItemCustomRepositoryImpl(
     }
 
     override suspend fun bulkReleaseClosingInfo(
-        directAcctCd: String,
+        custCds: List<String>,
         startDt: LocalDate,
         endDt: LocalDate,
         updater: String,
         tstReqDivCd: String?,
         crcyCd: String?,
     ): Int {
+        if (custCds.isEmpty()) return 0
+
         val now = LocalDateTime.now()
 
         // Subquery conditions 리스트로 먼저 모은 후 한 번에 쿼리 생성 (SelectConditionStep 재할당 방지)
         val subConditions = mutableListOf<org.jooq.Condition>()
-        subConditions.add(RBS_PATIENT.DIRECT_ACCT_CD.eq(directAcctCd))
+        subConditions.add(RBS_PATIENT.CUST_CD.`in`(custCds.map { DSL.inline(it) }))
         subConditions.add(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
         subConditions.add(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_Y"))
         tstReqDivCd?.takeIf { it.isNotBlank() }?.let { divCd ->
@@ -1107,14 +1176,16 @@ class TstItemCustomRepositoryImpl(
     }
 
     override suspend fun findRecentlyReleasedItems(
-        directAcctCd: String,
+        custCds: List<String>,
         startDt: LocalDate,
         endDt: LocalDate,
         updater: String,
         since: LocalDateTime
     ): List<TstItemInfo> {
+        if (custCds.isEmpty()) return emptyList()
+
         val conditions = listOf(
-            RBS_PATIENT.DIRECT_ACCT_CD.eq(directAcctCd),
+            RBS_PATIENT.CUST_CD.`in`(custCds.map { DSL.inline(it) }),
             RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt),
             RBS_TST_ITEM.CLOSING_CD.eq("CLCD_N"),
             RBS_TST_ITEM.UPDATER.eq(updater),

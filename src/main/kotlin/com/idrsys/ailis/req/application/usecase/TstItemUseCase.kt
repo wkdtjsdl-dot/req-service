@@ -6,6 +6,7 @@ import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingRequest
 import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingReleaseRequest
 import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingReleaseResponse
 import com.idrsys.ailis.req.application.dto.request.inner.TstItemClosingResponse
+import com.idrsys.ailis.req.application.dto.request.inner.ClosedDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSearchParam
 import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.query.LimsDraftItemInfo
@@ -46,6 +47,17 @@ interface TstItemUseCase {
      */
     fun getUnbilledDemandSummary(
         searchParam: UnbilledDemandSearchParam
+    ): Flow<UnbilledDemandSummary>
+
+    /**
+     * Get closed demand summary (Inner API for sales-service billing recalculation)
+     *
+     * Business Rules:
+     * - Only includes test items with closingCd = "CLCD_Y" (already closed)
+     * - Aggregates amounts per custCd for re-mapping by rprsAcctBillCombPublYn
+     */
+    fun getClosedDemandSummary(
+        searchParam: ClosedDemandSearchParam
     ): Flow<UnbilledDemandSummary>
 
     // --- Billing Request (Inner API) ---

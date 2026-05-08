@@ -392,18 +392,22 @@ class TstItemCustomRepositoryImpl(
         }
 
         // 12. 워크리스트 코드 (bbs_wrklist + bbs_wrklist_itm을 통해 필터)
-        searchParam.wrklstCd?.takeIf { it.isNotBlank() }?.let { wrklstCd ->
+        if (searchParam.wrklstCds.isNotEmpty()) {
             conds += RBS_TST_ITEM.TST_CD.`in`(
                 DSL.select(BBS_WRKLIST_ITM.TST_CD)
                     .from(BBS_WRKLIST)
                     .join(BBS_WRKLIST_ITM)
                         .on(BBS_WRKLIST.WRKLIST_CD.eq(BBS_WRKLIST_ITM.WRKLIST_CD))
-                    .where(BBS_WRKLIST.WRKLIST_CD.eq(wrklstCd))
+                    .where(BBS_WRKLIST.WRKLIST_CD.`in`(searchParam.wrklstCds.map { DSL.inline(it) }))
             )
         }
 
         searchParam.tstCd?.takeIf { it.isNotBlank() }?.let {
             conds += RBS_TST_ITEM.TST_CD.eq(it)
+        }
+
+        if (searchParam.tstCds.isNotEmpty()) {
+            conds += RBS_TST_ITEM.TST_CD.`in`(searchParam.tstCds.map { DSL.inline(it) })
         }
 
         searchParam.genomeRegNo?.takeIf { it.isNotBlank() }?.let { raw ->

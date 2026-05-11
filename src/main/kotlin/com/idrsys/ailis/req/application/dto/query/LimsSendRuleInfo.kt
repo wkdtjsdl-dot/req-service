@@ -8,5 +8,7 @@ data class LimsSendRuleInfo(
 
 data class LimsSendFieldInfo(
     val fieldCd: String,
-    val fieldNm: String
+    val fieldNm: String,
+    val sourceColumn: String?,
+    val requiredYn: Boolean
 )

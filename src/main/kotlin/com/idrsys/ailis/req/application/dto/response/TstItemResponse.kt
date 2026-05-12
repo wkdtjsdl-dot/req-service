@@ -48,3 +48,8 @@ data class TstItemListResponse(
     val awbNo: String? = null,          // 운송번호 (rbs_tst_item.awb_no)
     val awbComNm: String? = null,       // 운송사명 (FDCD 코드 치환값)
 )
+
+data class TstItemRetstResponse(
+    val processedCount: Int,
+    val skippedTstCds: List<String>
+)

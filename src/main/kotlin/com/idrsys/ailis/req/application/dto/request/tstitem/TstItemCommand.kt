@@ -45,3 +45,8 @@ data class TstItemDeleteCommand(
     @field:NotEmpty(message = "tstItems cannot be empty")
     val tstItems: List<TstItemDeleteInfo>
 )
+
+data class TstItemRetstCommand(
+    @field:NotEmpty(message = "tstItemIds cannot be empty")
+    val tstItemIds: List<String>
+)

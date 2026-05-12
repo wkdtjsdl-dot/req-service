@@ -12,10 +12,12 @@ import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.query.LimsDraftItemInfo
 import com.idrsys.ailis.req.application.dto.request.tstItem.LimsApplyBulkCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
+import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemRetstCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.TestRequestExcelResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemResponse
+import com.idrsys.ailis.req.application.dto.response.TstItemRetstResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemStatusResponse
 import kotlinx.coroutines.flow.Flow
 import org.springframework.data.domain.Page
@@ -123,4 +125,10 @@ interface TstItemUseCase {
      * LIMS 적용 코드 벌크 업데이트 (LACD_SEND / LACD_FAIL)
      */
     suspend fun bulkUpdateLimsApplyCd(command: LimsApplyBulkCommand, updater: String): Int
+
+    /**
+     * 재검 처리 (tst_req_stat_cd → RQST_R, retst_num + 1)
+     * - RQST_C(취소), CLCD_Y(청구마감) 항목은 skip → skippedTstCds 반환
+     */
+    suspend fun bulkUpdateRetstStatus(command: TstItemRetstCommand, worker: String): TstItemRetstResponse
 }

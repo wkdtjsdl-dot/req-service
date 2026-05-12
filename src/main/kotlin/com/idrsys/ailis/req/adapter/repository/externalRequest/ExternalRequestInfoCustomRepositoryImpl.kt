@@ -80,7 +80,7 @@ class ExternalRequestInfoCustomRepositoryImpl(
     override suspend fun findExternalRequestData(custCd: String, custTstCd: String, custTstReqNo: String): ExternalRequestInfo? {
         val query = dslContext.selectFrom(RUP_API_REQ_STG)
             .where(RUP_API_REQ_STG.CUST_TST_CD.eq(custTstCd)
-                .and(RUP_API_REQ_STG.CUST_CD.eq(custCd))
+                .and(RUP_API_REQ_STG.DIRECT_ACCT_CD.eq(custCd))
                 .and(RUP_API_REQ_STG.CUST_TST_REQ_NO.eq(custTstReqNo)))
 
         var sql = databaseClient.sql(query.sql)

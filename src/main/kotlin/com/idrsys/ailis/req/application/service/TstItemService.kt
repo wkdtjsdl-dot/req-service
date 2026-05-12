@@ -13,10 +13,12 @@ import com.idrsys.ailis.req.application.dto.request.inner.UnbilledDemandSummary
 import com.idrsys.ailis.req.application.dto.query.LimsDraftItemInfo
 import com.idrsys.ailis.req.application.dto.request.tstItem.LimsApplyBulkCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
+import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemRetstCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.TestRequestExcelResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemResponse
+import com.idrsys.ailis.req.application.dto.response.TstItemRetstResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemStatusResponse
 import com.idrsys.ailis.req.application.required.external.BaseServicePort
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
@@ -793,5 +795,77 @@ class TstItemService(
             updateDtime = refreshedItem.updateDtime
         )
         tstItemHstRepository.save(hst)
+    }
+
+    @Transactional
+    override suspend fun bulkUpdateRetstStatus(command: TstItemRetstCommand, worker: String): TstItemRetstResponse {
+        if (command.tstItemIds.isEmpty()) return TstItemRetstResponse(0, emptyList())
+
+        // 1. 대상 검사항목 조회
+        val items = tstItemCustomRepository.findTstItemsByIds(command.tstItemIds)
+
+        // 2. 재검 불가 항목 분리 (취소 또는 청구마감)
+        val skipped = items.filter { it.tstReqStatCd == "RQST_C" || it.closingCd == "CLCD_Y" }
+        val processable = items.filter { it.tstReqStatCd != "RQST_C" && it.closingCd != "CLCD_Y" }
+
+        if (processable.isEmpty()) {
+            return TstItemRetstResponse(0, skipped.map { it.tstCd })
+        }
+
+        // 3. 재검 상태 일괄 업데이트
+        tstItemCustomRepository.bulkUpdateRetstStatus(processable.map { it.tstItemId }, worker)
+
+        // 4. 이력 저장 (업데이트된 상태 반영 - DB 재조회 없이)
+        val now = LocalDateTime.now()
+        val hstList = processable.map { item ->
+            TstItemHst(
+                tstItemHstId = null,
+                hstCd = HstCd.MODIFY.code,
+                hstMemo = "재검 처리",
+                worker = worker,
+                workDtime = now,
+                limsApplyCd = item.limsApplyCd,
+                limsApplyDtime = item.limsApplyDtime,
+                tstReqDt = item.tstReqDt,
+                tstReqNo = item.tstReqNo,
+                tstCd = item.tstCd,
+                tstReqPathCd = item.tstReqPathCd,
+                tstReqDivCd = item.tstReqDivCd,
+                tstReqStatCd = "RQST_R",
+                spcmCd = item.spcmCd,
+                emerYn = item.emerYn,
+                retstNum = item.retstNum + 1,
+                tstStat1Cd = item.tstStat1Cd,
+                tstStat2Cd = item.tstStat2Cd,
+                tstRstTypeId = item.tstRstTypeId,
+                insurePrice = item.insurePrice,
+                stndPrice = item.stndPrice,
+                crcyCd = item.crcyCd,
+                demandCharge = item.demandCharge,
+                supval = item.supval,
+                addtax = item.addtax,
+                demandPriceUpdateYn = item.demandPriceUpdateYn,
+                demandPriceUpdateDtime = item.demandPriceUpdateDtime,
+                closingCd = item.closingCd,
+                closingDtime = item.closingDtime,
+                exrtId = item.exrtId,
+                closingDemandCharge = item.closingDemandCharge,
+                closingSupval = item.closingSupval,
+                closingAddtax = item.closingAddtax,
+                chargeChangeCd = item.chargeChangeCd,
+                closingMemo = item.closingMemo,
+                closingUser = item.closingUser,
+                creator = item.creator,
+                createDtime = item.createDtime,
+                updater = worker,
+                updateDtime = now,
+            )
+        }
+        tstItemHstRepository.saveAll(hstList)
+
+        return TstItemRetstResponse(
+            processedCount = processable.size,
+            skippedTstCds = skipped.map { it.tstCd },
+        )
     }
 }

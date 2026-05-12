@@ -1665,4 +1665,21 @@ class TstItemCustomRepositoryImpl(
             .asFlow()
             .toList()
     }
+
+    override suspend fun bulkUpdateRetstStatus(tstItemIds: List<String>, updater: String): Int {
+        if (tstItemIds.isEmpty()) return 0
+
+        val now = LocalDateTime.now()
+        val query = dslContext.update(RBS_TST_ITEM)
+            .set(RBS_TST_ITEM.TST_REQ_STAT_CD, "RQST_R")
+            .set(RBS_TST_ITEM.RETST_NUM, RBS_TST_ITEM.RETST_NUM.plus(1))
+            .set(RBS_TST_ITEM.UPDATER, updater)
+            .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+            .where(RBS_TST_ITEM.TST_ITEM_ID.`in`(tstItemIds))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
+    }
 }

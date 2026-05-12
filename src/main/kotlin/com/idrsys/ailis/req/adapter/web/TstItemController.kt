@@ -1,10 +1,12 @@
 package com.idrsys.ailis.req.adapter.web
 
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
+import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemRetstCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
 import com.idrsys.ailis.req.application.dto.response.TestRequestExcelResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemResponse
+import com.idrsys.ailis.req.application.dto.response.TstItemRetstResponse
 import com.idrsys.ailis.req.application.usecase.TstItemUseCase
 import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
 import com.idrsys.reactive.excel.ReactiveExcelWriter
@@ -23,6 +25,7 @@ import org.springframework.http.HttpHeaders
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -74,6 +77,15 @@ class TstItemController(
         @PathVariable tstReqNo: Long
     ): List<TstItemResponse> {
         return tstItemUseCase.getTstItemsByPatient(tstReqDt, tstReqNo)
+    }
+
+    @PatchMapping("/retst")
+    @Operation(summary = "bulkUpdateRetstStatus", description = "재검 처리 (tst_req_stat_cd → RQST_R, retst_num + 1) / RQST_C·CLCD_Y 항목 skip")
+    suspend fun bulkUpdateRetstStatus(
+        @Valid @RequestBody command: TstItemRetstCommand,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
+    ): TstItemRetstResponse {
+        return tstItemUseCase.bulkUpdateRetstStatus(command, auth.adminId)
     }
 
     @DeleteMapping("/{tstReqDt}/{tstReqNo}")

@@ -46,3 +46,8 @@ data class TstItemListResponse(
     val limsRcvDtime: LocalDateTime?,   // 검사종료일 (tbs_tst_report.lims_rcv_dtime)
     val limsTatDt: LocalDate?,          // 지놈예정일 (rbs_tst_item.lims_tat_dt)
 )
+
+data class TstItemRetstResponse(
+    val processedCount: Int,
+    val skippedTstCds: List<String>
+)

@@ -253,4 +253,10 @@ interface TstItemCustomRepository {
     suspend fun findWithPatientByTstCdAndTstReqNo(custCd: String, tstCd: String, tstReqDt: LocalDate, tstReqNo: Long): TstItemWithPatientInfo?
     suspend fun findWithPatientByCustCdAndTstCdAndTstReqNo(custCd: String, tstCd: String, tstReqDt: LocalDate, tstReqNo: Long): TstItemListInfo?
     suspend fun findWithPatientByApiSearchParam(searchParam: ApiRequestSearchParam): List<TstItemWithPatientInfo>
+
+    /**
+     * 재검 처리: tst_req_stat_cd = 'RQST_R', retst_num + 1
+     * - RQST_C(취소), CLCD_Y(청구마감) 항목은 호출 전 분리 후 전달
+     */
+    suspend fun bulkUpdateRetstStatus(tstItemIds: List<String>, updater: String): Int
 }

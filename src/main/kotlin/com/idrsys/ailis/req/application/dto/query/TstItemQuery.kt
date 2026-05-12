@@ -99,6 +99,9 @@ data class TstItemListInfo(
     val reqRegYn: Boolean = false,      // 의뢰서 (rbs_patient.req_reg_yn)
     val limsRcvDtime: LocalDateTime? = null, // 검사종료일 (tbs_tst_report.lims_rcv_dtime)
     val limsTatDt: LocalDate? = null,   // 지놈예정일 (rbs_tst_item.lims_tat_dt)
+    val awbNo: String? = null,          // 운송번호 (rbs_tst_item.awb_no)
+    val awbCom: String? = null,         // 운송사 코드 (rbs_tst_item.awb_com)
+    val awbComNm: String? = null,       // 운송사명 (service layer에서 FDCD 코드로 치환)
 )
 
 /**

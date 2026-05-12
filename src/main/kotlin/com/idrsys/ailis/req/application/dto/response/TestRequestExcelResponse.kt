@@ -59,4 +59,8 @@ data class TestRequestExcelResponse(
     val reqRegYn: String?,
     @ExcelColumn("검사종료일")
     val limsRcvDtime: LocalDateTime?,
+    @ExcelColumn("운송사")
+    val awbComNm: String?,
+    @ExcelColumn("운송번호")
+    val awbNo: String?,
 )

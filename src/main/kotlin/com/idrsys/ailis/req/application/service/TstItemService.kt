@@ -154,6 +154,11 @@ class TstItemService(
         return systemCodes["GD"]?.associate { it.cd to it.cdNm } ?: emptyMap()
     }
 
+    private suspend fun fetchAwbComNameByCd(): Map<String, String> {
+        val systemCodes = baseServiceClient.getChildrenSystemCodes(listOf("FDCD")) ?: emptyMap()
+        return systemCodes["FDCD"]?.associate { it.cd to it.cdNm } ?: emptyMap()
+    }
+
     // 환자 목록에 고객/영업소 정보 치환
     private suspend fun enrichPatientsWithCustomerInfo(tstItems: List<TstItemListInfo>): List<TstItemListInfo> {
         if (tstItems.isEmpty()) return emptyList()
@@ -198,6 +203,7 @@ class TstItemService(
         val reqStatNameByCd = fetchReqStatNameByCd()
         val reqDivNameByCd = fetchReqDivNameByCd()
         val genderNameByCd = fetchGenderNameByCd()
+        val awbComNameByCd = fetchAwbComNameByCd()
 
         // PageImpl 생성 후 반환
         return PageImpl(
@@ -206,6 +212,7 @@ class TstItemService(
                     reqDivCd = item.reqDivCd?.let { reqDivNameByCd[it] ?: it },
                     reqStatNm = item.reqStatCd?.let { reqStatNameByCd[it] ?: it },
                     patGenderCd = item.patGenderCd?.let { genderNameByCd[it] ?: it },
+                    awbComNm = item.awbCom?.let { awbComNameByCd[it] ?: it },
                     genomeRegNo = if (item.directAcctCd == "G010000") {
                         val bar = item.directAcctBar?.takeIf { it.length == 15 }
                         if (bar != null) {
@@ -233,6 +240,7 @@ class TstItemService(
         val reqStatNameByCd = fetchReqStatNameByCd()
         val reqDivNameByCd = fetchReqDivNameByCd()
         val genderNameByCd = fetchGenderNameByCd()
+        val awbComNameByCd = fetchAwbComNameByCd()
 
         return enrichedTstItems.map { item ->
             val reqDivNm = item.reqDivCd?.let { reqDivNameByCd[it] ?: it }
@@ -275,6 +283,8 @@ class TstItemService(
                 reqRegYn = if (item.reqRegYn) "Y" else "N",
                 limsRcvDtime = item.limsRcvDtime,
                 limsTatDt = item.limsTatDt,
+                awbComNm = item.awbCom?.let { awbComNameByCd[it] ?: it },
+                awbNo = item.awbNo,
             )
         }
     }

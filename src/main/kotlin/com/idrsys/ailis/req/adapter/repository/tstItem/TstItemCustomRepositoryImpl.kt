@@ -204,7 +204,9 @@ class TstItemCustomRepositoryImpl(
             RBS_AMT_CHG.LAST_APPR_STAT_CD.`as`("appr_stat_cd"),
             RBS_TST_ITEM.CREATOR,
             RBS_TST_ITEM.CREATE_DTIME,
-            TBS_TST_REPORT.LIMS_RCV_DTIME
+            TBS_TST_REPORT.LIMS_RCV_DTIME,
+            RBS_TST_ITEM.AWB_NO,
+            RBS_TST_ITEM.AWB_COM
         )
             .from(RBS_TST_ITEM)
             .innerJoin(RBS_PATIENT).on(

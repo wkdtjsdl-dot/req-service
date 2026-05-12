@@ -52,5 +52,8 @@ internal fun Row.toTstItemListInfo(): TstItemListInfo {
         reqRegYn = this.get("req_reg_yn", Boolean::class.javaObjectType) ?: false,
         limsRcvDtime = this.get("lims_rcv_dtime", LocalDateTime::class.java),
         limsTatDt = this.get("lims_tat_dt", LocalDate::class.java),
+        awbNo = this.get("awb_no", String::class.java),
+        awbCom = this.get("awb_com", String::class.java),
+        awbComNm = null,  // Will be enriched later via base-service
     )
 }

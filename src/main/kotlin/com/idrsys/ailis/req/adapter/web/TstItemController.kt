@@ -3,10 +3,12 @@ package com.idrsys.ailis.req.adapter.web
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemRetstCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
+import com.idrsys.ailis.req.application.dto.request.tstItem.UpdateTstItemClosingMemoCommand
 import com.idrsys.ailis.req.application.dto.response.TestRequestExcelResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemRetstResponse
+import com.idrsys.ailis.req.application.dto.response.UpdateTstItemClosingMemoResponse
 import com.idrsys.ailis.req.application.usecase.TstItemUseCase
 import com.idrsys.ailis.req.shared.vo.AuthenticationAdmin
 import com.idrsys.reactive.excel.ReactiveExcelWriter
@@ -86,6 +88,16 @@ class TstItemController(
         @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
     ): TstItemRetstResponse {
         return tstItemUseCase.bulkUpdateRetstStatus(command, auth.adminId)
+    }
+
+    @PatchMapping("/{tstItemId}/closing-memo")
+    @Operation(summary = "updateTstItemClosingMemo", description = "검사항목 마감메모 수정 (마감 상태에 관계없이 수정 가능)")
+    suspend fun updateTstItemClosingMemo(
+        @PathVariable tstItemId: String,
+        @RequestBody command: UpdateTstItemClosingMemoCommand,
+        @JwtAuthorization @Parameter(hidden = true) auth: AuthenticationAdmin
+    ): UpdateTstItemClosingMemoResponse {
+        return tstItemUseCase.updateClosingMemo(tstItemId, command, auth.adminId)
     }
 
     @DeleteMapping("/{tstReqDt}/{tstReqNo}")

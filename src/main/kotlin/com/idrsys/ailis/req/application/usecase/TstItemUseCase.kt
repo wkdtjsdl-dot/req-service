@@ -14,11 +14,13 @@ import com.idrsys.ailis.req.application.dto.request.tstItem.LimsApplyBulkCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemRetstCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
+import com.idrsys.ailis.req.application.dto.request.tstItem.UpdateTstItemClosingMemoCommand
 import com.idrsys.ailis.req.application.dto.response.TestRequestExcelResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemRetstResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemStatusResponse
+import com.idrsys.ailis.req.application.dto.response.UpdateTstItemClosingMemoResponse
 import kotlinx.coroutines.flow.Flow
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -131,4 +133,9 @@ interface TstItemUseCase {
      * - RQST_C(취소), CLCD_Y(청구마감) 항목은 skip → skippedTstCds 반환
      */
     suspend fun bulkUpdateRetstStatus(command: TstItemRetstCommand, worker: String): TstItemRetstResponse
+
+    /**
+     * 마감메모 수정 (마감 상태에 관계없이 수정 가능)
+     */
+    suspend fun updateClosingMemo(tstItemId: String, command: UpdateTstItemClosingMemoCommand, updater: String): UpdateTstItemClosingMemoResponse
 }

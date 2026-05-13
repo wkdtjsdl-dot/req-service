@@ -15,11 +15,13 @@ import com.idrsys.ailis.req.application.dto.request.tstItem.LimsApplyBulkCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemDeleteCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemRetstCommand
 import com.idrsys.ailis.req.application.dto.request.tstItem.TstItemSearchParam
+import com.idrsys.ailis.req.application.dto.request.tstItem.UpdateTstItemClosingMemoCommand
 import com.idrsys.ailis.req.application.dto.response.TestRequestExcelResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemListResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemRetstResponse
 import com.idrsys.ailis.req.application.dto.response.TstItemStatusResponse
+import com.idrsys.ailis.req.application.dto.response.UpdateTstItemClosingMemoResponse
 import com.idrsys.ailis.req.application.required.external.BaseServicePort
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.repository.patient.PatientCustomRepository
@@ -877,5 +879,65 @@ class TstItemService(
             processedCount = processable.size,
             skippedTstCds = skipped.map { it.tstCd },
         )
+    }
+
+    @Transactional
+    override suspend fun updateClosingMemo(
+        tstItemId: String,
+        command: UpdateTstItemClosingMemoCommand,
+        updater: String
+    ): UpdateTstItemClosingMemoResponse {
+        val item = tstItemCustomRepository.findTstItemById(tstItemId)
+            ?: throw UserDefinedException("TST_ITEM_NOT_FOUND", "검사항목을 찾을 수 없습니다: $tstItemId")
+
+        tstItemCustomRepository.updateClosingMemoByTstItemId(tstItemId, command.closingMemo, updater)
+
+        val now = LocalDateTime.now()
+        tstItemHstRepository.save(
+            TstItemHst(
+                tstItemHstId = null,
+                hstCd = HstCd.MODIFY.code,
+                hstMemo = "마감 메모 수정",
+                worker = updater,
+                workDtime = now,
+                limsApplyCd = item.limsApplyCd,
+                limsApplyDtime = item.limsApplyDtime,
+                tstReqDt = item.tstReqDt,
+                tstReqNo = item.tstReqNo,
+                tstCd = item.tstCd,
+                tstReqPathCd = item.tstReqPathCd,
+                tstReqDivCd = item.tstReqDivCd,
+                tstReqStatCd = item.tstReqStatCd,
+                spcmCd = item.spcmCd,
+                emerYn = item.emerYn,
+                retstNum = item.retstNum,
+                tstStat1Cd = item.tstStat1Cd,
+                tstStat2Cd = item.tstStat2Cd,
+                tstRstTypeId = item.tstRstTypeId,
+                insurePrice = item.insurePrice,
+                stndPrice = item.stndPrice,
+                crcyCd = item.crcyCd,
+                demandCharge = item.demandCharge,
+                supval = item.supval,
+                addtax = item.addtax,
+                demandPriceUpdateYn = item.demandPriceUpdateYn,
+                demandPriceUpdateDtime = item.demandPriceUpdateDtime,
+                closingCd = item.closingCd,
+                closingDtime = item.closingDtime,
+                exrtId = item.exrtId,
+                closingDemandCharge = item.closingDemandCharge,
+                closingSupval = item.closingSupval,
+                closingAddtax = item.closingAddtax,
+                chargeChangeCd = item.chargeChangeCd,
+                closingMemo = command.closingMemo,
+                closingUser = item.closingUser,
+                creator = updater,
+                createDtime = item.createDtime,
+                updater = updater,
+                updateDtime = now,
+            )
+        )
+
+        return UpdateTstItemClosingMemoResponse(tstItemId = tstItemId, closingMemo = command.closingMemo)
     }
 }

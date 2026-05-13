@@ -35,6 +35,7 @@ data class BillingRequestSearchParam(
  * Individual test item record for billing (non-aggregated)
  */
 data class BillingRequestDetail(
+    val tstItemId: String?,
     val tstReqDt: LocalDate,
     val tstReqNo: Long,
     val tstReqDivCd: String?,

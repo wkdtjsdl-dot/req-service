@@ -259,4 +259,12 @@ interface TstItemCustomRepository {
      * - RQST_C(취소), CLCD_Y(청구마감) 항목은 호출 전 분리 후 전달
      */
     suspend fun bulkUpdateRetstStatus(tstItemIds: List<String>, updater: String): Int
+
+    suspend fun findTstItemById(tstItemId: String): TstItemInfo?
+
+    /**
+     * 마감메모 단건 수정
+     * - 마감 상태에 관계없이 수정 가능
+     */
+    suspend fun updateClosingMemoByTstItemId(tstItemId: String, closingMemo: String?, updater: String): Int
 }

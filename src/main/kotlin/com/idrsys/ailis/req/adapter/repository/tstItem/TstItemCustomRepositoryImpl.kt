@@ -460,6 +460,26 @@ class TstItemCustomRepositoryImpl(
         return resolved.ifEmpty { defaults }
     }
 
+    override suspend fun findTstItemById(tstItemId: String): TstItemInfo? {
+        val query = dslContext.select(
+            RBS_TST_ITEM.asterisk(),
+            BTS_ITEM.TST_NM.`as`("tst_nm"),
+            BBS_SPCM.SPCM_NM.`as`("spcm_nm")
+        )
+            .from(RBS_TST_ITEM)
+            .innerJoin(BTS_ITEM).on(RBS_TST_ITEM.TST_CD.eq(BTS_ITEM.TST_CD))
+            .leftJoin(BBS_SPCM).on(RBS_TST_ITEM.SPCM_CD.eq(BBS_SPCM.SPCM_CD))
+            .where(RBS_TST_ITEM.TST_ITEM_ID.eq(tstItemId))
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toTstItemInfo() }
+            .one()
+            .awaitSingleOrNull()
+    }
+
     override suspend fun findTstItemsByIds(ids: List<String>): List<TstItemInfo> {
         if (ids.isEmpty()) {
             return emptyList()
@@ -820,6 +840,7 @@ class TstItemCustomRepositoryImpl(
         val conditions = buildBillingRequestConditions(searchParam)
 
         val query = dslContext.select(
+            RBS_TST_ITEM.TST_ITEM_ID,
             RBS_TST_ITEM.TST_REQ_DT,
             RBS_TST_ITEM.TST_REQ_NO,
             RBS_TST_ITEM.TST_REQ_DIV_CD,
@@ -1526,6 +1547,26 @@ class TstItemCustomRepositoryImpl(
         }
 
         return totalUpdated
+    }
+
+    override suspend fun updateClosingMemoByTstItemId(tstItemId: String, closingMemo: String?, updater: String): Int {
+        val now = LocalDateTime.now()
+        val query = if (closingMemo != null) {
+            dslContext.update(RBS_TST_ITEM)
+                .set(RBS_TST_ITEM.CLOSING_MEMO, closingMemo)
+                .set(RBS_TST_ITEM.UPDATER, updater)
+                .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+                .where(RBS_TST_ITEM.TST_ITEM_ID.eq(tstItemId))
+        } else {
+            dslContext.update(RBS_TST_ITEM)
+                .set(RBS_TST_ITEM.CLOSING_MEMO, DSL.inline(null as String?))
+                .set(RBS_TST_ITEM.UPDATER, updater)
+                .set(RBS_TST_ITEM.UPDATE_DTIME, now)
+                .where(RBS_TST_ITEM.TST_ITEM_ID.eq(tstItemId))
+        }
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+        return sql.fetch().rowsUpdated().awaitSingle().toInt()
     }
 
     // --- ExternalRequest 조회용 (rbs_tst_item + rbs_patient + bts_item JOIN) ---

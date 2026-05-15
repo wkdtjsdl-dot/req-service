@@ -892,8 +892,8 @@ class TstItemCustomRepositoryImpl(
     ): List<Condition> {
         val conditions = mutableListOf<Condition>()
 
-        // Direct account code filter (required)
-        conditions.add(RBS_PATIENT.DIRECT_ACCT_CD.eq(searchParam.directAcctCd))
+        // Customer code filter (required) — covers representative + constituent accounts
+        conditions.add(RBS_PATIENT.CUST_CD.`in`(searchParam.custCds.map { DSL.inline(it) }))
 
         // Date range filter
         conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.startDt, searchParam.endDt))

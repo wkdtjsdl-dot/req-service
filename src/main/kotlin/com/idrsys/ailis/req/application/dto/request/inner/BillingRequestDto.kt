@@ -15,8 +15,8 @@ data class BillingRequestSearchParam(
     @Parameter(description = "의뢰 종료일", required = true)
     val endDt: LocalDate,
 
-    @Parameter(description = "직접거래처코드", required = true)
-    val directAcctCd: String,
+    @Parameter(description = "거래처코드 목록 (대표+부속 포함)", required = true)
+    val custCds: List<String>,
 
     @Parameter(description = "마감코드 (CLCD_Y: 마감, CLCD_N: 미마감)", required = false)
     val closingCd: String? = null,

@@ -8,19 +8,28 @@ import com.idrsys.ailis.req.application.dto.request.tstReport.TstReportReplaceCo
 import com.idrsys.ailis.req.application.dto.request.tstReport.TstReportResultTextPatchCommand
 import com.idrsys.ailis.req.application.dto.request.tstReport.TstReportUpsertCommand
 import com.idrsys.ailis.req.application.dto.response.TstReportResponse
+import com.idrsys.ailis.req.application.required.repository.geneTmplTst.GeneTmplTstCustomRepository
+import com.idrsys.ailis.req.application.required.repository.geneTstRst.GeneTstRstRepository
+import com.idrsys.ailis.req.application.required.repository.tstLinkRst.TstLinkRstRepository
 import com.idrsys.ailis.req.application.required.repository.tstReport.TstReportInnerRepository
 import com.idrsys.ailis.req.application.required.repository.tstReport.TstSubRstInnerRepository
 import com.idrsys.ailis.req.application.usecase.TstReportInnerUseCase
+import com.idrsys.ailis.req.domain.model.GeneTstRst
+import com.idrsys.ailis.req.domain.model.TstLinkRst
 import com.idrsys.web.exception.UserDefinedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 @Service
 @Transactional(readOnly = false)
 class TstReportInnerService(
     private val tstReportInnerRepository: TstReportInnerRepository,
-    private val tstSubRstInnerRepository: TstSubRstInnerRepository
+    private val tstSubRstInnerRepository: TstSubRstInnerRepository,
+    private val tstLinkRstRepository: TstLinkRstRepository,
+    private val geneTstRstRepository: GeneTstRstRepository,
+    private val geneTmplTstCustomRepository: GeneTmplTstCustomRepository
 ) : TstReportInnerUseCase {
 
     @Transactional(readOnly = true)
@@ -50,6 +59,50 @@ class TstReportInnerService(
                     tstCd = command.tstCd,
                     items = items,
                     updater = command.updater
+                )
+            }
+        }
+        command.urls?.let { urls ->
+            if (urls.isNotEmpty()) {
+                val now = LocalDateTime.now()
+                tstLinkRstRepository.deleteAllByKey(command.tstReqDt, command.tstReqNo, command.tstCd)
+                urls.forEach { url ->
+                    tstLinkRstRepository.save(
+                        TstLinkRst(
+                            tstReqDt = command.tstReqDt,
+                            tstReqNo = command.tstReqNo,
+                            tstCd = command.tstCd,
+                            url = url,
+                            creator = command.updater,
+                            createDtime = now,
+                            updater = command.updater,
+                            updateDtime = now
+                        )
+                    )
+                }
+            }
+        }
+        command.geneResults?.let { geneResults ->
+            if (geneResults.isNotEmpty()) {
+                val tmplCd = geneTmplTstCustomRepository.findTmplCdByTstCd(command.tstCd)
+                    ?: throw UserDefinedException("GENE_NOT_SUPPORTED", "해당 유전자변이가 등록된 검사 아이템이 아닙니다. 확인부탁드립니다.")
+                val now = LocalDateTime.now()
+                geneTstRstRepository.deleteAllByKey(command.tstReqDt, command.tstReqNo, command.tstCd)
+                geneTstRstRepository.saveAll(
+                    geneResults.mapIndexed { index, item ->
+                        GeneTstRst(
+                            tstReqDt = command.tstReqDt,
+                            tstReqNo = command.tstReqNo,
+                            tstCd = command.tstCd,
+                            tmplCd = tmplCd,
+                            rowSeq = (index + 1).toShort(),
+                            rstData = item.rstData,
+                            creator = command.updater,
+                            createDtime = now,
+                            updater = command.updater,
+                            updateDtime = now
+                        )
+                    }
                 )
             }
         }

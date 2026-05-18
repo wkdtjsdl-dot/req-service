@@ -13,12 +13,18 @@ data class TstReportUpsertCommand(
     val memo: String? = null,
     val limsRcvDtime: LocalDateTime? = null,
     val updater: String,
-    val subResults: List<TstSubRstItemCommand>? = null
+    val subResults: List<TstSubRstItemCommand>? = null,
+    val urls: List<String>? = null,
+    val geneResults: List<GeneRstItemCommand>? = null
 )
 
 data class TstSubRstItemCommand(
     val tstSubCd: String,
     val tstRst: String?
+)
+
+data class GeneRstItemCommand(
+    val rstData: Map<String, String?>
 )
 
 data class TstReportAttachmentPatchCommand(

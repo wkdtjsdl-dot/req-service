@@ -4,16 +4,35 @@ import com.idrsys.ailis.req.application.dto.request.tstLinkRst.TstLinkRstSaveCom
 import com.idrsys.ailis.req.application.dto.request.tstLinkRst.TstLinkRstSearchParam
 import com.idrsys.ailis.req.application.dto.response.TstLinkRstResponse
 import com.idrsys.ailis.req.application.required.repository.tstLinkRst.TstLinkRstCustomRepository
+import com.idrsys.ailis.req.application.required.repository.tstLinkRst.TstLinkRstRepository
 import com.idrsys.ailis.req.application.usecase.TstLinkRstInnerUseCase
+import com.idrsys.ailis.req.domain.model.TstLinkRst
 import org.springframework.stereotype.Service
+import java.time.LocalDateTime
 
 @Service
 class TstLinkRstService(
+    private val tstLinkRstRepository: TstLinkRstRepository,
     private val tstLinkRstCustomRepository: TstLinkRstCustomRepository
 ) : TstLinkRstInnerUseCase {
 
     override suspend fun save(command: TstLinkRstSaveCommand) {
-        tstLinkRstCustomRepository.insert(command)
+        val now = LocalDateTime.now()
+        tstLinkRstRepository.save(
+            TstLinkRst(
+                tstReqDt = command.tstReqDt,
+                tstReqNo = command.tstReqNo,
+                tstCd = command.tstCd,
+                url = command.url,
+                fileNm = command.fileNm,
+                fileExt = command.fileExt,
+                fileSize = command.fileSize,
+                creator = command.creator,
+                createDtime = now,
+                updater = command.creator,
+                updateDtime = now
+            )
+        )
     }
 
     override suspend fun getList(searchParam: TstLinkRstSearchParam): List<TstLinkRstResponse> {

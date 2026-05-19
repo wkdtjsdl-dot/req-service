@@ -91,14 +91,21 @@ class TstItemService(
             ) ?: emptyList()).mapNotNull { it.directAcctCd }.distinct()
         }
 
-        // 2. sales custmst inner (custCdNm, deptCd) - 재수탁거래처/영업소 필터
-        if (!searchParam.custCdNm.isNullOrBlank() || !searchParam.deptCd.isNullOrBlank()) {
-            val custIdResponses = salesServiceClient.getCustList(
-                custCdNm = searchParam.custCdNm,
-                bzoffiCd = searchParam.deptCd
-            ) ?: emptyList()
-            custCdsFromCust = custIdResponses.mapNotNull { it.custCd }
-            directAcctCdsFromCust = custIdResponses.mapNotNull { it.directAcctCd }
+        // 2. sales custmst inner (custCdNm, deptCd/deptCds) - 재수탁거래처/영업소 필터
+        val bzoffiCds: List<String?> = when {
+            searchParam.deptCds.isNotEmpty() -> searchParam.deptCds
+            !searchParam.deptCd.isNullOrBlank() -> listOf(searchParam.deptCd)
+            else -> listOf(null)
+        }
+        if (!searchParam.custCdNm.isNullOrBlank() || bzoffiCds.any { !it.isNullOrBlank() }) {
+            val allCustResponses = bzoffiCds.flatMap { bzoffiCd ->
+                salesServiceClient.getCustList(
+                    custCdNm = searchParam.custCdNm,
+                    bzoffiCd = bzoffiCd
+                ) ?: emptyList()
+            }
+            custCdsFromCust = allCustResponses.mapNotNull { it.custCd }.distinct()
+            directAcctCdsFromCust = allCustResponses.mapNotNull { it.directAcctCd }.distinct()
         }
 
         // 3. sales salsInfo inner (empUserId, empUserIdNm) - 영업담당자 필터

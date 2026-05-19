@@ -29,6 +29,7 @@ data class TstItemSearchParam(
     val hospChartNo: String? = null,     // 차트번호 like
     /**/
     val deptCd: String? = null,         // 영업소 코드 (bzoffiCd) - service layer에서 custCds로 변환
+    val deptCds: List<String> = emptyList(), // 영업소 코드 멀티셀렉
     val empUserId: String? = null,       // 영업담당자 - 자동완성 선택값
     val empUserIdNm: String? = null,     // 영업담당자 - like 검색 입력값
     val empUserIds: List<String> = emptyList(), // 영업담당자 like 검색 join 용 in 절

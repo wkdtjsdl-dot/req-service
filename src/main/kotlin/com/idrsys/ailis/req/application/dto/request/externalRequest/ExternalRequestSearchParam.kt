@@ -8,6 +8,7 @@ data class ExternalRequestSearchParam(
     val isRegistered: Boolean? = null,
     val custCd: String? = null,
     val custNm: String? = null,
+    val directAcctCd: String? = null,
     val rgstCd: String? = null,
 )
 

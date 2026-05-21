@@ -32,5 +32,7 @@ data class ExternalRequestListInfo(
     val registDtime: LocalDateTime?,
     val createDtime: LocalDateTime,
     val rawReqBody: String?,
-    val rgstCd: String
+    val rgstCd: String,
+    val rgstNm: String? = null,
+    val patGenderNm: String? = null,
 )

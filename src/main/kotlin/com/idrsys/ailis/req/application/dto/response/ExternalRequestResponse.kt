@@ -38,5 +38,7 @@ data class ExternalRequestResponse(
     val registDtime: LocalDateTime?,
     val createDtime: LocalDateTime,
     val rgstCd: String,
+    val rgstNm: String? = null,
+    val patGenderNm: String? = null,
     val rawRequest: Any? = null
 )

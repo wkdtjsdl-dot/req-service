@@ -4,6 +4,7 @@ import com.idrsys.ailis.req.application.dto.payload.SaveExternalRequestWrapper
 import com.idrsys.ailis.req.application.dto.payload.SaveRequestByExternalRequestId
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ApiRequestSearchParam
 import com.idrsys.ailis.req.application.dto.request.linkInfo.ExternalRequestSearchParam
+import com.idrsys.ailis.req.application.dto.response.ExternalRequestExcelResponse
 import com.idrsys.ailis.req.application.dto.response.ExternalRequestResponse
 import com.idrsys.ailis.req.application.dto.response.RequestResponse
 import org.springframework.data.domain.Page
@@ -12,6 +13,7 @@ import java.time.LocalDate
 
 interface ExternalRequestTempUseCase {
     suspend fun getExternalRequestPage(searchParam: ExternalRequestSearchParam, pageable: Pageable): Page<ExternalRequestResponse>
+    suspend fun getExternalRequestExcelList(searchParam: ExternalRequestSearchParam): List<ExternalRequestExcelResponse>
 
     suspend fun saveExternalRequest(externalRequest: SaveExternalRequestWrapper): ExternalRequestResponse
 

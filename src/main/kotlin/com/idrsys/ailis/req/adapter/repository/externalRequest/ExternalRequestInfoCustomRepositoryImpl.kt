@@ -182,6 +182,23 @@ class ExternalRequestInfoCustomRepositoryImpl(
             .toList()
     }
 
+    override suspend fun findExternalRequestInfosAll(searchParam: ExternalRequestSearchParam): List<ExternalRequestListInfo> {
+        val conditions = buildConditions(searchParam)
+
+        val query = dslContext.selectFrom(RUP_API_REQ_STG)
+            .where(conditions)
+            .orderBy(RUP_API_REQ_STG.TST_REQ_DT.desc(), RUP_API_REQ_STG.TST_REQ_NO.desc())
+
+        var sql = databaseClient.sql(query.sql)
+        query.bindValues.forEachIndexed { i, v -> sql = sql.bind(i, v) }
+
+        return sql
+            .map { row, _ -> row.toExternalRequestInfoListInfo() }
+            .all()
+            .asFlow()
+            .toList()
+    }
+
     override suspend fun findExternalRequestByIds(ids: List<String>): List<ExternalRequestInfo> {
         val query = dslContext.selectFrom(RUP_API_REQ_STG)
             .where(RUP_API_REQ_STG.API_REQ_STG_ID.`in`(ids))
@@ -251,6 +268,10 @@ class ExternalRequestInfoCustomRepositoryImpl(
 
         searchParam.custNm?.takeIf { it.isNotBlank() }?.let {
             conds.add(RUP_API_REQ_STG.CUST_NM.contains(it))
+        }
+
+        searchParam.directAcctCd?.takeIf { it.isNotBlank() }?.let {
+            conds.add(RUP_API_REQ_STG.DIRECT_ACCT_CD.eq(it))
         }
 
         searchParam.rgstCd?.takeIf { it.isNotBlank() }?.let {

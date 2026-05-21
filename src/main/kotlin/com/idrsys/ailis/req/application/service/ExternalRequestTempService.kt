@@ -13,6 +13,7 @@ import com.idrsys.ailis.req.application.dto.request.tstRequest.TstItemSaveComman
 import com.idrsys.ailis.req.application.dto.request.tstRequest.TstRequestSaveCommand
 import com.idrsys.ailis.req.application.dto.query.TstReportInfo
 import com.idrsys.ailis.req.application.dto.response.*
+import com.idrsys.ailis.req.application.dto.response.ExternalRequestExcelResponse
 import com.idrsys.ailis.req.application.required.external.BaseServicePort
 import com.idrsys.ailis.req.application.required.external.SalesServicePort
 import com.idrsys.ailis.req.application.required.external.TstServicePort
@@ -66,12 +67,44 @@ class ExternalRequestTempService(
         val externalRequestInfos = externalRequestCustomRepository.findExternalRequestInfos(searchParam, pageable)
         val enrichedWithCustomer = enrichRequestWithCustomerInfo(externalRequestInfos)
         val enrichedWithTestItem = enrichRequestWithTestItemInfo(enrichedWithCustomer)
+        val enrichedWithCodeNames = enrichRequestWithCodeNames(enrichedWithTestItem)
 
         return PageImpl(
-            enrichedWithTestItem.map(externalRequestInfoMapper::toListResponse),
+            enrichedWithCodeNames.map(externalRequestInfoMapper::toListResponse),
             pageable,
             total
         )
+    }
+
+    override suspend fun getExternalRequestExcelList(searchParam: ExternalRequestSearchParam): List<ExternalRequestExcelResponse> {
+        val externalRequestInfos = externalRequestCustomRepository.findExternalRequestInfosAll(searchParam)
+        val enrichedWithCustomer = enrichRequestWithCustomerInfo(externalRequestInfos)
+        val enrichedWithTestItem = enrichRequestWithTestItemInfo(enrichedWithCustomer)
+        val enrichedWithCodeNames = enrichRequestWithCodeNames(enrichedWithTestItem)
+
+        return enrichedWithCodeNames.map { info ->
+            ExternalRequestExcelResponse(
+                directAcctCd = info.directAcctCd,
+                directAcctNm = info.directAcctNm,
+                custNm = info.custNm,
+                tstCd = info.tstCd,
+                custTstCd = info.custTstCd,
+                tstReqDt = info.tstReqDt,
+                rgstNm = info.rgstNm,
+                tstReqNo = info.tstReqNo,
+                spcmCd = info.spcmCd,
+                spcmNm = info.spcmNm,
+                patNm = info.patNm,
+                hospChartNo = info.hospChartNo,
+                patAge = info.patAge,
+                patGenderNm = info.patGenderNm,
+                mediSbjtNm = info.mediSbjtNm,
+                drNm = info.drNm,
+                sikRoom = info.sikRoom,
+                registDtime = info.registDtime,
+                createDtime = info.createDtime,
+            )
+        }
     }
 
     @Transactional
@@ -386,6 +419,21 @@ class ExternalRequestTempService(
             completeAt = report?.deliveryDtime,
             pdf = pdfPath
         )
+    }
+
+    private suspend fun enrichRequestWithCodeNames(requestsInfo: List<ExternalRequestListInfo>): List<ExternalRequestListInfo> {
+        if (requestsInfo.isEmpty()) return emptyList()
+
+        val codeMap = baseServicePort.getChildrenSystemCodes(listOf("RGST", "GD")) ?: emptyMap()
+        val rgstMap = codeMap["RGST"]?.associate { it.cd to it.cdNm } ?: emptyMap()
+        val genderMap = codeMap["GD"]?.associate { it.cd to it.cdNm } ?: emptyMap()
+
+        return requestsInfo.map { info ->
+            info.copy(
+                rgstNm = rgstMap[info.rgstCd],
+                patGenderNm = info.patGenderCd?.let { genderMap[it] },
+            )
+        }
     }
 
     private suspend fun enrichRequestWithCustomerInfo(requestsInfo: List<ExternalRequestListInfo>): List<ExternalRequestListInfo> {

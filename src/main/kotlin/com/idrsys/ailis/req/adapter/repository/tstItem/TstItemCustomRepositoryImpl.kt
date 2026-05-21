@@ -631,6 +631,7 @@ class TstItemCustomRepositoryImpl(
 
         // Unbilled condition: closingCd = "CLCD_N"
         conditions.add(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_N"))
+        conditions.add(RBS_TST_ITEM.TST_REQ_STAT_CD.ne("RQST_C"))
 
         // Date range filter
         conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.startDt, searchParam.endDt))
@@ -650,6 +651,7 @@ class TstItemCustomRepositoryImpl(
 
         // Closed condition: closingCd = "CLCD_Y"
         conditions.add(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_Y"))
+        conditions.add(RBS_TST_ITEM.TST_REQ_STAT_CD.ne("RQST_C"))
 
         // Date range filter
         conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.startDt, searchParam.endDt))
@@ -897,6 +899,7 @@ class TstItemCustomRepositoryImpl(
 
         // Date range filter
         conditions.add(RBS_TST_ITEM.TST_REQ_DT.between(searchParam.startDt, searchParam.endDt))
+        conditions.add(RBS_TST_ITEM.TST_REQ_STAT_CD.ne("RQST_C"))
 
         // Closing code filter (optional)
         searchParam.closingCd?.takeIf { it.isNotBlank() }?.let {
@@ -1043,6 +1046,7 @@ class TstItemCustomRepositoryImpl(
         subConditions.add(RBS_PATIENT.CUST_CD.`in`(custCds.map { DSL.inline(it) }))
         subConditions.add(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
         subConditions.add(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_N"))
+        subConditions.add(RBS_TST_ITEM.TST_REQ_STAT_CD.ne("RQST_C"))
         tstReqDivCd?.takeIf { it.isNotBlank() }?.let { divCd ->
             if (divCd == "RQDV_PR") {
                 subConditions.add(RBS_TST_ITEM.TST_REQ_DIV_CD.eq("RQDV_PR"))
@@ -1156,6 +1160,7 @@ class TstItemCustomRepositoryImpl(
         subConditions.add(RBS_PATIENT.CUST_CD.`in`(custCds.map { DSL.inline(it) }))
         subConditions.add(RBS_TST_ITEM.TST_REQ_DT.between(startDt, endDt))
         subConditions.add(RBS_TST_ITEM.CLOSING_CD.eq("CLCD_Y"))
+        subConditions.add(RBS_TST_ITEM.TST_REQ_STAT_CD.ne("RQST_C"))
         tstReqDivCd?.takeIf { it.isNotBlank() }?.let { divCd ->
             if (divCd == "RQDV_PR") {
                 subConditions.add(RBS_TST_ITEM.TST_REQ_DIV_CD.eq("RQDV_PR"))

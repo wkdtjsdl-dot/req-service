@@ -353,10 +353,10 @@ class TstItemCustomRepositoryImpl(
 
         // 6. 등록자
         searchParam.creator?.takeIf { it.isNotBlank() }?.let {
-            conds += RBS_AMT_CHG.CREATOR.eq(it)
+            conds += RBS_TST_ITEM.CREATOR.eq(it)
         }
         if (searchParam.creators.isNotEmpty()) {
-            conds += RBS_AMT_CHG.CREATOR.`in`(searchParam.creators)
+            conds += RBS_TST_ITEM.CREATOR.`in`(searchParam.creators.map { DSL.inline(it) })
         }
 
         // 7. 수진자명 (like)

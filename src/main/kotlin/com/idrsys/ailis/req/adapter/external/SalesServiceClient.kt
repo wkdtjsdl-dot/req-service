@@ -119,7 +119,8 @@ class SalesServiceClient(
         custCd: String?,
         empUserId: String?,
         empUserIds: List<String>?,
-        custCds: List<String>?
+        custCds: List<String>?,
+        salsTeamCd: String?
     ): List<SalesPicResponse>? {
         return try {
             client.get()
@@ -133,6 +134,7 @@ class SalesServiceClient(
                             builder.queryParam("custCds", cd)
                         }
                         custCd?.let { builder.queryParam("custCd", it) }
+                        salsTeamCd?.let { builder.queryParam("salsTeamCd", it) }
                         builder.build()
                 }
                 .retrieve()

@@ -77,7 +77,8 @@ class TstItemService(
     // 검사의뢰등록, 검사의뢰조회 공통 inner 조회조건
     private suspend fun enrichSearchParamWithCustCds(
         searchParam: TstItemSearchParam,
-    ): TstItemSearchParam {
+    ): TstItemSearchParam? {
+        var anyCustLookupActive = false
         var custCdsFromCust = emptyList<String>()
         var directAcctCdsFromCust = emptyList<String>()
         var directAcctCdsFromAutoComplete = emptyList<String>()
@@ -98,6 +99,7 @@ class TstItemService(
             else -> listOf(null)
         }
         if (!searchParam.custCdNm.isNullOrBlank() || bzoffiCds.any { !it.isNullOrBlank() }) {
+            anyCustLookupActive = true
             val allCustResponses = bzoffiCds.flatMap { bzoffiCd ->
                 salesServiceClient.getCustList(
                     custCdNm = searchParam.custCdNm,
@@ -108,8 +110,10 @@ class TstItemService(
             directAcctCdsFromCust = allCustResponses.mapNotNull { it.directAcctCd }.distinct()
         }
 
-        // 3. sales salsInfo inner (empUserId, empUserIdNm) - 영업담당자 필터
-        if (!searchParam.empUserId.isNullOrBlank() || !searchParam.empUserIdNm.isNullOrBlank()) {
+        // 3. sales salsInfo inner (empUserId, empUserIdNm, salsTeamCd) - 영업담당자/팀 필터
+        if (!searchParam.empUserId.isNullOrBlank() || !searchParam.empUserIdNm.isNullOrBlank()
+            || !searchParam.salsTeamCd.isNullOrBlank()) {
+            anyCustLookupActive = true
             val empUserIds = mutableListOf<String>()
             if (!searchParam.empUserIdNm.isNullOrBlank()) {
                 val salsPicAutoCompleteResponses = salesServiceClient.getSalsPicAutoCompleteList(
@@ -117,10 +121,12 @@ class TstItemService(
                 ) ?: emptyList()
                 empUserIds.addAll(salsPicAutoCompleteResponses.map { it.empUserId })
             }
-            if (empUserIds.isNotEmpty() || !searchParam.empUserId.isNullOrBlank()) {
+            if (empUserIds.isNotEmpty() || !searchParam.empUserId.isNullOrBlank()
+                || !searchParam.salsTeamCd.isNullOrBlank()) {
                 val salsPicResponses = salesServiceClient.getSalsPicList(
                     empUserIds = empUserIds.distinct(),
-                    empUserId = searchParam.empUserId
+                    empUserId = searchParam.empUserId,
+                    salsTeamCd = searchParam.salsTeamCd
                 ) ?: emptyList()
                 custCdsFromSalesPic = salsPicResponses.mapNotNull { it.custCd }.distinct()
             }
@@ -139,6 +145,7 @@ class TstItemService(
         }
 
         // 6. 조건이 하나라도 있으면 searchParam에 반영
+        if (anyCustLookupActive && allCustCds.isEmpty()) return null
         return if (allCustCds.isEmpty() && allDirectAcctCds.isEmpty() && creators.isEmpty()) {
             searchParam
         } else {
@@ -203,6 +210,7 @@ class TstItemService(
     @Transactional(readOnly = true)
     override suspend fun getTstItemPage(searchParam: TstItemSearchParam, pageable: Pageable): Page<TstItemListResponse> {
         val finalSearchParam = enrichSearchParamWithCustCds(searchParam)
+            ?: return PageImpl(emptyList(), pageable, 0)
 
         // 전체 건수 조회
         val total = tstItemCustomRepository.countTstItems(finalSearchParam)
@@ -246,6 +254,7 @@ class TstItemService(
     @Transactional(readOnly = true)
     override suspend fun getTstItemExcelList(searchParam: TstItemSearchParam): List<TestRequestExcelResponse> {
         val finalSearchParam = enrichSearchParamWithCustCds(searchParam)
+            ?: return emptyList()
         val tstItems = tstItemCustomRepository.findTstItems(finalSearchParam, Pageable.unpaged())
         val enrichedTstItems = enrichPatientsWithCustomerInfo(tstItems)
         val reqStatNameByCd = fetchReqStatNameByCd()

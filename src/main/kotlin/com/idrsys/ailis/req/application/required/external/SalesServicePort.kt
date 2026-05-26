@@ -44,7 +44,8 @@ interface SalesServicePort {
         custCd: String? = null,
         empUserId: String? = null,
         empUserIds: List<String>? = null,
-        custCds: List<String>? = null
+        custCds: List<String>? = null,
+        salsTeamCd: String? = null
     ): List<SalesPicResponse>?
 
     suspend fun getSalsPicAutoCompleteList(
